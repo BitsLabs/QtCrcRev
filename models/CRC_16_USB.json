@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_USB",
+  "width"   :  16,
+  "poly"    :  "0x8005",
+  "init"    :  "0xffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xb4c8",
+  "residue" :  "0xb001"
+}

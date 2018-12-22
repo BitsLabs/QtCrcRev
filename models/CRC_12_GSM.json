@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_12_GSM",
+  "width"   :  12,
+  "poly"    :  "0xd31",
+  "init"    :  "0x000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0xfff",
+  "checkstr":  "123456789",
+  "check"   :  "0xb34",
+  "residue" :  "0x178"
+}

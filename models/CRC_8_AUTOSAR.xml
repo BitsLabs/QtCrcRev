@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_8_AUTOSAR</name>
+  <width>8</width>
+  <polynomial>0x2f</polynomial>
+  <initvalue>0xff</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0xff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xdf</check>
+  <residue>0x42</check>
+</crcmodel>

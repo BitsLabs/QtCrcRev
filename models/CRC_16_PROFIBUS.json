@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_PROFIBUS",
+  "width"   :  16,
+  "poly"    :  "0x1dcf",
+  "init"    :  "0xffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xa819",
+  "residue" :  "0xe394"
+}

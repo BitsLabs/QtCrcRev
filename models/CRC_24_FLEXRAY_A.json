@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_24_FLEXRAY_A",
+  "width"   :  24,
+  "poly"    :  "0x5d6dcb",
+  "init"    :  "0xfedcba",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x000000",
+  "checkstr":  "123456789",
+  "check"   :  "0x7979bd",
+  "residue" :  "0x000000"
+}

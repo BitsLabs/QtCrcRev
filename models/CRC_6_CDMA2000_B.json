@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_6_CDMA2000_B",
+  "width"   :  6,
+  "poly"    :  "0x07",
+  "init"    :  "0x3f",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x00",
+  "checkstr":  "123456789",
+  "check"   :  "0x3b",
+  "residue" :  "0x00"
+}

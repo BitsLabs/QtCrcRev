@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_6_ITU",
+  "width"   :  6,
+  "poly"    :  "0x03",
+  "init"    :  "0x00",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x00",
+  "checkstr":  "123456789",
+  "check"   :  "0x06",
+  "residue" :  "0x00"
+}

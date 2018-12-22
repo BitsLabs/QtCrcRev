@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_EN_13757",
+  "width"   :  16,
+  "poly"    :  "0x3d65",
+  "init"    :  "0x0000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xc2b7",
+  "residue" :  "0xa366"
+}

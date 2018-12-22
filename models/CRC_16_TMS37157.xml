@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_16_TMS37157</name>
+  <width>16</width>
+  <polynomial>0x1021</polynomial>
+  <initvalue>0x89ec</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0x0000</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x26b1</check>
+  <residue>0x0000</check>
+</crcmodel>

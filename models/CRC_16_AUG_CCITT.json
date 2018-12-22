@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_AUG_CCITT",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0x1d0f",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0xe5cc",
+  "residue" :  "0x0000"
+}

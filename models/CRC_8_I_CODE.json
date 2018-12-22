@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_8_I_CODE",
+  "width"   :  8,
+  "poly"    :  "0x1d",
+  "init"    :  "0xfd",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x00",
+  "checkstr":  "123456789",
+  "check"   :  "0x7e",
+  "residue" :  "0x00"
+}

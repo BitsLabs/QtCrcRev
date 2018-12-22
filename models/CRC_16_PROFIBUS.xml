@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_16_PROFIBUS</name>
+  <width>16</width>
+  <polynomial>0x1dcf</polynomial>
+  <initvalue>0xffff</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0xffff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xa819</check>
+  <residue>0xe394</check>
+</crcmodel>

@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_OPENSAFETY_A",
+  "width"   :  16,
+  "poly"    :  "0x5935",
+  "init"    :  "0x0000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x5d38",
+  "residue" :  "0x0000"
+}

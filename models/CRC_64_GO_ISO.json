@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_64_GO_ISO",
+  "width"   :  64,
+  "poly"    :  "0x000000000000001b",
+  "init"    :  "0xffffffffffffffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffffffffffffffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xb90956c775a41001",
+  "residue" :  "0x5300000000000000"
+}

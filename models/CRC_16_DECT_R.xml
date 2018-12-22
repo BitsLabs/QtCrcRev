@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_16_DECT_R</name>
+  <width>16</width>
+  <polynomial>0x0589</polynomial>
+  <initvalue>0x0000</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0x0001</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x007e</check>
+  <residue>0x0589</check>
+</crcmodel>

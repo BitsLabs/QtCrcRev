@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_24_LTE_B",
+  "width"   :  24,
+  "poly"    :  "0x800063",
+  "init"    :  "0x000000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x000000",
+  "checkstr":  "123456789",
+  "check"   :  "0x23ef52",
+  "residue" :  "0x000000"
+}

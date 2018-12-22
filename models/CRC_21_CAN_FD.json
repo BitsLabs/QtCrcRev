@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_21_CAN_FD",
+  "width"   :  21,
+  "poly"    :  "0x102899",
+  "init"    :  "0x000000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x000000",
+  "checkstr":  "123456789",
+  "check"   :  "0x0ed841",
+  "residue" :  "0x000000"
+}

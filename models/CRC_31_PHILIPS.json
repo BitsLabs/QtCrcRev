@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_31_PHILIPS",
+  "width"   :  31,
+  "poly"    :  "0x04c11db7",
+  "init"    :  "0x7fffffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x7fffffff",
+  "checkstr":  "123456789",
+  "check"   :  "0x0ce9e46c",
+  "residue" :  "0x4eaf26f1"
+}

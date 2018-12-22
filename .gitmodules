@@ -1,0 +1,12 @@
+[submodule "foss/crcany"]
+	path = foss/crcany
+	url = https://github.com/larixsoft/crcany.git
+[submodule "foss/spoof"]
+	path = foss/spoof
+	url = https://github.com/larixsoft/spoof.git
+[submodule "cryptopp"]
+	path = cryptopp
+	url = https://github.com/larixsoft/cryptopp.git
+[submodule "foss/cryptopp"]
+	path = foss/cryptopp
+	url = https://github.com/larixsoft/cryptopp.git

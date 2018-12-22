@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_GENIBUS",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xd64e",
+  "residue" :  "0x1d0f"
+}

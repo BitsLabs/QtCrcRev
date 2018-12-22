@@ -1,0 +1,202 @@
+/*
+ *==============================================================================
+ * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
+ * This file is part of CRC Calculator project
+ *
+ * CRC Calculator is free software: you can redistribute it and/or modify it
+ * under
+ * the  terms  of the GNU General Public License as published by the Free
+ * Software
+ * Foundation,  either  version  3  of the License, or (at your option) any
+ * later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY
+ * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+ * A
+ * PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+ *
+ * You  should  have  received  a copy of the GNU General Public License along
+ * with
+ * this program.  If not, see <http://www.gnu.org/licenses/>.
+ *=============================================================================
+ */
+
+#ifndef MAINWINDOW_H
+#define MAINWINDOW_H
+
+#include <QtGlobal>
+#if QT_VERSION >= 0x050000
+#include <QtWidgets/QMainWindow>
+#else
+#include <QtGui/QMainWindow>
+#endif
+
+#include <memory>
+#include <QSettings>
+#include <QMimeType>
+#include <QMap>
+#include <QByteArray>
+#include <QClipboard>
+#include <QProgressBar>
+#include <QList>
+#include <QMutex>
+#include <stdint.h>
+#include "lookuptablewindow.h"
+#include "crcsolver.h"
+#include "crcworker.h"
+#include "calctab.h"
+
+// ----------------------------------------------------------------------------
+// Global variable definitions (declared in header file with 'extern')
+// ----------------------------------------------------------------------------
+extern QSettings g_appSettings;
+
+namespace Ui {
+class MainWindow;
+}
+
+class MainWindow : public QMainWindow
+{
+  Q_OBJECT
+public:
+  explicit MainWindow(QWidget *parent = 0);
+// void updateCRCSolver(std::shared_ptr<CRCSolver> solver);
+  bool updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcParams>> &database);
+  void resizeEvent(QResizeEvent *event);
+  void moveEvent(QMoveEvent *event);
+  void writeSettings();
+  void readSettings();
+
+  ~MainWindow();
+protected:
+  void changeEvent(QEvent *e);
+  void closeEvent(QCloseEvent *event);
+
+private:
+  void pushHexDumpQByteArrayOnThread(const QByteArray &inData);
+  void runCrcCalculationThread(const CrcParams   &model,
+                               const QString     &filename,
+                               const DataType    filetype,
+                               const QByteArray  &data,
+                               const std::size_t flag);
+  void     createActions();
+  void     createMenus();
+  void     updateRecentFileActions();
+  void     setCurrentFile(const QString &filename);
+  QString  strippedName(const QString &fullfilename);
+  QString  stringizingPoly(const quint64 &ah, const quint64 &al);
+  bool     checkCRCParaErrors();
+  bool     crcWidthInputIsValid();
+  bool     crcPolyInputIsValid();
+  bool     crcInitInputIsValid();
+  bool     crcFinalXorInputIsValid();
+  bool     validateCRCCheckValue();
+  bool     validateCalculatorInputFilename();
+  void     rePosition();
+  void     setupTooltips();
+  void     setupToolButtons();
+  void     registerDataType();
+  void     updateCRCParamsGroupUI(const CrcParams &params);
+  void     polyReprentationRadioButtonClicked(const PolyRep &rep);
+  void     initValueTypeRadioButtonClicked(const bool &isdirect);
+  PolyRep  getCurrentGuiPolyRep() const;
+  bool     isCurrentGuiInitDirect() const;
+  DataType getCurrentDataTypeOption() const;
+  bool     textFileHasMultipleLines(const QString &fileName);
+  QString  detectFileType(const QString &fileName);
+  QByteArray previewFileContents(QString& filename, DataType type, std::size_t size);
+
+public slots:
+  void on_openFileFailed(const QString &filename, const QString &error);
+  void on_testsignale();
+  void on_updateDirectInputPlainTextEditContent(const QByteArray &data);
+  void on_updateBytesProcessed(quint64 processed, quint64 total);
+  void on_memoryAllocationFailure(std::size_t requestsize);
+
+private slots:
+  void on_crcResetPushButton_clicked();
+  void on_crcCalculatePushButton_clicked();
+  void on_crcShowLutBtn_clicked();
+  void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
+  void on_crcInputFromFileRadioButton_toggled(bool checked);
+  void on_polyNormalRepRadioButton_clicked(bool checked);
+  void on_polyReciprocalRepRadioButton_clicked(bool checked);
+  void on_polyReversedRepRadioButton_clicked(bool checked);
+  void on_polyKoopmanRepRadioButton_clicked(bool checked);
+  void on_algorithmsComboBox_currentIndexChanged(const int index);
+  void on_customAlgorithmRadioButton_toggled(bool checked);
+  void on_nondirectInitRadioButton_clicked(bool checked);
+  void on_directInitRadioButton_clicked(bool checked);
+  void on_openFilePushButton_clicked();
+  void on_crcDirectInputRadioButton_toggled(bool checked);
+  void on_hexDumpQByteArrayDone(const QString &text);
+  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result);
+  void on_crcCpToClpBtn_clicked();
+  void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
+  void on_progressUpdated(const int progress);
+  void on_openFileMenu();
+  void on_openRecentFileMenu();
+  void on_aboutMenu();
+  void on_crcExpToFileBtn_clicked(bool checked);
+  void on_rFromFileBtn_toggled(bool checked);
+  void on_rDirInputBtn_toggled(bool checked);
+  void on_rOpnFileBtn_clicked();
+  void on_rAsciiBtn_toggled(bool checked);
+  void on_rBinaryBtn_toggled(bool checked);
+  void on_rHexBtn_toggled(bool checked);
+  void on_rIgnoreWSBtn_toggled(bool checked);
+  void on_crcCalculatorToolButton_clicked();
+  void on_btnEncry_clicked();
+  void on_btnUtils_clicked();
+  void on_crcInputDataTypeComboBox_currentIndexChanged(int index);
+  void on_paramInputReflectedCheckBox_toggled(bool checked);
+  void on_paramResultReflectedCheckBox_toggled(bool checked);
+  void on_crcGenerateSourceCodePushButton_clicked();
+  void on_hexViewCheckBox_clicked(bool checked);
+  void on_crcInputDataTypeComboBox_currentIndexChanged(const QString &arg1);
+
+signals:
+  void startHexDumpQBytesArray(const QByteArray &inData);
+  void startFormatInputData(const QString &inData, DataType type);
+  void startCrcCalculation(const QString &fileName, const DataType type, const QByteArray &bytes,
+                           const std::size_t flag);
+
+private:
+  // all the ui gadgets
+  Ui::MainWindow    *ui;
+  LookupTableWindow *m_lookuptableWindow;
+  QProgressBar      *m_progressBar;
+  QClipboard        *m_clipboard;
+
+  // crc solver
+  CrcSolver *m_crcSolver;
+  QThread   m_formatInputDataThread;
+  QThread   m_hexDumpQByteArrayThread;
+  QThread   m_crcCalculateThread;
+
+  // menus
+  QMenu   *m_fileMenu;
+  QMenu   *m_recentFilesMenu;
+  QMenu   *m_helpMenu;
+  QAction *m_openAct;
+  QAction *m_exitAct;
+  QAction *m_aboutAct;
+  QAction *m_separatorAct;
+
+  enum
+  {
+    kMAXRECENTFILES    = 5,
+    kDefaultMiniWidth  = 700,
+    kDefaultMiniHeight = 840,
+  };
+
+  QAction *m_recentFileActs[kMAXRECENTFILES];
+
+  // different tabs ...
+  CalcTab m_crctab;
+};
+
+
+#endif

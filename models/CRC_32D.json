@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_32D",
+  "width"   :  32,
+  "poly"    :  "0xa833982b",
+  "init"    :  "0xffffffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffffffff",
+  "checkstr":  "123456789",
+  "check"   :  "0x87315576",
+  "residue" :  "0x45270551"
+}

@@ -1,0 +1,1674 @@
+/*
+ *==============================================================================
+ * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
+ * This file is part of CRC Calculator project
+ *
+ * CRC Calculator is free software: you can redistribute it and/or modify it under
+ * the  terms  of the GNU General Public License as published by the Free Software
+ * Foundation,  either  version  3  of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+ * A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+ *
+ * You  should  have  received  a copy of the GNU General Public License along
+ * with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *=============================================================================
+ */
+
+#include "crcsolver.h"
+#include <QFile>
+#include <QTextStream>
+#include <QMessageBox>
+#include <QByteArray>
+#include <QDir>
+#include "crcgen.h"
+#include "crcdbl.h"
+#include "crc_utils.h"
+#include "constants.h"
+#include "logger.h"
+
+CrcSolver::CrcSolver()
+{
+  m_table_byte128.resize(256);
+  m_table_word128.resize(16 * 256);
+}
+
+
+CrcSolver::~CrcSolver()
+{
+}
+
+
+void
+CrcSolver::setupCrcModel(const CrcParams &model)
+{
+  m_modelName       = model.name;
+  m_model.name      = const_cast<char *>(m_modelName.toStdString().c_str());
+  m_model.width     = model.width;
+  m_model.poly      = model.poly;
+  m_model.poly_hi   = model.poly_h;
+  m_model.init      = model.init;
+  m_model.init_hi   = model.init_h;
+  m_model.ref       = model.refin;
+  m_model.rev       = model.refout;
+  m_model.xorout    = model.xorout;
+  m_model.xorout_hi = model.xorout_h;
+  m_model.check     = model.check;
+  m_model.check_hi  = model.check_h;
+  m_model.res       = 0;
+  m_model.res_hi    = 0;
+}
+
+
+quint64 *
+CrcSolver::getLookupTable() const
+{
+  return nullptr; // reinterpret_cast<quint64 *>(&(m_model.table_byte));
+}
+
+
+void
+CrcSolver::on_startCrcCalculation(const QString     &filename,
+                                  const DataType    fileType,
+                                  const QByteArray  &bytes,
+                                  const std::size_t flag)
+{
+  boost::multiprecision::uint128_t res = 0;
+
+  LOG_TRACE("on_startCrcCalculation");
+
+  if (flag & constants::kFlagInputFromFile)
+  {
+    res = calculator(filename, fileType, flag);
+  }
+  else
+  {
+    res = calculator(bytes, flag);
+  }
+
+  emit crcCalculationDone(res);
+  LOG_TRACE("emit crcCalculationDone");
+}
+
+
+const quint8 *
+CrcSolver::removeBOM(const quint8 *data, qint32 &size)
+{
+  // utf-8
+  if (  (data[0] == 0xEF)
+     && (data[1] == 0xBB)
+     && (data[2] == 0xBF))
+  {
+    size = 3;
+    return data + 3;
+  }
+
+  // utf-16-BE
+  if (  (data[0] == 0xFE)
+     && (data[1] == 0xFF))
+  {
+    size = 2;
+    return data + 2;
+  }
+
+  // utf-16-LE
+  if (  (data[0] == 0xFF)
+     && (data[1] == 0xFE))
+  {
+    size = 2;
+    return data + 2;
+  }
+
+  // utf-32-BE
+  if (  (data[0] == 0x00)
+     && (data[1] == 0x00)
+     && (data[2] == 0xFE)
+     && (data[3] == 0xFF))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-32-LE
+  if (  (data[0] == 0xFF)
+     && (data[1] == 0xFE)
+     && (data[2] == 0x00)
+     && (data[3] == 0x00))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-7
+  if (  (data[0] == 0x2B)
+     && (data[1] == 0x2F)
+     && (data[2] == 0x76)
+     && (data[3] == 0x38))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-7
+  if (  (data[0] == 0x2B)
+     && (data[1] == 0x2F)
+     && (data[2] == 0x76)
+     && (data[3] == 0x39))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-7
+  if (  (data[0] == 0x2B)
+     && (data[1] == 0x2F)
+     && (data[2] == 0x76)
+     && (data[3] == 0x2B))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-7
+  if (  (data[0] == 0x2B)
+     && (data[1] == 0x2F)
+     && (data[2] == 0x76)
+     && (data[3] == 0x2F))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // utf-7
+  if (  (data[0] == 0x2B)
+     && (data[1] == 0x2F)
+     && (data[2] == 0x76)
+     && (data[3] == 0x38)
+     && (data[4] == 0x2D))
+  {
+    size = 5;
+    return data + 5;
+  }
+
+  // utf-1
+  if (  (data[0] == 0xF7)
+     && (data[1] == 0x64)
+     && (data[2] == 0x4C))
+  {
+    size = 3;
+    return data + 3;
+  }
+
+  // utf-ebcdic
+  if (  (data[0] == 0xDD)
+     && (data[1] == 0x73)
+     && (data[2] == 0x66)
+     && (data[3] == 0x73))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  // scsu
+  if (  (data[0] == 0x0E)
+     && (data[1] == 0xFE)
+     && (data[2] == 0xFF))
+  {
+    size = 3;
+    return data + 3;
+  }
+
+  // bocu-1
+  if (  (data[0] == 0xFB)
+     && (data[1] == 0xEE)
+     && (data[2] == 0x28))
+  {
+    size = 3;
+    return data + 3;
+  }
+
+  // gb-18030
+  if (  (data[0] == 0x84)
+     && (data[1] == 0x31)
+     && (data[2] == 0x95)
+     && (data[3] == 0x33))
+  {
+    size = 4;
+    return data + 4;
+  }
+
+  return data;
+} // CRCSolver::removeBOM
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processAsciiFile128(const QString &filename, const std::size_t flag)
+{
+  QFile inputFile(filename);
+  boost::multiprecision::uint128_t crc128 = utils::compose128(m_model.init_hi, m_model.init);
+
+  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
+  {
+    qint64 totalsize = inputFile.size();
+
+    if (totalsize == 0)
+    {
+      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      return m_model.init;
+    }
+
+    quint64     readbytes = 0;
+    // request for heap memory
+    int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
+    int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+    std::size_t buffersize = buffermax;
+    char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+
+    if (buffer == nullptr)
+    {
+      emit memoryAllocationFailed(buffermin);
+      return m_model.init;
+    }
+
+    int    preprogress  = 0;
+    int    currprogress = 0;
+    word_t crchi;
+    word_t crclo;
+    ::process_model(&m_model);
+
+    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+
+    while (readbytes < totalsize)
+    {
+      ::memset(buffer, 0, buffersize);
+      int reads = inputFile.read(buffer, buffersize);
+      readbytes += reads;
+
+      if (reads == 0)
+      {
+        emit openFileReadFailed(filename, inputFile.errorString());
+        inputFile.close();
+        return crc128;
+      }
+
+      const unsigned char *data = reinterpret_cast<const unsigned char *>(buffer);
+      ::crc_bitwise_dbl(&m_model, &crchi, &crclo, data, reads);
+      crc128       = utils::compose128(crchi, crclo);
+      currprogress = int((readbytes * 100.0) / totalsize);
+
+      if (currprogress - preprogress > 1)
+      {
+        emit progressUpdated(currprogress);
+        preprogress = currprogress;
+      }
+    }
+
+    inputFile.close();
+    return crc128;
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputFile.errorString());
+    return m_model.init;
+  }
+}
+
+
+quint64
+CrcSolver::processAsciiFile64(const QString &filename, const std::size_t flag)
+{
+  QFile   inputfile(filename);
+  // int buffsize = 1024 * 1024;
+  int     buffsize = 1024 * 1024;
+  quint64 crc64    = 0;
+
+  if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
+  {
+    qint64 totalsize = inputfile.size();
+    LOG_TRACE("file total size is %lld", totalsize);
+
+    if (totalsize == 0)
+    {
+      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      inputfile.close();
+      return m_model.init;
+    }
+
+    ::process_model(&m_model);
+
+    if (totalsize <= 256)
+    {
+      crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+      crc64 = ::crc_bitwise(&m_model, crc64, ba.constData(), ba.size());
+    }
+    else if (totalsize <= 256 * 8)
+    {
+      ::crc_table_bytewise(&m_model);
+      crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+      crc64 = ::crc_bytewise(&m_model, crc64, ba.constData(), ba.size());
+    }
+    else // large file
+    {
+      quint64     readbytes = 0;
+      // request for heap memory
+      int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
+      int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+      std::size_t buffersize = buffermax;
+      char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+
+      if (buffer == nullptr)
+      {
+        emit memoryAllocationFailed(buffermin);
+        return m_model.init;
+      }
+
+      int preprogress  = 0;
+      int currprogress = 0;
+
+      ::crc_table_wordwise(&m_model);
+      crc64 = ::crc_wordwise(&m_model, 0, NULL, 0);
+
+      while (readbytes < totalsize)
+      {
+        memset(buffer, 0, buffersize);
+        int reads = inputfile.read(buffer, buffsize);
+        readbytes += reads;
+
+        if (reads == 0)
+        {
+          emit openFileReadFailed(filename, inputfile.errorString());
+          return m_model.init;
+        }
+
+        crc64        = ::crc_wordwise(&m_model, crc64, buffer, buffersize);
+        currprogress = int((readbytes * 100.0) / totalsize);
+
+        if (currprogress - preprogress > 1)
+        {
+          emit progressUpdated(currprogress);
+          preprogress = currprogress;
+        }
+      }
+    }
+
+    inputfile.close();
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputfile.errorString());
+    crc64 = m_model.init;
+  }
+
+  return crc64;
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processAsciiFile(const QString &filename, const std::size_t flag)
+{
+  LOG_TRACE("processAsciiFile: %s, flag: 0x%lX", filename.toStdString().c_str(), flag);
+
+  if (m_model.width <= 64)
+  {
+    quint64 crc64 = processAsciiFile64(filename, flag);
+    return utils::compose128(0, crc64);
+  }
+  else if (m_model.width <= 128)
+  {
+    return processAsciiFile128(filename, flag);
+  }
+  else
+  {
+    return utils::compose128(m_model.init_hi, m_model.init);
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processHexFile128(const QString &filename)
+{
+  QFile inputFile(filename);
+
+  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
+  {
+    qint64 totalSize = inputFile.size();
+
+    if (totalSize == 0)
+    {
+      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      return m_model.init;
+    }
+
+    // int buffsize = 1024 * 1024;
+    int    buffsize = 1024 * 1024;
+    word_t crc64    = 0;
+    word_t crc64_h  = 0;
+    boost::multiprecision::uint128_t crc128;
+    ::process_model(&m_model);
+
+    if (totalSize <= 256)
+    {
+      ::crc_bitwise_dbl(&m_model, &crc64_h, &crc64, NULL, 0);
+      // read all the data one shot
+      QByteArray ba = inputFile.readAll();
+      ::crc_bitwise_dbl(&m_model, &crc64_h, &crc64, reinterpret_cast<unsigned const char *>(ba.data()), ba.size());
+      return utils::compose128(crc64_h, crc64);
+    }
+    else if (totalSize <= 256 * 8)
+    {
+      crc_table_bytewise128(&m_model);
+      crc128 = crc_bytewise128(&m_model, 0, NULL, 0);
+      QByteArray ba = inputFile.readAll();
+      crc128 = crc_bytewise128(&m_model, crc128, ba.data(), ba.size());
+      return crc64;
+    }
+    else
+    {
+      quint64 readbytes = 0;
+      crc_table_wordwise128(&m_model);
+      crc128 = crc_wordwise128(&m_model, 0, NULL, 0);
+
+      while (readbytes < totalSize)
+      {
+        QByteArray ba = inputFile.read(buffsize);
+        readbytes += ba.size();
+        crc128     = crc_wordwise128(&m_model, crc128, ba.data(), ba.size());
+        int  progress = int((readbytes * 100.0) / totalSize);
+        emit progressUpdated(progress);
+      }
+
+      return crc128;
+    }
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputFile.errorString());
+    return m_model.init;
+  }
+}
+
+
+quint64
+CrcSolver::processHexFile64(const QString &filename)
+{
+  QFile inputFile(filename);
+
+  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
+  {
+    qint64 totalSize = inputFile.size();
+
+    if (totalSize == 0)
+    {
+      emit openFileReadFailed(filename, "file is empty or cannot read");
+      return m_model.init;
+    }
+
+    // int buffsize = 1024 * 1024;
+    int     buffsize = 1024 * 1024;
+    quint64 crc64    = 0;
+    ::process_model(&m_model);
+
+    if (totalSize <= 256)
+    {
+      crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
+      QByteArray ba    = inputFile.readAll().replace("0x", "").replace("0X", "");
+      QByteArray hexba = QByteArray::fromHex(ba);
+      crc64 = ::crc_bitwise(&m_model, crc64, hexba.constData(), hexba.size());
+      return crc64;
+    }
+    else if (totalSize <= 256 * 8)
+    {
+      ::crc_table_bytewise(&m_model);
+      crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
+      QByteArray ba    = inputFile.readAll().replace("0x", "").replace("0X", "");
+      QByteArray hexba = QByteArray::fromHex(ba);
+      crc64 = ::crc_bytewise(&m_model, crc64, hexba.constData(), hexba.size());
+      return crc64;
+    }
+    else
+    {
+      quint64 readbytes = 0;
+      ::crc_table_wordwise(&m_model);
+      crc64 = ::crc_wordwise(&m_model, 0, NULL, 0);
+
+      while (readbytes < totalSize)
+      {
+        QByteArray ba = inputFile.read(buffsize);
+        readbytes += ba.size();
+        ba         = ba.replace("0x", "").replace("0X", "");
+        QByteArray hexba = QByteArray::fromHex(ba);
+
+        crc64 = ::crc_wordwise(&m_model, crc64, hexba.constData(), hexba.size());
+        int  progress = int((readbytes * 100.0) / totalSize);
+        emit progressUpdated(progress);
+      }
+
+      return crc64;
+    }
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputFile.errorString());
+    return m_model.init;
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processHexFile(const QString &filename)
+{
+  if (m_model.width <= 64)
+  {
+    quint64 crc64 = processHexFile64(filename);
+    return utils::compose128(0, crc64);
+  }
+  else if (m_model.width <= 128)
+  {
+    return processHexFile128(filename);
+  }
+  else
+  {
+    return utils::compose128(m_model.init_hi, m_model.init);
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processBinaryFile128(const QString &filename)
+{
+  QFile inputFile(filename);
+  boost::multiprecision::uint128_t crc128 = utils::compose128(m_model.init_hi, m_model.init);
+
+  if (inputFile.open(QIODevice::ReadOnly))
+  {
+    qint64 totalSize = inputFile.size();
+
+    if (totalSize == 0)
+    {
+      emit openFileReadFailed(filename, "File is Empty or Cannot Read");
+      return crc128;
+    }
+
+    // check what's the biggest memory chunk we can get
+    int         buffermax  = totalSize < constants::kMaxMemorySize ? totalSize : constants::kMaxMemorySize;
+    int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+    std::size_t buffersize = buffermax;
+    char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+
+    if (buffer == nullptr)
+    {
+      emit memoryAllocationFailed(buffermin);
+      return m_model.init;
+    }
+
+    int     preprogress = 0;
+    int     curprogress = 0;
+    quint64 readbytes   = 0;
+    quint64 leftbytes   = totalSize - readbytes;
+    word_t  crchi       = 0;
+    word_t  crclo       = 0;
+
+    // start to calculate crc
+    ::process_model(&m_model);
+    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+
+    while (leftbytes)
+    {
+      memset(buffer, 0, buffersize);
+      int reads = inputFile.read(buffer, buffersize);
+      readbytes += reads;
+      leftbytes -= reads;
+
+      if (reads == 0)
+      {
+        emit openFileReadFailed(filename, inputFile.errorString());
+        inputFile.close();
+        return crc128;
+      }
+
+      ::crc_bitwise_dbl(&m_model, &crchi, &crclo, reinterpret_cast<const unsigned char *>(buffer), reads);
+      curprogress = int((readbytes * 100.0) / totalSize);
+
+      if (curprogress - preprogress >= 1)
+      {
+        emit progressUpdated(curprogress);
+        emit updateProcessedBytes(readbytes, totalSize);
+        preprogress = curprogress;
+      }
+    }
+
+    inputFile.close();
+    delete buffer;
+    return utils::compose128(crchi, crclo);
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputFile.errorString());
+    return crc128;
+  }
+}
+
+
+quint64
+CrcSolver::processBinaryFile64(const QString &filename)
+{
+  QFile inputfile(filename);
+
+  if (inputfile.open(QIODevice::ReadOnly))
+  {
+    qint64 totalsize = inputfile.size();
+
+    if (totalsize == 0)
+    {
+      emit openFileReadFailed(filename, "file is empty or cannot read");
+      return m_model.init;
+    }
+
+    quint64 crc64 = 0;
+    ::process_model(&m_model);
+
+    if (totalsize <= 256)
+    {
+      crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+      crc64 = ::crc_bitwise(&m_model, crc64, ba.data(), ba.size());
+      emit       crcDataUpdate(ba);
+    }
+    else if (totalsize <= 256 * 8)
+    {
+      ::crc_table_bytewise(&m_model);
+      crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+      crc64 = ::crc_bytewise(&m_model, crc64, ba.data(), ba.size());
+      emit       crcDataUpdate(ba);
+    }
+    else
+    {
+      // request for heap memory
+      int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
+      int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+      std::size_t buffersize = buffermax;
+      char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+
+      if (buffer == nullptr)
+      {
+        emit memoryAllocationFailed(buffermin);
+        return m_model.init;
+      }
+
+      // start to calculate and update gui
+      int     preprogress = 0;
+      int     curprogress = 0;
+      quint64 readbytes   = 0;
+      quint64 leftbytes   = totalsize - readbytes;
+
+      ::crc_table_wordwise(&m_model);
+      crc64 = ::crc_wordwise(&m_model, 0, NULL, 0);
+
+      while (leftbytes)
+      {
+        memset(buffer, 0, buffersize);
+        int reads = inputfile.read(buffer, buffersize);
+        readbytes += reads;
+        leftbytes -= reads;
+
+        if (reads == 0)
+        {
+          emit openFileReadFailed(filename, inputfile.errorString());
+          inputfile.close();
+          return crc64;
+        }
+
+        crc64       = ::crc_wordwise(&m_model, crc64, buffer, reads);
+        curprogress = int((readbytes * 100.0) / totalsize);
+
+        if (curprogress - preprogress >= 1)
+        {
+          emit progressUpdated(curprogress);
+          emit updateProcessedBytes(readbytes, totalsize);
+          preprogress = curprogress;
+        }
+      }
+
+      delete buffer;
+    }
+
+    inputfile.close();
+    return crc64;
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputfile.errorString());
+    return m_model.init;
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processBinaryFile(const QString &filename)
+{
+  if (m_model.width <= 64)
+  {
+    quint64 crc64 = processBinaryFile64(filename);
+    return utils::compose128(0, crc64);
+  }
+  else if (m_model.width <= 128)
+  {
+    return processBinaryFile128(filename);
+  }
+  else
+  {
+    return utils::compose128(m_model.init_hi, m_model.init);
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::calculator(const QByteArray &inData, const std::size_t flag)
+{
+  if (inData.size() == 0)
+  {
+    return static_cast<boost::multiprecision::uint128_t>(m_model.init) |
+           (static_cast<boost::multiprecision::uint128_t>(m_model.init_hi) << 64);
+  }
+
+  ::process_model(&m_model);
+
+  if (m_model.width <= 64)
+  {
+    ::crc_table_wordwise(&m_model);
+    quint64 crc = ::crc_wordwise(&m_model, 0, NULL, 0);
+    crc = ::crc_wordwise(&m_model,
+                         crc,
+                         reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
+                         inData.size());
+    return static_cast<boost::multiprecision::uint128_t>(crc);
+  }
+  else if (m_model.width <= 128)
+  {
+    word_t crchi = 0;
+    word_t crclo = 0;
+    crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+    unsigned char const *buf = reinterpret_cast<unsigned char const *>(inData.constData());
+    crc_bitwise_dbl(&m_model, &crchi, &crclo, buf, inData.size());
+    return utils::compose128(crchi, crclo);
+  }
+  else
+  {
+    return utils::compose128(m_model.init_hi, m_model.init);
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::calculator(const QString &filename, const DataType type, const std::size_t flag)
+{
+  if (DataType::kDATATYPE_ASCIISTRING == type)
+  {
+    return processAsciiFile(filename, flag);
+  }
+
+  if (DataType::kDATATYPE_HEXSTRING == type)
+  {
+    return processHexFile(filename);
+  }
+
+  if (DataType::kDATATYPE_BINARYDATA == type)
+  {
+    return processBinaryFile(filename);
+  }
+
+  return 0;
+}
+
+
+QString
+CrcSolver::lookupTableStr(const quint64 *table, const int length, const quint8 hexwidth) const
+{
+  QString lutstr = "";
+
+  for (int i = 0; i < length; i++)
+  {
+    if (  (i != 0)
+       && (i % 16 == 0))
+    {
+      lutstr += "\n    ";
+    }
+
+    if (i == 0)
+    {
+      lutstr += "   {";
+    }
+
+    QString     pltxt;
+    QTextStream plts(&pltxt);
+
+    plts.setIntegerBase(16);
+    plts.setFieldWidth(hexwidth);
+    plts.setPadChar('0');
+    plts << table[i];
+    lutstr += "0x";
+    lutstr += pltxt.toUpper();
+
+    if (  ((i + 1) % 16 == 0)
+       && (i != 255))
+    {
+      lutstr += ",";
+    }
+    else if (i != 255)
+    {
+      lutstr += ", ";
+    }
+  }
+
+  lutstr.append('}');
+  return lutstr;
+}
+
+
+QString
+CrcSolver::getLookupTableStr() const
+{
+  int      d = (m_model.width + 3) >> 2;
+  QString  lutstr;
+  QString  crctabletype;
+  unsigned little = 1;
+
+  little = *((unsigned char *)(&little));
+
+  ::process_model(const_cast<model_t *>(&m_model));
+  ::crc_table_bytewise(const_cast<model_t *>(&m_model));
+
+  if (m_model.width <= CHAR_BIT)
+  {
+    crctabletype = "uint8_t";
+  }
+  else if (m_model.width <= SHRT_BIT)
+  {
+    crctabletype = "uint16_t";
+  }
+  else if (m_model.width <= WORD_BIT)
+  {
+    crctabletype = "uint32_t";
+  }
+  else if (m_model.width <= LONG_BIT)
+  {
+    crctabletype = "uint64_t";
+  }
+  else
+  {
+    crctabletype = "uintmax_t";
+  }
+
+  if (  (  little
+        && (  m_model.ref
+           || (m_model.width <= 8)))
+     || (  !little
+        && !m_model.ref
+        && (m_model.width == INTMAX_BIT)))
+  {
+    d = little ? m_model.ref ? (m_model.width + 3) >> 2 : ((m_model.width + 7) >> 3) << 1 : WORDCHARS << 1; // hex digits per entry
+  }
+  else
+  {
+    d = (m_model.width + 3) >> 2;   // hex digits per entry
+  }
+
+  lutstr += "static const ";
+  lutstr += crctabletype;
+  lutstr += " table_byte[256] = {\n";
+  const quint64 *datap = reinterpret_cast<const quint64 *>(&(m_model.table_byte));
+  lutstr += lookupTableStr(datap, 256, d).replace("{", " ").replace("}", "");
+  lutstr += "\n}\n";
+
+  return lutstr;
+}
+
+
+QString
+CrcSolver::getSlicingBy8LookupTableStr() const
+{
+  QString  lutstr; //= lookupTableStr(m_model.table_byte, 256, m_model.width);
+  // determine endianess of this machine
+  unsigned little = 1;
+
+  little = *((unsigned char *)(&little));
+  unsigned d = little ? m_model.ref ? (m_model.width + 3) >> 2 : ((m_model.width + 7) >> 3) << 1 : WORDCHARS << 1;   // hex digits per entry
+  QString  crctabletype;
+
+  if (m_model.width <= CHAR_BIT)
+  {
+    crctabletype = "uint8_t";
+  }
+  else if (m_model.width <= SHRT_BIT)
+  {
+    crctabletype = "uint16_t";
+  }
+  else if (m_model.width <= WORD_BIT)
+  {
+    crctabletype = "uint32_t";
+  }
+  else if (m_model.width <= LONG_BIT)
+  {
+    crctabletype = "uint64_t";
+  }
+  else
+  {
+    crctabletype = "uintmax_t";
+  }
+
+  ::process_model(const_cast<model_t *>(&m_model));
+  ::crc_table_wordwise(const_cast<model_t *>(&m_model));
+
+
+  lutstr += "static const ";
+  lutstr += crctabletype;
+  lutstr += " table_word[8][256] = {\n";
+
+  for (int i = 0; i < WORDCHARS; i++)
+  {
+    const quint64 *datap = reinterpret_cast<const quint64 *>(&(m_model.table_word[i]));
+    lutstr += lookupTableStr(datap, 256, d);
+
+    if (i != WORDCHARS - 1)
+    {
+      lutstr += ",\n\n";
+    }
+    else
+    {
+      lutstr += "\n";
+    }
+  }
+
+  lutstr += "}";
+
+  return lutstr;
+}
+
+
+void
+CrcSolver::generateUint128bitLookuptable()
+{
+  // make CRC lookup table used by table algorithms
+  int i, j;
+  boost::multiprecision::uint128_t bit;
+  boost::multiprecision::uint128_t crc;
+  boost::multiprecision::uint128_t crchighbit;
+  boost::multiprecision::uint128_t crcmask;
+  boost::multiprecision::uint128_t polynom;
+
+  crcmask    = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - m_model.width);
+  crchighbit = static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1);
+  polynom    = utils::compose128(m_model.poly_hi, m_model.poly);
+
+  for (i = 0; i < 256; i++)
+  {
+    crc = i;
+
+    if (m_model.ref)
+    {
+      crc = utils::reflect128(crc, 8);
+    }
+
+    crc <<= m_model.width - 8;
+
+    for (j = 0; j < 8; j++)
+    {
+      bit   = crc & crchighbit;
+      crc <<= 1;
+
+      if (bit)
+      {
+        crc ^= polynom;
+      }
+    }
+
+    if (m_model.ref)
+    {
+      crc = utils::reflect128(crc, m_model.width);
+    }
+
+    crc &= crcmask;
+    m_table_byte128[i] = crc;
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, void const *data, size_t len)
+{
+  unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
+  boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
+  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+
+  /* if requested, return the initial CRC */
+  if (buf == NULL)
+  {
+    return utils::compose128(model->init_hi, model->init);
+  }
+
+  /* pre-process the CRC */
+  crc ^= utils::compose128(model->xorout_hi, model->xorout);
+
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  /* process the input data a bit at a time */
+  if (model->ref)
+  {
+    crc &= crcmask;
+
+    while (len--)
+    {
+      crc ^= (*(buf++));
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+    }
+  }
+  else if (model->width <= 8)
+  {
+    unsigned shift;
+
+    shift  = 8 - model->width;            /* 0..7 */
+    poly <<= shift;
+    crc  <<= shift;
+
+    while (len--)
+    {
+      crc ^= (*(buf++));
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+    }
+
+    crc >>= shift;
+    crc  &= crcmask;
+  }
+  else
+  {
+    boost::multiprecision::uint128_t bitmask;
+    unsigned shift;
+
+    bitmask = static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1);
+    shift   = model->width - 8;           /* 1..WORDBITS-8 */
+
+    while (len--)
+    {
+      crc ^= static_cast<boost::multiprecision::uint128_t>((*(buf++))) << shift;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+    }
+
+    crc &= crcmask;
+  }
+
+  /* post-process and return the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  return (crc ^ (utils::compose128(model->xorout_hi, model->xorout))) & crcmask;
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, size_t count)
+{
+  boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
+  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+
+  /* pre-process the CRC */
+  crc ^= model->xorout;
+
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  /* process count zeros */
+  if (model->ref)
+  {
+    crc &= crcmask;
+
+    while (count--)
+    {
+      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+    }
+  }
+  else
+  {
+    boost::multiprecision::uint128_t bitmask = static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1);
+
+    while (count--)
+    {
+      crc = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+    }
+
+    crc &= crcmask;
+  }
+
+  /* post-process and return the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  return (crc ^ (utils::compose128(model->xorout_hi, model->xorout))) & crcmask;
+}
+
+
+void
+CrcSolver::crc_table_bytewise128(model_t *model)
+{
+  unsigned char k;
+  boost::multiprecision::uint128_t crc;
+
+  k = 0;
+
+  do
+  {
+    crc = crc_bitwise128(model, 0, &k, 1);
+
+    if (model->rev)
+    {
+      crc = utils::reverse128(crc, model->width);
+    }
+
+    if (  (model->width < 8)
+       && !model->ref)
+    {
+      crc <<= 8 - model->width;
+    }
+
+    m_table_byte128[k] = crc;
+  } while (++k);
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::crc_bytewise128(model_t *model, boost::multiprecision::uint128_t crc, void const *data, size_t len)
+{
+  unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
+  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+
+  /* if requested, return the initial CRC */
+  if (buf == NULL)
+  {
+    return model->init;
+  }
+
+  /* pre-process the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  /* process the input data a byte at a time */
+  if (model->ref)
+  {
+    crc &= crcmask;
+
+    while (len--)
+    {
+      crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
+    }
+  }
+  else if (model->width <= 8)
+  {
+    unsigned shift;
+
+    shift = 8 - model->width;             /* 0..7 */
+    crc <<= shift;
+
+    while (len--)
+    {
+      crc = m_table_byte128[static_cast<int>(crc ^ (*(buf++)))];
+    }
+
+    crc >>= shift;
+  }
+  else
+  {
+    unsigned shift;
+
+    shift = model->width - 8;             /* 1..WORDBITS-8 */
+
+    while (len--)
+    {
+      crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
+    }
+
+    crc &= crcmask;
+  }
+
+  /* post-process and return the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  return crc;
+}
+
+
+void
+CrcSolver::crc_table_wordwise128(model_t *model)
+{
+  unsigned opp = 1;
+
+  opp = *((unsigned char *)(&opp)) ^ model->ref;
+  unsigned top = model->ref ? 0 : 128 - (model->width > 8 ? model->width : 8);
+  boost::multiprecision::uint128_t xorv = utils::compose128(model->xorout_hi, model->xorout);
+  crc_table_bytewise128(model);
+
+  if (  (model->width < 8)
+     && !model->ref)
+  {
+    xorv <<= 8 - model->width;
+  }
+
+  for (unsigned k = 0; k < 256; k++)
+  {
+    boost::multiprecision::uint128_t crc = m_table_byte128[k];
+    m_table_word128[0 * 256 + k] = opp ? utils::swap128(crc << top) : crc << top;
+
+    for (unsigned n = 1; n < 16; n++)
+    {
+      crc ^= xorv;
+
+      if (model->ref)
+      {
+        crc = (crc >> 8) ^ m_table_byte128[static_cast<int>(crc & 0xff)];
+      }
+      else if (model->width <= 8)
+      {
+        crc = m_table_byte128[static_cast<int>(crc)];
+      }
+      else
+      {
+        crc = (crc << 8) ^ m_table_byte128[static_cast<int>((crc >> (model->width - 8)) & 0xff)];
+      }
+
+      crc ^= xorv;
+      m_table_word128[n * 256 + k] = opp ? utils::swap128(crc << top) : crc << top;
+    }
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc, const void *data, size_t len)
+{
+  unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
+  unsigned      little, top, shift;
+  unsigned      wordchars128 = 16;
+  unsigned      wordbits128  = 128;
+
+  /* if requested, return the initial CRC */
+  if (buf == NULL)
+  {
+    return utils::compose128(model->init_hi, model->init);
+  }
+
+  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+
+  /* prepare common constants */
+  little = 1;
+  little = *((unsigned char *)(&little));
+  top    = model->ref ? 0 : wordbits128 - (model->width > 8 ? model->width : 8);
+  shift  = model->width <= 8 ? 8 - model->width : model->width - 8;
+
+  /* pre-process the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  /* process the first few bytes up to a word_t boundary, if any */
+  if (model->ref)
+  {
+    crc &= crcmask;
+
+    while (  len
+          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+    {
+      crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
+      len--;
+    }
+  }
+  else if (model->width <= 8)
+  {
+    crc <<= shift;
+
+    while (  len
+          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+    {
+      crc = m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
+      len--;
+    }
+  }
+  else
+  {
+    while (  len
+          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+    {
+      crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
+      len--;
+    }
+  }
+
+  /* process as many word_t's as are available */
+  if (len >= wordchars128)
+  {
+    crc <<= top;
+
+    if (little)
+    {
+      if (!model->ref)
+      {
+        crc = utils::swap128(crc);
+      }
+
+      do
+      {
+        crc ^= *(word_t const *)buf;
+
+        /*INDENT_DISABLE*/
+        crc  =  m_table_word128[static_cast<int>((wordchars128 - 1 ) * 256 + ((crc >> 0  ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 2 ) * 256 + ((crc >> 8  ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 3 ) * 256 + ((crc >> 16 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 4 ) * 256 + ((crc >> 24 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 5 ) * 256 + ((crc >> 32 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 6 ) * 256 + ((crc >> 40 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 7 ) * 256 + ((crc >> 48 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 8 ) * 256 + ((crc >> 56 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 9 ) * 256 + ((crc >> 64 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 10) * 256 + ((crc >> 72 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 11) * 256 + ((crc >> 80 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 12) * 256 + ((crc >> 88 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 13) * 256 + ((crc >> 96 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 14) * 256 + ((crc >> 104) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 15) * 256 + ((crc >> 112) & 0xff))] ^
+                m_table_word128[static_cast<int>((wordchars128 - 16) * 256 + ((crc >> 120) & 0xff))];
+        buf += wordchars128;
+        len -= wordchars128;
+        /*INDENT_ENABLE*/
+      } while (len >= wordchars128);
+
+      if (!model->ref)
+      {
+        crc = utils::swap128(crc);
+      }
+    }
+    else
+    {
+      if (model->ref)
+      {
+        crc = utils::swap128(crc);
+      }
+
+      do
+      {
+        /*INDENT_DISABLE*/
+        crc ^= *(word_t const *)buf;
+        crc  =  m_table_word128[static_cast<int>(0  * 256 + ((crc >> 0  )  & 0xff))] ^
+                m_table_word128[static_cast<int>(1  * 256 + ((crc >> 8  )  & 0xff))] ^
+                m_table_word128[static_cast<int>(2  * 256 + ((crc >> 16 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(3  * 256 + ((crc >> 24 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(4  * 256 + ((crc >> 32 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(5  * 256 + ((crc >> 40 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(6  * 256 + ((crc >> 48 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(7  * 256 + ((crc >> 56 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(8  * 256 + ((crc >> 64 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(9  * 256 + ((crc >> 72 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(10 * 256 + ((crc >> 80 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(11 * 256 + ((crc >> 88 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(12 * 256 + ((crc >> 96 )  & 0xff))] ^
+                m_table_word128[static_cast<int>(13 * 256 + ((crc >> 104)  & 0xff))] ^
+                m_table_word128[static_cast<int>(14 * 256 + ((crc >> 112)  & 0xff))] ^
+                m_table_word128[static_cast<int>(15 * 256 + ((crc >> 120)  & 0xff))];
+        /*INDENT_ENABLE*/
+        buf += wordchars128;
+        len -= wordchars128;
+      } while (len >= wordchars128);
+
+      if (model->ref)
+      {
+        crc = utils::swap128(crc);
+      }
+    }
+
+    crc >>= top;
+  }
+
+  /* process any remaining bytes after the last word_t */
+  if (model->ref)
+  {
+    while (len--)
+    {
+      crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
+    }
+  }
+  else if (model->width <= 8)
+  {
+    while (len--)
+    {
+      crc = m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
+    }
+
+    crc >>= shift;
+  }
+  else
+  {
+    while (len--)
+    {
+      crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
+    }
+
+    crc &= crcmask;
+  }
+
+  /* post-process and return the CRC */
+  if (model->rev)
+  {
+    crc = utils::reverse128(crc, model->width);
+  }
+
+  return crc;
+}
+
+
+bool
+CrcSolver::generateSourceCodeToFile(const QString &dirname, const QString &name)
+{
+  // create test source files
+  FILE    *tfilehandle = NULL;
+  FILE    *cfilehandle = NULL;
+  FILE    *hfilehandle = NULL;
+  char    cfilename[FILENAME_MAX];
+  char    algorithm[FILENAME_MAX];
+  char    hfilename[FILENAME_MAX];
+  char    tfilename[FILENAME_MAX];
+  QString cfilenamestr = QDir(dirname).filePath(name + QString(".c"));
+  QString hfilenamestr = QDir(dirname).filePath(name + QString(".h"));
+  QString tfilenamestr = QDir(dirname).filePath(name + QString("_test.c"));
+
+  ::snprintf(cfilename, FILENAME_MAX, "%s", cfilenamestr.toStdString().c_str());
+  ::snprintf(hfilename, FILENAME_MAX, "%s", hfilenamestr.toStdString().c_str());
+  ::snprintf(tfilename, FILENAME_MAX, "%s", tfilenamestr.toStdString().c_str());
+  ::snprintf(algorithm, FILENAME_MAX, "%s", name.toStdString().c_str());
+
+  tfilehandle = ::fopen(tfilename, "w");
+
+  if (tfilehandle == NULL)
+  {
+    emit openFileWriteFailed(tfilenamestr, QString(strerror(errno)));
+    return false;
+  }
+
+  cfilehandle = ::fopen(cfilename, "w");
+
+  if (tfilehandle == NULL)
+  {
+    emit openFileWriteFailed(cfilenamestr, QString(strerror(errno)));
+    return false;
+  }
+
+  hfilehandle = ::fopen(hfilename, "w");
+
+  if (tfilehandle == NULL)
+  {
+    emit openFileWriteFailed(hfilenamestr, QString(strerror(errno)));
+    return false;
+  }
+
+  // generate the test file
+  generateTestFile(tfilehandle, algorithm);
+
+  // generate the c and h file
+  ::process_model(&m_model);
+  ::crc_gen(&m_model, algorithm, hfilehandle, cfilehandle, 0, tfilehandle);
+  ::fprintf(tfilehandle, "\n" "    return 0;\n" "}\n");
+
+  // cleanup
+  ::fclose(cfilehandle);
+  ::fclose(hfilehandle);
+  ::fclose(tfilehandle);
+  return true;
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::calculateCheck()
+{
+  char   str[] = "123456789";
+  word_t crc_hi, crc;
+
+  ::process_model(&m_model);
+  ::crc_bitwise_dbl(&m_model, &crc_hi, &crc, NULL, 0);
+  ::crc_bitwise_dbl(&m_model, &crc_hi, &crc, (unsigned char const *)str, 9);
+  return utils::compose128(crc_hi, crc);
+}
+
+
+void
+CrcSolver::generateTestFile(FILE *tfile, char *name)
+{
+  if (  !tfile
+     || !name)
+  {
+    return;
+  }
+
+  /*INDENT_DISABLE*/
+  fprintf(tfile,
+    "#include <stdio.h>\n"
+    "#include <stdlib.h>\n"
+    "#include <stdint.h>\n"
+    "#include <time.h>\n"
+    "#include \"%s.h\"\n"
+    "\n"
+    "int main(void) {\n"
+    "    unsigned char data[31];\n"
+    "    srandom(time(NULL));\n"
+    "    {\n"
+    "        uint32_t ran = 1;\n"
+    "        size_t n = sizeof(data);\n"
+    "        do {\n"
+    "            if (ran < 0x100)\n"
+    "                ran = (ran << 31) + random();\n"
+    "            data[--n] = ran & 0xff;\n"
+    "            ran >>= 8;\n"
+    "        } while (n);\n"
+    "    }\n"
+    "    %s init, crc;\n",
+    name, m_model.width <= 8  ? "uint8_t"  :
+          m_model.width <= 16 ? "uint16_t" :
+          m_model.width <= 32 ? "uint32_t" :
+          m_model.width <= 64 ? "uint64_t" : "uintmax_t");
+  /*INDENT_ENABLE*/
+  QString summarystr = generateModelSummary();
+  ::fprintf(tfile, "%s", summarystr.toStdString().c_str());
+}
+
+
+QString
+CrcSolver::generateModelSummary()
+{
+  QString     pltxt;
+  QTextStream plts(&pltxt);
+
+  // plts.setIntegerBase(16);
+  // plts.setFieldWidth(width);
+  // plts.setPadChar('0');
+  plts << "    \n\n    // CRC Algorithm Details:\n";
+  plts << "    // Name   : \"" << m_modelName << "\"\n";
+  plts << "    // Width  : " << m_model.width << "\n";
+  plts << "    // Poly   : 0x" << utils::uint128ToHexString(utils::compose128(m_model.poly_hi, m_model.poly),
+                                                            m_model.width) << "\n";
+  plts << "    // Init   : 0x" << utils::uint128ToHexString(utils::compose128(m_model.init_hi, m_model.init),
+                                                            m_model.width) << "\n";
+  plts << "    // RefIn  : " << (m_model.ref ? QString("True") : QString("False")) << "\n";
+  plts << "    // RefOut : " << (m_model.rev ? QString("True") : QString("False")) << "\n";
+  plts << "    // XorOut : 0x" << utils::uint128ToHexString(utils::compose128(m_model.xorout_hi, m_model.xorout),
+                                                            m_model.width) << "\n";
+  plts << "    // Check  : 0x" << utils::uint128ToHexString(utils::compose128(m_model.check_hi, m_model.check),
+                                                            m_model.width) << "\n";
+
+  return pltxt;
+}
+
+
+void *
+CrcSolver::requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
+{
+  void *pointer = nullptr;
+
+  while (true)
+  {
+    pointer = ::operator new(maxsize, std::nothrow);
+
+    if (pointer != nullptr)
+    {
+      actualsize = maxsize;
+      break;
+    }
+
+    if (maxsize > minsize)
+    {
+      maxsize = maxsize - (maxsize - minsize) / 2;
+    }
+    else
+    {
+      actualsize = 0;
+      pointer    = nullptr;
+      break;
+    }
+  }
+
+  return pointer;
+}

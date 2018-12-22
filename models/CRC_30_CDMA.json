@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_30_CDMA",
+  "width"   :  30,
+  "poly"    :  "0x2030b9c7",
+  "init"    :  "0x3fffffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x3fffffff",
+  "checkstr":  "123456789",
+  "check"   :  "0x04c34abf",
+  "residue" :  "0x34efa55a"
+}

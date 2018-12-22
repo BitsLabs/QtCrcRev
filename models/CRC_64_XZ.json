@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_64_XZ",
+  "width"   :  64,
+  "poly"    :  "0x42f0e1eba9ea3693",
+  "init"    :  "0xffffffffffffffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffffffffffffffff",
+  "checkstr":  "123456789",
+  "check"   :  "0x995dc9bbdf1939fa",
+  "residue" :  "0x49958c9abd7d353f"
+}

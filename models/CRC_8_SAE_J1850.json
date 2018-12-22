@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_8_SAE_J1850",
+  "width"   :  8,
+  "poly"    :  "0x1d",
+  "init"    :  "0xff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0xff",
+  "checkstr":  "123456789",
+  "check"   :  "0x4b",
+  "residue" :  "0xc4"
+}

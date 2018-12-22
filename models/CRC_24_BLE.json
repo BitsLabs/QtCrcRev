@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_24_BLE",
+  "width"   :  24,
+  "poly"    :  "0x00065b",
+  "init"    :  "0x555555",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x000000",
+  "checkstr":  "123456789",
+  "check"   :  "0xc25a56",
+  "residue" :  "0x000000"
+}

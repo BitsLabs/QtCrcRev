@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_16_DNP</name>
+  <width>16</width>
+  <polynomial>0x3d65</polynomial>
+  <initvalue>0x0000</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0xffff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xea82</check>
+  <residue>0x66c5</check>
+</crcmodel>

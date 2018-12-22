@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_DECT_X",
+  "width"   :  16,
+  "poly"    :  "0x0589",
+  "init"    :  "0x0000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x007f",
+  "residue" :  "0x0000"
+}

@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_5_ITU",
+  "width"   :  5,
+  "poly"    :  "0x15",
+  "init"    :  "0x00",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x00",
+  "checkstr":  "123456789",
+  "check"   :  "0x07",
+  "residue" :  "0x00"
+}

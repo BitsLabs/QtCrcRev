@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_64_XZ</name>
+  <width>64</width>
+  <polynomial>0x42f0e1eba9ea3693</polynomial>
+  <initvalue>0xffffffffffffffff</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0xffffffffffffffff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x995dc9bbdf1939fa</check>
+  <residue>0x49958c9abd7d353f</check>
+</crcmodel>

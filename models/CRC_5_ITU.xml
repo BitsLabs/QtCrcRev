@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_5_ITU</name>
+  <width>5</width>
+  <polynomial>0x15</polynomial>
+  <initvalue>0x00</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0x00</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x07</check>
+  <residue>0x00</check>
+</crcmodel>

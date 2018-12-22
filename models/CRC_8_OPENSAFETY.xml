@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_8_OPENSAFETY</name>
+  <width>8</width>
+  <polynomial>0x2f</polynomial>
+  <initvalue>0x00</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0x00</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x3e</check>
+  <residue>0x00</check>
+</crcmodel>

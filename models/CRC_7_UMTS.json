@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_7_UMTS",
+  "width"   :  7,
+  "poly"    :  "0x45",
+  "init"    :  "0x00",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x00",
+  "checkstr":  "123456789",
+  "check"   :  "0x61",
+  "residue" :  "0x00"
+}

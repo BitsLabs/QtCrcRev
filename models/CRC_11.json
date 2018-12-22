@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_11",
+  "width"   :  11,
+  "poly"    :  "0x385",
+  "init"    :  "0x01a",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x000",
+  "checkstr":  "123456789",
+  "check"   :  "0x5a3",
+  "residue" :  "0x000"
+}

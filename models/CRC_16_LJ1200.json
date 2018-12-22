@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_LJ1200",
+  "width"   :  16,
+  "poly"    :  "0x6f63",
+  "init"    :  "0x0000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0xbdf4",
+  "residue" :  "0x0000"
+}

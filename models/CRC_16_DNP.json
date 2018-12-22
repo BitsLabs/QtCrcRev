@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_DNP",
+  "width"   :  16,
+  "poly"    :  "0x3d65",
+  "init"    :  "0x0000",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0xea82",
+  "residue" :  "0x66c5"
+}

@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_RIELLO",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xb2aa",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x63d0",
+  "residue" :  "0x0000"
+}

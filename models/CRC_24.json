@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_24",
+  "width"   :  24,
+  "poly"    :  "0x864cfb",
+  "init"    :  "0xb704ce",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x000000",
+  "checkstr":  "123456789",
+  "check"   :  "0x21cf02",
+  "residue" :  "0x000000"
+}

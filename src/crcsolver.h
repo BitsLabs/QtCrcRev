@@ -1,0 +1,156 @@
+/*
+ *==============================================================================
+ * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
+ * This file is part of CRC Calculator project
+ *
+ * CRC Calculator is free software: you can redistribute it and/or modify it
+ * under the  terms  of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You  should  have  received  a copy of the GNU General Public License along
+ * with this program. If not, see <http://www.gnu.org/licenses/>.
+ *=============================================================================
+ */
+
+#ifndef CRCSOLVER_H
+#define CRCSOLVER_H
+
+#include <QString>
+#include <QtCore/qglobal.h>
+#include <QThread>
+#include <QByteArray>
+#include <QVector>
+#include <boost/multiprecision/cpp_int.hpp>
+#include "model.h"
+#include "crc.h"
+
+struct Poly
+{
+  quint64 hi;
+  quint64 lo;
+};
+struct CrcParams
+{
+  QString name;
+  quint8  width;
+  bool    refin;
+  bool    refout;
+  quint64 poly_h;
+  quint64 poly;
+  quint64 init_h;
+  quint64 init;
+  quint64 xorout_h;
+  quint64 xorout;
+  quint64 check_h;
+  quint64 check;
+  QString checkstr;
+};
+
+enum class DataType
+{
+  kDATATYPE_HEXSTRING,
+  kDATATYPE_ASCIISTRING,
+  kDATATYPE_BINARYDATA
+};
+Q_DECLARE_METATYPE(DataType)
+enum class PolyRep
+{
+  kPOLYREP_NORMAL,
+  kPOLYREP_REVERSED,
+  kPOLYREP_RECIPROCAL,
+  kPOLYREP_KOOPMAN
+};
+
+enum class CrcMethod
+{
+  BitByBit,
+  BitBitFast,
+  TableDriven
+};
+
+
+class CrcSolver : public QObject
+{
+  Q_OBJECT
+public:
+  CrcSolver();
+  ~CrcSolver();
+  boost::multiprecision::uint128_t calculator(const QByteArray &inData, const std::size_t flag);
+  boost::multiprecision::uint128_t calculator(const QString &filename, const DataType type, const std::size_t flag);
+  boost::multiprecision::uint128_t calculateCheck();
+  quint64                          *getLookupTable() const;
+  quint64                          *getReflectedLookupTable() const;
+  QString                          getLookupTableStr() const;
+  QString                          getSlicingBy8LookupTableStr() const;
+  bool                             exportLookupTableToFile(const QString &filename);
+  bool                             generateSourceCodeToFile(const QString &dirname, const QString &name);
+  void                             setupCrcModel(const CrcParams &model);
+
+private:
+  QString m_modelName;
+  model_t m_model;
+  QVector<boost::multiprecision::uint128_t> m_table_byte128;
+  QVector<boost::multiprecision::uint128_t> m_table_word128;
+  // boost::multiprecision::uint128_t m_table_word128[][256];
+signals:
+  void dumpQByteArrayDone(const QString &text);
+  void crcCalculationDone(const boost::multiprecision::uint128_t &result);
+  void crcCodeGenerationDone();
+  void openFileReadFailed(const QString &filename, const QString &error);
+  void openFileWriteFailed(const QString &filename, const QString &error);
+  void progressUpdated(int progress);
+  void testsignale();
+  void crcDataUpdate(const QByteArray& data);
+  void updateProcessedBytes(quint64 processed, quint64 totalbytes);
+  void memoryAllocationFailed(std::size_t requestsize);
+
+public slots:
+  void on_startCrcCalculation(const QString     &filename,
+                              const DataType    type,
+                              const QByteArray  &bytes,
+                              const std::size_t flag);
+
+private:
+  const quint8                     *removeBOM(const quint8 *data, qint32 &size);
+  boost::multiprecision::uint128_t processAsciiFile(const QString &filename, const std::size_t flag);
+  boost::multiprecision::uint128_t processAsciiFile128(const QString &filename, const std::size_t flag);
+  quint64                          processAsciiFile64(const QString &filename, const std::size_t flag);
+
+  boost::multiprecision::uint128_t processHexFile(const QString &filename);
+  boost::multiprecision::uint128_t processHexFile128(const QString &filename);
+  quint64                          processHexFile64(const QString &filename);
+
+  boost::multiprecision::uint128_t processBinaryFile(const QString &filename);
+  boost::multiprecision::uint128_t processBinaryFile128(const QString &filename);
+  quint64                          processBinaryFile64(const QString &filename);
+
+  QString                          lookupTableStr(const quint64 *table, const qint32 length,
+                                                  const quint8 crcwidth) const;
+  void                             generateUint128bitLookuptable();
+  boost::multiprecision::uint128_t crc_bitwise128(model_t                          *model,
+                                                  boost::multiprecision::uint128_t crc,
+                                                  void const                       *dat,
+                                                  size_t                           len);
+  boost::multiprecision::uint128_t crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, size_t count);
+  void                             crc_table_bytewise128(model_t *model);
+  boost::multiprecision::uint128_t crc_bytewise128(model_t                          *model,
+                                                   boost::multiprecision::uint128_t crc,
+                                                   void const                       *dat,
+                                                   size_t                           len);
+  void                             crc_table_wordwise128(model_t *model);
+  boost::multiprecision::uint128_t crc_wordwise128(model_t                          *model,
+                                                   boost::multiprecision::uint128_t crc,
+                                                   void const                       *data,
+                                                   size_t                           len);
+  void    generateTestFile(FILE *tfile, char *name);
+  QString generateModelSummary();
+  void    *requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize);
+};
+
+
+#endif

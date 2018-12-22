@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_MCRF4XX",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x6f91",
+  "residue" :  "0x0000"
+}

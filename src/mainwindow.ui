@@ -1,0 +1,1264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="enabled">
+   <bool>true</bool>
+  </property>
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1024</width>
+    <height>1066</height>
+   </rect>
+  </property>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>850</width>
+    <height>900</height>
+   </size>
+  </property>
+  <property name="baseSize">
+   <size>
+    <width>850</width>
+    <height>900</height>
+   </size>
+  </property>
+  <property name="focusPolicy">
+   <enum>Qt::TabFocus</enum>
+  </property>
+  <property name="windowTitle">
+   <string>Sum Pro</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true"/>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QGridLayout" name="gridLayout_2">
+    <item row="0" column="0">
+     <widget class="QFrame" name="topframe">
+      <property name="styleSheet">
+       <string notr="true"/>
+      </property>
+      <property name="frameShape">
+       <enum>QFrame::NoFrame</enum>
+      </property>
+      <property name="frameShadow">
+       <enum>QFrame::Plain</enum>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayout">
+       <item>
+        <widget class="QToolButton" name="crcCalculatorToolButton">
+         <property name="styleSheet">
+          <string notr="true">QToolButton#crcCalculatorToolButton
+{
+	margin:0px;
+    	padding:0px;
+    	border-width:2px;
+   	border-style: solid;
+  	border-color:darkblue;
+}</string>
+         </property>
+         <property name="text">
+          <string>...</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QToolButton" name="btnEncry">
+         <property name="styleSheet">
+          <string notr="true">QToolButton#btnEncry
+{
+	margin:0px;
+}</string>
+         </property>
+         <property name="text">
+          <string>...</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QToolButton" name="btnUtils">
+         <property name="styleSheet">
+          <string notr="true">QToolButton#btnUtils
+{
+	margin:0px;
+}</string>
+         </property>
+         <property name="text">
+          <string>...</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="horizontalSpacer">
+         <property name="orientation">
+          <enum>Qt::Horizontal</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>782</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item row="1" column="0">
+     <widget class="QStackedWidget" name="stackedWidget">
+      <property name="currentIndex">
+       <number>0</number>
+      </property>
+      <widget class="QWidget" name="pageCRC">
+       <layout class="QGridLayout" name="gridLayout_8">
+        <item row="0" column="0">
+         <widget class="QTabWidget" name="tabs">
+          <property name="styleSheet">
+           <string notr="true"/>
+          </property>
+          <property name="tabPosition">
+           <enum>QTabWidget::North</enum>
+          </property>
+          <property name="currentIndex">
+           <number>0</number>
+          </property>
+          <property name="documentMode">
+           <bool>true</bool>
+          </property>
+          <widget class="QWidget" name="crcTab">
+           <attribute name="title">
+            <string>CRC Calculator</string>
+           </attribute>
+           <layout class="QVBoxLayout" name="verticalLayout" stretch="0,2,0,2,2,0">
+            <property name="spacing">
+             <number>10</number>
+            </property>
+            <item>
+             <spacer name="verticalSpacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeType">
+               <enum>QSizePolicy::Fixed</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>15</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QGroupBox" name="crcTypesGrpBox">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>CRC Algorithms</string>
+              </property>
+              <layout class="QHBoxLayout" name="horizontalLayout_5">
+               <item>
+                <widget class="QRadioButton" name="predefinedAlgorithmsRadioButton">
+                 <property name="text">
+                  <string>P&amp;redefined</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcAlgorithmsGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item>
+                <widget class="QComboBox" name="algorithmsComboBox">
+                 <property name="styleSheet">
+                  <string notr="true"/>
+                 </property>
+                 <item>
+                  <property name="text">
+                   <string>CRC-3/ROHC</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-4/INTERLAKEN</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-4/ITU</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-5/EPC</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-5/ITU</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-5/USB</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-6/CDMA2000-A</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-6/CDMA2000-B</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-6/DARC</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-6/ITU</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-7</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>CRC-7/ROHC</string>
+                  </property>
+                 </item>
+                </widget>
+               </item>
+               <item>
+                <widget class="QRadioButton" name="customAlgorithmRadioButton">
+                 <property name="text">
+                  <string>Custo&amp;m</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcAlgorithmsGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item>
+                <spacer name="horizontalSpacer_4">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QGroupBox" name="crcParamGrpBox">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                <horstretch>1</horstretch>
+                <verstretch>1</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>0</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>CRC Parameters</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout">
+               <item row="6" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="crcCheckValueLabel">
+                 <property name="text">
+                  <string>CRC Check value:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="6" column="1" colspan="10">
+                <widget class="QLineEdit" name="paramCheckValueLineEdit"/>
+               </item>
+               <item row="7" column="3">
+                <widget class="QLabel" name="label_12">
+                 <property name="text">
+                  <string>Result Reflected:</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item row="4" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_10">
+                 <property name="text">
+                  <string>Initial Value Type:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="1" colspan="10">
+                <widget class="QLineEdit" name="paramPolynomialValueLineEdit"/>
+               </item>
+               <item row="0" column="1" colspan="10">
+                <widget class="QLineEdit" name="paramWidthValueLineEdit"/>
+               </item>
+               <item row="4" column="1">
+                <widget class="QRadioButton" name="directInitRadioButton">
+                 <property name="text">
+                  <string>Direct</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcInitValueGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="3" column="1" colspan="10">
+                <widget class="QLineEdit" name="paramInitValueLineEdit">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="1">
+                <widget class="QRadioButton" name="polyNormalRepRadioButton">
+                 <property name="text">
+                  <string>&amp;Normal</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcPolyRepGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="5" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="crcFinalXorValueLabel">
+                 <property name="text">
+                  <string>Final &amp;XOR Value[Hex]:</string>
+                 </property>
+                 <property name="buddy">
+                  <cstring>paramFinalXorValueLineEdit</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item row="3" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="crcInitValueLabel">
+                 <property name="text">
+                  <string>Initial Value [Hex]:</string>
+                 </property>
+                 <property name="buddy">
+                  <cstring>paramInitValueLineEdit</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="crcWidthLabel">
+                 <property name="styleSheet">
+                  <string notr="true"> qproperty-alignment: 'AlignVCenter | AlignLeft';</string>
+                 </property>
+                 <property name="text">
+                  <string>Width [1-128]:</string>
+                 </property>
+                 <property name="buddy">
+                  <cstring>paramWidthValueLineEdit</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item row="7" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_11">
+                 <property name="text">
+                  <string>Input Reflected:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="5" column="1" colspan="10">
+                <widget class="QLineEdit" name="paramFinalXorValueLineEdit"/>
+               </item>
+               <item row="1" column="0">
+                <widget class="QLabel" name="crcPolynomLabel">
+                 <property name="text">
+                  <string>Polynomial [Hex]:</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                 </property>
+                 <property name="buddy">
+                  <cstring>paramPolynomialValueLineEdit</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="0" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_9">
+                 <property name="text">
+                  <string>Poly Representations:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="4" column="4" colspan="7">
+                <spacer name="horizontalSpacer_9">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>525</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="2" column="2" colspan="2">
+                <widget class="QRadioButton" name="polyReversedRepRadioButton">
+                 <property name="text">
+                  <string>Reversed</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcPolyRepGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="2" column="4">
+                <widget class="QRadioButton" name="polyReciprocalRepRadioButton">
+                 <property name="text">
+                  <string>Reciprocal</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcPolyRepGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="4" column="2" colspan="2">
+                <widget class="QRadioButton" name="nondirectInitRadioButton">
+                 <property name="text">
+                  <string>Nondirect</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcInitValueGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="2" column="6" colspan="5">
+                <spacer name="horizontalSpacer_5">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>374</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="2" column="5">
+                <widget class="QRadioButton" name="polyKoopmanRepRadioButton">
+                 <property name="text">
+                  <string>&amp;Koopman</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcPolyRepGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="7" column="1">
+                <widget class="QCheckBox" name="paramInputReflectedCheckBox">
+                 <property name="text">
+                  <string>Yes</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="7" column="4">
+                <widget class="QCheckBox" name="paramResultReflectedCheckBox">
+                 <property name="text">
+                  <string>Yes</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="7" column="5" colspan="6">
+                <spacer name="horizontalSpacer_11">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>558</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QGroupBox" name="crcInputGrpBox">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>CRC Input</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout_3">
+               <item row="2" column="3" alignment="Qt::AlignLeft">
+                <widget class="QLabel" name="label_14">
+                 <property name="text">
+                  <string>Content Type:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="3" column="0" colspan="8">
+                <widget class="QPlainTextEdit" name="directInputPlainTextEdit">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+                   <horstretch>0</horstretch>
+                   <verstretch>1</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="baseSize">
+                  <size>
+                   <width>0</width>
+                   <height>100</height>
+                  </size>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="2">
+                <spacer name="horizontalSpacer_10">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="1" colspan="6">
+                <widget class="QLineEdit" name="crcInputFilePathLineEdit">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="7" alignment="Qt::AlignTop">
+                <widget class="QPushButton" name="openFilePushButton">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>80</width>
+                   <height>23</height>
+                  </size>
+                 </property>
+                 <property name="text">
+                  <string>Open File</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="0" colspan="2">
+                <widget class="QRadioButton" name="crcDirectInputRadioButton">
+                 <property name="text">
+                  <string>Direct Input:</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcInputGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="0" column="0">
+                <widget class="QRadioButton" name="crcInputFromFileRadioButton">
+                 <property name="text">
+                  <string>F&amp;rom File:</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">crcInputGrp</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="2" column="7">
+                <widget class="QCheckBox" name="hexViewCheckBox">
+                 <property name="text">
+                  <string>Hex View</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="4" colspan="2">
+                <widget class="QComboBox" name="crcInputDataTypeComboBox">
+                 <item>
+                  <property name="text">
+                   <string>ASCII String</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Hex String</string>
+                  </property>
+                 </item>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QGroupBox" name="crcOutputGrpBox">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>CRC Output</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout_4">
+               <item row="1" column="4">
+                <widget class="QPushButton" name="crcGenerateSourceCodePushButton">
+                 <property name="text">
+                  <string>Generate Source Code</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="1" colspan="5">
+                <widget class="QLineEdit" name="crcResultFld"/>
+               </item>
+               <item row="1" column="0">
+                <widget class="QPushButton" name="crcCpToClpBtn">
+                 <property name="text">
+                  <string>Copy To Clipboard </string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="5">
+                <spacer name="horizontalSpacer_25">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="0">
+                <widget class="QLabel" name="crcResultLabel">
+                 <property name="text">
+                  <string>CRC Result Value[HEX]:</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                 </property>
+                 <property name="buddy">
+                  <cstring>crcResultFld</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="2">
+                <widget class="QPushButton" name="crcShowLutBtn">
+                 <property name="text">
+                  <string>Show Lookup Table</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="1">
+                <widget class="QPushButton" name="crcExpToFileBtn">
+                 <property name="text">
+                  <string>Save Result</string>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <widget class="QFrame" name="crcCmdFrame">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="styleSheet">
+               <string notr="true">QFrame#crcCmdFrame {
+    border: 0px;
+    margin: 0px;
+    font-size: 12px;
+    font-weight: bold;
+}</string>
+              </property>
+              <property name="frameShape">
+               <enum>QFrame::StyledPanel</enum>
+              </property>
+              <property name="frameShadow">
+               <enum>QFrame::Plain</enum>
+              </property>
+              <property name="lineWidth">
+               <number>0</number>
+              </property>
+              <layout class="QHBoxLayout" name="horizontalLayout_2">
+               <item>
+                <spacer name="horizontalSpacer_2">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <widget class="QPushButton" name="crcResetPushButton">
+                 <property name="text">
+                  <string>Reset</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="horizontalSpacer_3">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item>
+                <widget class="QPushButton" name="crcCalculatePushButton">
+                 <property name="text">
+                  <string>Calculate</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <spacer name="horizontalSpacer_6">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+              </layout>
+             </widget>
+            </item>
+           </layout>
+           <zorder>crcParamGrpBox</zorder>
+           <zorder>crcTypesGrpBox</zorder>
+           <zorder>crcInputGrpBox</zorder>
+           <zorder>crcOutputGrpBox</zorder>
+           <zorder>crcCmdFrame</zorder>
+          </widget>
+          <widget class="QWidget" name="rtab">
+           <attribute name="title">
+            <string>CRC Reverse Calculator</string>
+           </attribute>
+           <layout class="QGridLayout" name="gridLayout_16">
+            <item row="0" column="0">
+             <widget class="QGroupBox" name="rCRCInputDataGrp">
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>Input Data</string>
+              </property>
+              <layout class="QVBoxLayout" name="verticalLayout_4">
+               <item>
+                <widget class="QFrame" name="frame_3">
+                 <property name="frameShape">
+                  <enum>QFrame::NoFrame</enum>
+                 </property>
+                 <property name="frameShadow">
+                  <enum>QFrame::Plain</enum>
+                 </property>
+                 <layout class="QHBoxLayout" name="horizontalLayout_4">
+                  <item>
+                   <widget class="QRadioButton" name="rFromFileBtn">
+                    <property name="text">
+                     <string>From File: </string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QLineEdit" name="rFromFileFld"/>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="rOpnFileBtn">
+                    <property name="text">
+                     <string> Open ...</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QFrame" name="frame_4">
+                 <property name="frameShape">
+                  <enum>QFrame::NoFrame</enum>
+                 </property>
+                 <property name="frameShadow">
+                  <enum>QFrame::Plain</enum>
+                 </property>
+                 <layout class="QVBoxLayout" name="verticalLayout_3">
+                  <item>
+                   <widget class="QRadioButton" name="rDirInputBtn">
+                    <property name="text">
+                     <string>Direct Input</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPlainTextEdit" name="rDirInputFld"/>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+               <item>
+                <widget class="QFrame" name="frame">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="frameShape">
+                  <enum>QFrame::NoFrame</enum>
+                 </property>
+                 <property name="frameShadow">
+                  <enum>QFrame::Plain</enum>
+                 </property>
+                 <layout class="QHBoxLayout" name="horizontalLayout_3">
+                  <item>
+                   <widget class="QRadioButton" name="rAsciiBtn">
+                    <property name="text">
+                     <string>ASCII</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QRadioButton" name="rBinaryBtn">
+                    <property name="text">
+                     <string>BINARY</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QRadioButton" name="rHexBtn">
+                    <property name="text">
+                     <string>HEX</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="rIgnoreWSBtn">
+                    <property name="text">
+                     <string>Ignore White Spaces</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="rAsciiHexBtn">
+                    <property name="text">
+                     <string>HEX/ASCII View</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <spacer name="horizontalSpacer_8">
+                    <property name="orientation">
+                     <enum>Qt::Horizontal</enum>
+                    </property>
+                    <property name="sizeHint" stdset="0">
+                     <size>
+                      <width>40</width>
+                      <height>20</height>
+                     </size>
+                    </property>
+                   </spacer>
+                  </item>
+                 </layout>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QGroupBox" name="rCRCResultGrp">
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>Result</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout_15">
+               <item row="0" column="0">
+                <layout class="QGridLayout" name="gridLayout_14">
+                 <item row="7" column="2">
+                  <widget class="QLineEdit" name="rRfltOptFld"/>
+                 </item>
+                 <item row="4" column="0" colspan="2">
+                  <widget class="QLabel" name="label_5">
+                   <property name="text">
+                    <string>CRC Final &amp;XOR Value[Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="2">
+                  <widget class="QLineEdit" name="rPolyFld"/>
+                 </item>
+                 <item row="5" column="2">
+                  <widget class="QLineEdit" name="rChkValueFld"/>
+                 </item>
+                 <item row="3" column="2">
+                  <widget class="QLineEdit" name="rInitValueFld"/>
+                 </item>
+                 <item row="6" column="2">
+                  <widget class="QLineEdit" name="rRfltInputFld"/>
+                 </item>
+                 <item row="4" column="2">
+                  <widget class="QLineEdit" name="rFinalValueFld"/>
+                 </item>
+                 <item row="0" column="2">
+                  <widget class="QComboBox" name="rMatchedBox"/>
+                 </item>
+                 <item row="1" column="2">
+                  <widget class="QLineEdit" name="rWidthFld"/>
+                 </item>
+                 <item row="0" column="0" colspan="2">
+                  <widget class="QLabel" name="label">
+                   <property name="text">
+                    <string>Matched CRC Algorithm:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0" colspan="2">
+                  <widget class="QLabel" name="label_2">
+                   <property name="text">
+                    <string>CRC &amp;Width: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0" colspan="2">
+                  <widget class="QLabel" name="label_3">
+                   <property name="text">
+                    <string>CRC Po&amp;lynomial [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0" colspan="2">
+                  <widget class="QLabel" name="label_4">
+                   <property name="text">
+                    <string>CRC Initial &amp;Value [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="0" colspan="2">
+                  <widget class="QLabel" name="label_6">
+                   <property name="text">
+                    <string>CRC &amp;Check Value:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="6" column="0" colspan="2">
+                  <widget class="QLabel" name="label_7">
+                   <property name="text">
+                    <string>Reflect &amp;Input:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="7" column="0" colspan="2">
+                  <widget class="QLabel" name="label_8">
+                   <property name="text">
+                    <string>Reflect &amp;Result:</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+              </layout>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="pageEncry">
+       <widget class="QTabWidget" name="tabWidget">
+        <property name="geometry">
+         <rect>
+          <x>500</x>
+          <y>90</y>
+          <width>127</width>
+          <height>48</height>
+         </rect>
+        </property>
+        <property name="currentIndex">
+         <number>0</number>
+        </property>
+        <property name="documentMode">
+         <bool>true</bool>
+        </property>
+        <widget class="QWidget" name="tab">
+         <attribute name="title">
+          <string>Tab 1</string>
+         </attribute>
+        </widget>
+        <widget class="QWidget" name="tab_2">
+         <attribute name="title">
+          <string>Tab 2</string>
+         </attribute>
+        </widget>
+       </widget>
+      </widget>
+      <widget class="QWidget" name="pageUtils">
+       <widget class="QTabWidget" name="tabWidget_2">
+        <property name="geometry">
+         <rect>
+          <x>66</x>
+          <y>17</y>
+          <width>571</width>
+          <height>161</height>
+         </rect>
+        </property>
+        <property name="currentIndex">
+         <number>0</number>
+        </property>
+        <property name="documentMode">
+         <bool>true</bool>
+        </property>
+        <widget class="QWidget" name="tab_4">
+         <attribute name="title">
+          <string>Tab 2</string>
+         </attribute>
+        </widget>
+        <widget class="QWidget" name="tab_3">
+         <attribute name="title">
+          <string>Tab 1</string>
+         </attribute>
+        </widget>
+       </widget>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menuBar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1024</width>
+     <height>22</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QStatusBar" name="statusBar"/>
+  <action name="actionOpen_Binary_File">
+   <property name="text">
+    <string>&amp;Open Binary File ...</string>
+   </property>
+   <property name="toolTip">
+    <string>Open a Binary File</string>
+   </property>
+  </action>
+  <action name="actionOpen_ASCII_File">
+   <property name="text">
+    <string>Open ASCII &amp;File ...</string>
+   </property>
+   <property name="toolTip">
+    <string>Open an ASCII File</string>
+   </property>
+  </action>
+  <action name="actionRecent_Files">
+   <property name="text">
+    <string>&amp;Recent Files ...</string>
+   </property>
+  </action>
+  <action name="actionExport_lookup_table">
+   <property name="text">
+    <string>&amp;Export lookup table </string>
+   </property>
+   <property name="toolTip">
+    <string>Export lookup table as a c header file</string>
+   </property>
+  </action>
+  <action name="actionExport_all_information_in_plain_text_file">
+   <property name="text">
+    <string>Export all &amp;information in plain text file ...</string>
+   </property>
+  </action>
+  <action name="actionExport_C_header_and_source_files">
+   <property name="text">
+    <string>Export &amp;C header and source files ...</string>
+   </property>
+   <property name="toolTip">
+    <string>Export to C header and source files</string>
+   </property>
+  </action>
+  <action name="actionReport_a_bug">
+   <property name="text">
+    <string>&amp;Report a bug ...</string>
+   </property>
+  </action>
+  <action name="actionAbout_CRC_Calculator">
+   <property name="text">
+    <string>&amp;About CRC Calculator</string>
+   </property>
+  </action>
+  <action name="actionExit">
+   <property name="text">
+    <string>&amp;Exit</string>
+   </property>
+  </action>
+  <action name="actionHelp">
+   <property name="text">
+    <string>&amp;Help</string>
+   </property>
+  </action>
+ </widget>
+ <layoutdefault spacing="6" margin="11"/>
+ <resources/>
+ <connections/>
+ <buttongroups>
+  <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcPolyRepGrp"/>
+ </buttongroups>
+</ui>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_32C</name>
+  <width>32</width>
+  <polynomial>0x1edc6f41</polynomial>
+  <initvalue>0xffffffff</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0xffffffff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xe3069283</check>
+  <residue>0xb798b438</check>
+</crcmodel>

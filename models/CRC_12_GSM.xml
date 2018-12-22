@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_12_GSM</name>
+  <width>12</width>
+  <polynomial>0xd31</polynomial>
+  <initvalue>0x000</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0xfff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xb34</check>
+  <residue>0x178</check>
+</crcmodel>
