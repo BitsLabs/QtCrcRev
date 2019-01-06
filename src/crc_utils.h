@@ -57,5 +57,6 @@ boost::multiprecision::uint128_t compose128(quint64 msb, quint64 lsb);
 boost::multiprecision::uint128_t reverse128(const boost::multiprecision::uint128_t x, unsigned n);
 void                             decompose128(const boost::multiprecision::uint128_t &x, quint64 &msb, quint64 &lsb);
 void                             hexdump(void *addr, int size, int linechars, char *buffer);
+void                             *requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize);
 }
 #endif

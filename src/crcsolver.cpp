@@ -17,6 +17,7 @@
  *=============================================================================
  */
 
+#include <QCoreApplication>
 #include "crcsolver.h"
 #include <QFile>
 #include <QTextStream>
@@ -77,6 +78,7 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
 {
   boost::multiprecision::uint128_t res = 0;
 
+  m_stopCrcCalculation = false;
   LOG_TRACE("on_startCrcCalculation");
 
   if (flag & constants::kFlagInputFromFile)
@@ -88,8 +90,15 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
     res = calculator(bytes, flag);
   }
 
-  emit crcCalculationDone(res);
+  emit crcCalculationDone(res, m_stopCrcCalculation);
   LOG_TRACE("emit crcCalculationDone");
+}
+
+
+void
+CrcSolver::on_stopCrcCalculation()
+{
+  m_stopCrcCalculation = true;
 }
 
 
@@ -246,16 +255,16 @@ CrcSolver::removeBOM(const quint8 *data, qint32 &size)
 boost::multiprecision::uint128_t
 CrcSolver::processAsciiFile128(const QString &filename, const std::size_t flag)
 {
-  QFile inputFile(filename);
+  QFile inputfile(filename);
   boost::multiprecision::uint128_t crc128 = utils::compose128(m_model.init_hi, m_model.init);
 
-  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
+  if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
   {
-    qint64 totalsize = inputFile.size();
+    qint64 totalsize = inputfile.size();
 
     if (totalsize == 0)
     {
-      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      emit openFileReadFailed(filename, tr("File is empty or cannot be read"), "");
       return m_model.init;
     }
 
@@ -264,7 +273,7 @@ CrcSolver::processAsciiFile128(const QString &filename, const std::size_t flag)
     int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
     int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
     std::size_t buffersize = buffermax;
-    char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+    char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
 
     if (buffer == nullptr)
     {
@@ -283,13 +292,15 @@ CrcSolver::processAsciiFile128(const QString &filename, const std::size_t flag)
     while (readbytes < totalsize)
     {
       ::memset(buffer, 0, buffersize);
-      int reads = inputFile.read(buffer, buffersize);
+      int reads = inputfile.read(buffer, buffersize);
       readbytes += reads;
 
       if (reads == 0)
       {
-        emit openFileReadFailed(filename, inputFile.errorString());
-        inputFile.close();
+        QString extra =
+          QString(tr("Expect to read %1 bytes, but can only read %1 bytes")).arg(totalsize).arg(readbytes);
+        emit    openFileReadFailed(filename, inputfile.errorString(), extra);
+        inputfile.close();
         return crc128;
       }
 
@@ -300,17 +311,19 @@ CrcSolver::processAsciiFile128(const QString &filename, const std::size_t flag)
 
       if (currprogress - preprogress > 1)
       {
-        emit progressUpdated(currprogress);
+        emit progressBarUpdated(currprogress);
         preprogress = currprogress;
       }
     }
 
-    inputFile.close();
+    inputfile.close();
+    delete buffer;
+    buffer = nullptr;
     return crc128;
   }
   else
   {
-    emit openFileReadFailed(filename, inputFile.errorString());
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
     return m_model.init;
   }
 }
@@ -327,11 +340,10 @@ CrcSolver::processAsciiFile64(const QString &filename, const std::size_t flag)
   if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
   {
     qint64 totalsize = inputfile.size();
-    LOG_TRACE("file total size is %lld", totalsize);
 
     if (totalsize == 0)
     {
-      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      emit openFileReadFailed(filename, tr("File is empty or cannot be read"), "");
       inputfile.close();
       return m_model.init;
     }
@@ -358,7 +370,7 @@ CrcSolver::processAsciiFile64(const QString &filename, const std::size_t flag)
       int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
       int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
       std::size_t buffersize = buffermax;
-      char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+      char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
 
       if (buffer == nullptr)
       {
@@ -380,7 +392,9 @@ CrcSolver::processAsciiFile64(const QString &filename, const std::size_t flag)
 
         if (reads == 0)
         {
-          emit openFileReadFailed(filename, inputfile.errorString());
+          QString extra = QString(tr("Trying to read %1 bytes, but can only read %2 bytes")).arg(totalsize).arg(
+            readbytes);
+          emit    openFileReadFailed(filename, inputfile.errorString(), extra);
           return m_model.init;
         }
 
@@ -389,17 +403,20 @@ CrcSolver::processAsciiFile64(const QString &filename, const std::size_t flag)
 
         if (currprogress - preprogress > 1)
         {
-          emit progressUpdated(currprogress);
+          emit progressBarUpdated(currprogress);
           preprogress = currprogress;
         }
       }
+
+      delete buffer;
+      buffer = nullptr;
     }
 
     inputfile.close();
   }
   else
   {
-    emit openFileReadFailed(filename, inputfile.errorString());
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
     crc64 = m_model.init;
   }
 
@@ -431,15 +448,15 @@ CrcSolver::processAsciiFile(const QString &filename, const std::size_t flag)
 boost::multiprecision::uint128_t
 CrcSolver::processHexFile128(const QString &filename)
 {
-  QFile inputFile(filename);
+  QFile inputfile(filename);
 
-  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
+  if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
   {
-    qint64 totalSize = inputFile.size();
+    qint64 totalSize = inputfile.size();
 
     if (totalSize == 0)
     {
-      emit openFileReadFailed(filename, "File is empty or cannot be read");
+      emit openFileReadFailed(filename, tr("File is empty or cannot be read"), "");
       return m_model.init;
     }
 
@@ -454,7 +471,7 @@ CrcSolver::processHexFile128(const QString &filename)
     {
       ::crc_bitwise_dbl(&m_model, &crc64_h, &crc64, NULL, 0);
       // read all the data one shot
-      QByteArray ba = inputFile.readAll();
+      QByteArray ba = inputfile.readAll();
       ::crc_bitwise_dbl(&m_model, &crc64_h, &crc64, reinterpret_cast<unsigned const char *>(ba.data()), ba.size());
       return utils::compose128(crc64_h, crc64);
     }
@@ -462,7 +479,7 @@ CrcSolver::processHexFile128(const QString &filename)
     {
       crc_table_bytewise128(&m_model);
       crc128 = crc_bytewise128(&m_model, 0, NULL, 0);
-      QByteArray ba = inputFile.readAll();
+      QByteArray ba = inputfile.readAll();
       crc128 = crc_bytewise128(&m_model, crc128, ba.data(), ba.size());
       return crc64;
     }
@@ -474,11 +491,11 @@ CrcSolver::processHexFile128(const QString &filename)
 
       while (readbytes < totalSize)
       {
-        QByteArray ba = inputFile.read(buffsize);
+        QByteArray ba = inputfile.read(buffsize);
         readbytes += ba.size();
         crc128     = crc_wordwise128(&m_model, crc128, ba.data(), ba.size());
         int  progress = int((readbytes * 100.0) / totalSize);
-        emit progressUpdated(progress);
+        emit progressBarUpdated(progress);
       }
 
       return crc128;
@@ -486,7 +503,7 @@ CrcSolver::processHexFile128(const QString &filename)
   }
   else
   {
-    emit openFileReadFailed(filename, inputFile.errorString());
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
     return m_model.init;
   }
 }
@@ -494,167 +511,6 @@ CrcSolver::processHexFile128(const QString &filename)
 
 quint64
 CrcSolver::processHexFile64(const QString &filename)
-{
-  QFile inputFile(filename);
-
-  if (inputFile.open(QIODevice::ReadOnly | QFile::Text))
-  {
-    qint64 totalSize = inputFile.size();
-
-    if (totalSize == 0)
-    {
-      emit openFileReadFailed(filename, "file is empty or cannot read");
-      return m_model.init;
-    }
-
-    // int buffsize = 1024 * 1024;
-    int     buffsize = 1024 * 1024;
-    quint64 crc64    = 0;
-    ::process_model(&m_model);
-
-    if (totalSize <= 256)
-    {
-      crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
-      QByteArray ba    = inputFile.readAll().replace("0x", "").replace("0X", "");
-      QByteArray hexba = QByteArray::fromHex(ba);
-      crc64 = ::crc_bitwise(&m_model, crc64, hexba.constData(), hexba.size());
-      return crc64;
-    }
-    else if (totalSize <= 256 * 8)
-    {
-      ::crc_table_bytewise(&m_model);
-      crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
-      QByteArray ba    = inputFile.readAll().replace("0x", "").replace("0X", "");
-      QByteArray hexba = QByteArray::fromHex(ba);
-      crc64 = ::crc_bytewise(&m_model, crc64, hexba.constData(), hexba.size());
-      return crc64;
-    }
-    else
-    {
-      quint64 readbytes = 0;
-      ::crc_table_wordwise(&m_model);
-      crc64 = ::crc_wordwise(&m_model, 0, NULL, 0);
-
-      while (readbytes < totalSize)
-      {
-        QByteArray ba = inputFile.read(buffsize);
-        readbytes += ba.size();
-        ba         = ba.replace("0x", "").replace("0X", "");
-        QByteArray hexba = QByteArray::fromHex(ba);
-
-        crc64 = ::crc_wordwise(&m_model, crc64, hexba.constData(), hexba.size());
-        int  progress = int((readbytes * 100.0) / totalSize);
-        emit progressUpdated(progress);
-      }
-
-      return crc64;
-    }
-  }
-  else
-  {
-    emit openFileReadFailed(filename, inputFile.errorString());
-    return m_model.init;
-  }
-}
-
-
-boost::multiprecision::uint128_t
-CrcSolver::processHexFile(const QString &filename)
-{
-  if (m_model.width <= 64)
-  {
-    quint64 crc64 = processHexFile64(filename);
-    return utils::compose128(0, crc64);
-  }
-  else if (m_model.width <= 128)
-  {
-    return processHexFile128(filename);
-  }
-  else
-  {
-    return utils::compose128(m_model.init_hi, m_model.init);
-  }
-}
-
-
-boost::multiprecision::uint128_t
-CrcSolver::processBinaryFile128(const QString &filename)
-{
-  QFile inputFile(filename);
-  boost::multiprecision::uint128_t crc128 = utils::compose128(m_model.init_hi, m_model.init);
-
-  if (inputFile.open(QIODevice::ReadOnly))
-  {
-    qint64 totalSize = inputFile.size();
-
-    if (totalSize == 0)
-    {
-      emit openFileReadFailed(filename, "File is Empty or Cannot Read");
-      return crc128;
-    }
-
-    // check what's the biggest memory chunk we can get
-    int         buffermax  = totalSize < constants::kMaxMemorySize ? totalSize : constants::kMaxMemorySize;
-    int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
-    std::size_t buffersize = buffermax;
-    char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
-
-    if (buffer == nullptr)
-    {
-      emit memoryAllocationFailed(buffermin);
-      return m_model.init;
-    }
-
-    int     preprogress = 0;
-    int     curprogress = 0;
-    quint64 readbytes   = 0;
-    quint64 leftbytes   = totalSize - readbytes;
-    word_t  crchi       = 0;
-    word_t  crclo       = 0;
-
-    // start to calculate crc
-    ::process_model(&m_model);
-    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
-
-    while (leftbytes)
-    {
-      memset(buffer, 0, buffersize);
-      int reads = inputFile.read(buffer, buffersize);
-      readbytes += reads;
-      leftbytes -= reads;
-
-      if (reads == 0)
-      {
-        emit openFileReadFailed(filename, inputFile.errorString());
-        inputFile.close();
-        return crc128;
-      }
-
-      ::crc_bitwise_dbl(&m_model, &crchi, &crclo, reinterpret_cast<const unsigned char *>(buffer), reads);
-      curprogress = int((readbytes * 100.0) / totalSize);
-
-      if (curprogress - preprogress >= 1)
-      {
-        emit progressUpdated(curprogress);
-        emit updateProcessedBytes(readbytes, totalSize);
-        preprogress = curprogress;
-      }
-    }
-
-    inputFile.close();
-    delete buffer;
-    return utils::compose128(crchi, crclo);
-  }
-  else
-  {
-    emit openFileReadFailed(filename, inputFile.errorString());
-    return crc128;
-  }
-}
-
-
-quint64
-CrcSolver::processBinaryFile64(const QString &filename)
 {
   QFile inputfile(filename);
 
@@ -664,27 +520,27 @@ CrcSolver::processBinaryFile64(const QString &filename)
 
     if (totalsize == 0)
     {
-      emit openFileReadFailed(filename, "file is empty or cannot read");
+      emit openFileReadFailed(filename, tr("File is empty or cannot read"), "");
       return m_model.init;
     }
 
-    quint64 crc64 = 0;
+    quint64 crc64 = m_model.init;
     ::process_model(&m_model);
 
     if (totalsize <= 256)
     {
       crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
-      QByteArray ba = inputfile.readAll();
-      crc64 = ::crc_bitwise(&m_model, crc64, ba.data(), ba.size());
-      emit       crcDataUpdate(ba);
+      QByteArray ba    = inputfile.readAll();// .replace("0x", "").replace("0X", "");
+      QByteArray hexba = QByteArray::fromHex(ba);
+      crc64 = ::crc_bitwise(&m_model, crc64, hexba.constData(), hexba.size());
     }
     else if (totalsize <= 256 * 8)
     {
       ::crc_table_bytewise(&m_model);
       crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
-      QByteArray ba = inputfile.readAll();
-      crc64 = ::crc_bytewise(&m_model, crc64, ba.data(), ba.size());
-      emit       crcDataUpdate(ba);
+      QByteArray ba    = inputfile.readAll();// .replace("0x", "").replace("0X", "");
+      QByteArray hexba = QByteArray::fromHex(ba);
+      crc64 = ::crc_bytewise(&m_model, crc64, hexba.constData(), hexba.size());
     }
     else
     {
@@ -692,7 +548,7 @@ CrcSolver::processBinaryFile64(const QString &filename)
       int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
       int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
       std::size_t buffersize = buffermax;
-      char        *buffer    = static_cast<char *>(requestMemory(buffermax, buffermin, buffersize));
+      char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
 
       if (buffer == nullptr)
       {
@@ -718,23 +574,26 @@ CrcSolver::processBinaryFile64(const QString &filename)
 
         if (reads == 0)
         {
-          emit openFileReadFailed(filename, inputfile.errorString());
+          QString extra = QString(tr("Trying to read %1 bytes, but only read %2 bytes")).arg(totalsize).arg(readbytes);
+          emit    openFileReadFailed(filename, inputfile.errorString(), extra);
           inputfile.close();
           return crc64;
         }
 
-        crc64       = ::crc_wordwise(&m_model, crc64, buffer, reads);
+        QByteArray ba = QByteArray::fromHex(QByteArray(buffer, reads));
+        crc64       = ::crc_wordwise(&m_model, crc64, ba.constData(), ba.size());
         curprogress = int((readbytes * 100.0) / totalsize);
 
         if (curprogress - preprogress >= 1)
         {
-          emit progressUpdated(curprogress);
+          emit progressBarUpdated(curprogress);
           emit updateProcessedBytes(readbytes, totalsize);
           preprogress = curprogress;
         }
       }
 
       delete buffer;
+      buffer = nullptr;
     }
 
     inputfile.close();
@@ -742,23 +601,263 @@ CrcSolver::processBinaryFile64(const QString &filename)
   }
   else
   {
-    emit openFileReadFailed(filename, inputfile.errorString());
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
     return m_model.init;
   }
 }
 
 
 boost::multiprecision::uint128_t
-CrcSolver::processBinaryFile(const QString &filename)
+CrcSolver::processHexFile(const QString &filename)
 {
   if (m_model.width <= 64)
   {
-    quint64 crc64 = processBinaryFile64(filename);
+    quint64 crc64 = processHexFile64(filename);
     return utils::compose128(0, crc64);
   }
   else if (m_model.width <= 128)
   {
-    return processBinaryFile128(filename);
+    return processHexFile128(filename);
+  }
+  else
+  {
+    return utils::compose128(m_model.init_hi, m_model.init);
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processRegularFile128(const QString &filename, const DataType datatype)
+{
+  QFile inputfile(filename);
+  boost::multiprecision::uint128_t crc128 = utils::compose128(m_model.init_hi, m_model.init);
+
+  if (inputfile.open(QIODevice::ReadOnly))
+  {
+    qint64 totalsize = inputfile.size();
+
+    if (totalsize == 0)
+    {
+      emit openFileReadFailed(filename, tr("File is Empty or Cannot Read"), "");
+      return crc128;
+    }
+
+    // check what's the biggest memory chunk we can get
+    int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
+    int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+    std::size_t buffersize = buffermax;
+    char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
+
+    if (buffer == nullptr)
+    {
+      emit memoryAllocationFailed(buffermin);
+      return m_model.init;
+    }
+
+    int     preprogress = 0;
+    int     curprogress = 0;
+    quint64 readbytes   = 0;
+    quint64 leftbytes   = totalsize - readbytes;
+    word_t  crchi       = 0;
+    word_t  crclo       = 0;
+
+    // start to calculate crc
+    ::process_model(&m_model);
+    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+
+    while (  leftbytes
+          && !m_stopCrcCalculation)
+    {
+      memset(buffer, 0, buffersize);
+      int reads = inputfile.read(buffer, buffersize);
+      readbytes += reads;
+      leftbytes -= reads;
+
+      if (reads == 0)
+      {
+        QString extra = QString(tr("Trying to read %1 bytes, but can only read %2 bytes")).arg(totalsize).arg(
+          readbytes);
+        emit    openFileReadFailed(filename, inputfile.errorString(), extra);
+        inputfile.close();
+        return crc128;
+      }
+
+      if (datatype == DataType::kDATATYPE_HEX_ENCODED)
+      {
+        QByteArray hexba = QByteArray::fromHex(QByteArray(buffer, reads));
+        ::crc_bitwise_dbl(&m_model,
+                          &crchi,
+                          &crclo,
+                          reinterpret_cast<const unsigned char *>(hexba.constData()),
+                          hexba.size());
+      }
+      else
+      {
+        ::crc_bitwise_dbl(&m_model, &crchi, &crclo, reinterpret_cast<const unsigned char *>(buffer), reads);
+      }
+
+      curprogress = int((readbytes * 100.0) / totalsize);
+
+      if (curprogress - preprogress >= 1)
+      {
+        emit progressBarUpdated(curprogress);
+        emit updateProcessedBytes(readbytes, totalsize);
+        preprogress = curprogress;
+      }
+
+      QCoreApplication::processEvents();
+    }
+
+    inputfile.close();
+    delete buffer;
+    buffer = nullptr;
+    return utils::compose128(crchi, crclo);
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
+    return crc128;
+  }
+}
+
+
+quint64
+CrcSolver::processRegularFile64(const QString &filename, const DataType datatype)
+{
+  QFile      inputfile(filename);
+  QByteArray hexba;
+
+  if (inputfile.open(QIODevice::ReadOnly))
+  {
+    qint64 totalsize = inputfile.size();
+
+    if (totalsize == 0)
+    {
+      emit openFileReadFailed(filename, tr("File is empty or cannot read"), "");
+      return m_model.init;
+    }
+
+    quint64 crc64 = m_model.init;
+    ::process_model(&m_model);
+
+    if (totalsize <= 256)
+    {
+      crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+
+      if (datatype == DataType::kDATATYPE_HEX_ENCODED)
+      {
+        hexba = QByteArray::fromHex(ba);
+        crc64 = ::crc_bitwise(&m_model, crc64, hexba.data(), hexba.size());
+      }
+      else
+      {
+        crc64 = ::crc_bitwise(&m_model, crc64, ba.data(), ba.size());
+      }
+    }
+    else if (totalsize <= 256 * 8)
+    {
+      ::crc_table_bytewise(&m_model);
+      crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
+      QByteArray ba = inputfile.readAll();
+
+      if (datatype == DataType::kDATATYPE_HEX_ENCODED)
+      {
+        hexba = QByteArray::fromHex(ba);
+        crc64 = ::crc_bytewise(&m_model, crc64, hexba.data(), hexba.size());
+      }
+      else
+      {
+        crc64 = ::crc_bytewise(&m_model, crc64, ba.data(), ba.size());
+      }
+    }
+    else
+    {
+      // request for heap memory
+      int         buffermax  = totalsize < constants::kMaxMemorySize ? totalsize : constants::kMaxMemorySize;
+      int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+      std::size_t buffersize = buffermax;
+      char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
+
+      if (buffer == nullptr)
+      {
+        emit memoryAllocationFailed(buffermin);
+        return m_model.init;
+      }
+
+      // start to calculate and update gui
+      int     preprogress = 0;
+      int     curprogress = 0;
+      quint64 readbytes   = 0;
+      quint64 leftbytes   = totalsize - readbytes;
+
+      ::crc_table_wordwise(&m_model);
+      crc64 = ::crc_wordwise(&m_model, 0, NULL, 0);
+
+      while (  leftbytes
+            && !m_stopCrcCalculation)
+      {
+        memset(buffer, 0, buffersize);
+        int reads = inputfile.read(buffer, buffersize);
+        readbytes += reads;
+        leftbytes -= reads;
+
+        if (reads == 0)
+        {
+          QString extra = QString(tr("Trying to read %1 bytes, but only read %2 bytes")).arg(totalsize).arg(readbytes);
+          emit    openFileReadFailed(filename, inputfile.errorString(), extra);
+          inputfile.close();
+          return crc64;
+        }
+
+        if (datatype == DataType::kDATATYPE_HEX_ENCODED)
+        {
+          hexba = QByteArray::fromHex(QByteArray(buffer, reads));
+          crc64 = ::crc_wordwise(&m_model, crc64, hexba.constData(), hexba.size());
+        }
+        else
+        {
+          crc64 = ::crc_wordwise(&m_model, crc64, buffer, reads);
+        }
+
+        curprogress = int((readbytes * 100.0) / totalsize);
+
+        if (curprogress - preprogress >= 1)
+        {
+          emit progressBarUpdated(curprogress);
+          emit updateProcessedBytes(readbytes, totalsize);
+          preprogress = curprogress;
+        }
+
+        QCoreApplication::processEvents();
+      }
+
+      delete buffer;
+      buffer = nullptr;
+    }
+
+    inputfile.close();
+    return crc64;
+  }
+  else
+  {
+    emit openFileReadFailed(filename, inputfile.errorString(), "");
+    return m_model.init;
+  }
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::processRegularFile(const QString &filename, const DataType datatype)
+{
+  if (m_model.width <= 64)
+  {
+    quint64 crc64 = processRegularFile64(filename, datatype);
+    return utils::compose128(0, crc64);
+  }
+  else if (m_model.width <= 128)
+  {
+    return processRegularFile128(filename, datatype);
   }
   else
   {
@@ -807,19 +906,19 @@ CrcSolver::calculator(const QByteArray &inData, const std::size_t flag)
 boost::multiprecision::uint128_t
 CrcSolver::calculator(const QString &filename, const DataType type, const std::size_t flag)
 {
-  if (DataType::kDATATYPE_ASCIISTRING == type)
-  {
-    return processAsciiFile(filename, flag);
-  }
+  Q_UNUSED(flag);
 
-  if (DataType::kDATATYPE_HEXSTRING == type)
+#if 0
+
+  if (DataType::kDATATYPE_HEX_ENCODED == type)
   {
     return processHexFile(filename);
   }
 
-  if (DataType::kDATATYPE_BINARYDATA == type)
+  if (DataType::kDATATYPE_REGULAR_ENCODED == type)
+#endif
   {
-    return processBinaryFile(filename);
+    return processRegularFile(filename, type);
   }
 
   return 0;
@@ -1526,7 +1625,7 @@ CrcSolver::generateSourceCodeToFile(const QString &dirname, const QString &name)
 
   if (tfilehandle == NULL)
   {
-    emit openFileWriteFailed(tfilenamestr, QString(strerror(errno)));
+    emit openFileWriteFailed(tfilenamestr, QString(strerror(errno)), "");
     return false;
   }
 
@@ -1534,7 +1633,7 @@ CrcSolver::generateSourceCodeToFile(const QString &dirname, const QString &name)
 
   if (tfilehandle == NULL)
   {
-    emit openFileWriteFailed(cfilenamestr, QString(strerror(errno)));
+    emit openFileWriteFailed(cfilenamestr, QString(strerror(errno)), "");
     return false;
   }
 
@@ -1542,7 +1641,7 @@ CrcSolver::generateSourceCodeToFile(const QString &dirname, const QString &name)
 
   if (tfilehandle == NULL)
   {
-    emit openFileWriteFailed(hfilenamestr, QString(strerror(errno)));
+    emit openFileWriteFailed(hfilenamestr, QString(strerror(errno)), "");
     return false;
   }
 
@@ -1640,35 +1739,4 @@ CrcSolver::generateModelSummary()
                                                             m_model.width) << "\n";
 
   return pltxt;
-}
-
-
-void *
-CrcSolver::requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
-{
-  void *pointer = nullptr;
-
-  while (true)
-  {
-    pointer = ::operator new(maxsize, std::nothrow);
-
-    if (pointer != nullptr)
-    {
-      actualsize = maxsize;
-      break;
-    }
-
-    if (maxsize > minsize)
-    {
-      maxsize = maxsize - (maxsize - minsize) / 2;
-    }
-    else
-    {
-      actualsize = 0;
-      pointer    = nullptr;
-      break;
-    }
-  }
-
-  return pointer;
 }

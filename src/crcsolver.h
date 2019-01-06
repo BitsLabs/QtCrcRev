@@ -53,12 +53,11 @@ struct CrcParams
 
 enum class DataType
 {
-  kDATATYPE_HEXSTRING,
-  kDATATYPE_ASCIISTRING,
-  kDATATYPE_BINARYDATA
+  kDATATYPE_HEX_ENCODED,
+  kDATATYPE_REGULAR_ENCODED,
+  kDATATYPE_UNKNOWN
 };
-Q_DECLARE_METATYPE(DataType)
-enum class PolyRep
+Q_DECLARE_METATYPE(DataType) enum class PolyRep
 {
   kPOLYREP_NORMAL,
   kPOLYREP_REVERSED,
@@ -94,18 +93,19 @@ public:
 private:
   QString m_modelName;
   model_t m_model;
+  bool    m_stopCrcCalculation;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
   // boost::multiprecision::uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
-  void crcCalculationDone(const boost::multiprecision::uint128_t &result);
+  void crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason);
   void crcCodeGenerationDone();
-  void openFileReadFailed(const QString &filename, const QString &error);
-  void openFileWriteFailed(const QString &filename, const QString &error);
-  void progressUpdated(int progress);
+  void openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
+  void openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
+  void progressBarUpdated(int progress);
   void testsignale();
-  void crcDataUpdate(const QByteArray& data);
+  void crcDataUpdate(const QByteArray &data);
   void updateProcessedBytes(quint64 processed, quint64 totalbytes);
   void memoryAllocationFailed(std::size_t requestsize);
 
@@ -114,6 +114,7 @@ public slots:
                               const DataType    type,
                               const QByteArray  &bytes,
                               const std::size_t flag);
+  void on_stopCrcCalculation();
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);
@@ -125,9 +126,9 @@ private:
   boost::multiprecision::uint128_t processHexFile128(const QString &filename);
   quint64                          processHexFile64(const QString &filename);
 
-  boost::multiprecision::uint128_t processBinaryFile(const QString &filename);
-  boost::multiprecision::uint128_t processBinaryFile128(const QString &filename);
-  quint64                          processBinaryFile64(const QString &filename);
+  boost::multiprecision::uint128_t processRegularFile(const QString &filename, const DataType datatype);
+  boost::multiprecision::uint128_t processRegularFile128(const QString &filename, const DataType datatype);
+  quint64                          processRegularFile64(const QString &filename, const DataType datatype);
 
   QString                          lookupTableStr(const quint64 *table, const qint32 length,
                                                   const quint8 crcwidth) const;
@@ -149,7 +150,6 @@ private:
                                                    size_t                           len);
   void    generateTestFile(FILE *tfile, char *name);
   QString generateModelSummary();
-  void    *requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize);
 };
 
 

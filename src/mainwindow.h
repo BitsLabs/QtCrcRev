@@ -73,6 +73,7 @@ public:
 protected:
   void changeEvent(QEvent *e);
   void closeEvent(QCloseEvent *event);
+  bool eventFilter(QObject *obj, QEvent *ev);
 
 private:
   void pushHexDumpQByteArrayOnThread(const QByteArray &inData);
@@ -81,39 +82,41 @@ private:
                                const DataType    filetype,
                                const QByteArray  &data,
                                const std::size_t flag);
-  void     createActions();
-  void     createMenus();
-  void     updateRecentFileActions();
-  void     setCurrentFile(const QString &filename);
-  QString  strippedName(const QString &fullfilename);
-  QString  stringizingPoly(const quint64 &ah, const quint64 &al);
-  bool     checkCRCParaErrors();
-  bool     crcWidthInputIsValid();
-  bool     crcPolyInputIsValid();
-  bool     crcInitInputIsValid();
-  bool     crcFinalXorInputIsValid();
-  bool     validateCRCCheckValue();
-  bool     validateCalculatorInputFilename();
-  void     rePosition();
-  void     setupTooltips();
-  void     setupToolButtons();
-  void     registerDataType();
-  void     updateCRCParamsGroupUI(const CrcParams &params);
-  void     polyReprentationRadioButtonClicked(const PolyRep &rep);
-  void     initValueTypeRadioButtonClicked(const bool &isdirect);
-  PolyRep  getCurrentGuiPolyRep() const;
-  bool     isCurrentGuiInitDirect() const;
-  DataType getCurrentDataTypeOption() const;
-  bool     textFileHasMultipleLines(const QString &fileName);
-  QString  detectFileType(const QString &fileName);
-  QByteArray previewFileContents(QString& filename, DataType type, std::size_t size);
+  void       createActions();
+  void       createMenus();
+  void       updateRecentFileActions();
+  void       setCurrentFile(const QString &filename);
+  QString    strippedName(const QString &fullfilename);
+  QString    stringizingPoly(const quint64 &ah, const quint64 &al);
+  bool       checkCRCParaErrors();
+  bool       crcWidthInputIsValid();
+  bool       crcPolyInputIsValid();
+  bool       crcInitInputIsValid();
+  bool       crcFinalXorInputIsValid();
+  bool       validateCRCCheckValue();
+  bool       validateCalculatorInputFilename();
+  void       rePosition();
+  void       setupTooltips();
+  void       setupToolButtons();
+  void       registerDataType();
+  void       updateCRCParamsGroupUI(const CrcParams &params);
+  void       polyReprentationRadioButtonClicked(const PolyRep &rep);
+  void       initValueTypeRadioButtonClicked(const bool &isdirect);
+  PolyRep    getCurrentGuiPolyRep() const;
+  bool       isCurrentGuiInitDirect() const;
+  DataType   getCurrentDataTypeOption() const;
+  bool       textFileHasMultipleLines(const QString &fileName);
+  QString    getFileMimeType(const QString &fileName);
+  QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
 
 public slots:
-  void on_openFileFailed(const QString &filename, const QString &error);
+  void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
+  void on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
   void on_testsignale();
   void on_updateDirectInputPlainTextEditContent(const QByteArray &data);
   void on_updateBytesProcessed(quint64 processed, quint64 total);
   void on_memoryAllocationFailure(std::size_t requestsize);
+  void on_updateStatusBarMessage(const QString &message, const int timeout);
 
 private slots:
   void on_crcResetPushButton_clicked();
@@ -132,7 +135,7 @@ private slots:
   void on_openFilePushButton_clicked();
   void on_crcDirectInputRadioButton_toggled(bool checked);
   void on_hexDumpQByteArrayDone(const QString &text);
-  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result);
+  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason);
   void on_crcCpToClpBtn_clicked();
   void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
@@ -155,13 +158,16 @@ private slots:
   void on_paramResultReflectedCheckBox_toggled(bool checked);
   void on_crcGenerateSourceCodePushButton_clicked();
   void on_hexViewCheckBox_clicked(bool checked);
-  void on_crcInputDataTypeComboBox_currentIndexChanged(const QString &arg1);
+  void on_directInputPlainTextEdit_textChanged();
+
+  void on_hexViewCheckBox_toggled(bool checked);
 
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
   void startFormatInputData(const QString &inData, DataType type);
   void startCrcCalculation(const QString &fileName, const DataType type, const QByteArray &bytes,
                            const std::size_t flag);
+  void stopCrcCalculation();
 
 private:
   // all the ui gadgets
@@ -196,6 +202,7 @@ private:
 
   // different tabs ...
   CalcTab m_crctab;
+  bool    m_isCalculating;
 };
 
 

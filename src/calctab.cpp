@@ -128,39 +128,42 @@ CalcTab::setParamXoroutString(const QString &xorstr)
 
 
 void
-CalcTab::setInputDataType(const int index)
+CalcTab::setInputDataTypeByIndex(const int index)
 {
   switch (index)
   {
-    case 0:
-      m_inputDataType = DataType::kDATATYPE_ASCIISTRING;
-      break;
-
     case 1:
-      m_inputDataType = DataType::kDATATYPE_HEXSTRING;
+      m_inputDataType = DataType::kDATATYPE_HEX_ENCODED;
       break;
 
-    case 2:
-      m_inputDataType = DataType::kDATATYPE_BINARYDATA;
+    case 0:
+      m_inputDataType = DataType::kDATATYPE_REGULAR_ENCODED;
       break;
   }
 }
 
 
 void
+CalcTab::setInputDataTypeByType(const DataType type)
+{
+  m_inputDataType = type;
+}
+
+
+void
 CalcTab::setInputDataTypeStr(const QString &dataType)
 {
-  if (dataType.contains(constants::kDataTypeAsciiStringStr, Qt::CaseInsensitive))
+  if (dataType.startsWith(constants::kDataTypeHexEncodedDataStr, Qt::CaseInsensitive))
   {
-    m_inputDataType = DataType::kDATATYPE_ASCIISTRING;
+    m_inputDataType = DataType::kDATATYPE_HEX_ENCODED;
   }
-  else if (dataType.startsWith(constants::kDataTypeHexStringStr, Qt::CaseInsensitive))
+  else if (dataType.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
   {
-    m_inputDataType = DataType::kDATATYPE_HEXSTRING;
+    m_inputDataType = DataType::kDATATYPE_REGULAR_ENCODED;
   }
-  else if (dataType.startsWith(constants::kDataTypeBinaryDataStr, Qt::CaseInsensitive))
+  else
   {
-    m_inputDataType = DataType::kDATATYPE_BINARYDATA;
+    m_inputDataType = DataType::kDATATYPE_UNKNOWN;
   }
 }
 
@@ -203,15 +206,17 @@ CalcTab::getInputFileName() const
 void
 CalcTab::setInputData(const QString &data, const DataType datatype)
 {
-  if (  (datatype == DataType::kDATATYPE_ASCIISTRING)
-     || (datatype == DataType::kDATATYPE_BINARYDATA))
+  if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
   {
     m_inputData = QByteArray::fromStdString(data.toStdString());
   }
-  else if (datatype == DataType::kDATATYPE_HEXSTRING)
+  else if (datatype == DataType::kDATATYPE_HEX_ENCODED)
   {
-    QString txt = normalizeHexString(data, false);
-    m_inputData = QByteArray::fromHex(txt.toStdString().c_str());
+    m_inputData = QByteArray::fromHex(data.toStdString().c_str());
+  }
+  else if (datatype == DataType::kDATATYPE_UNKNOWN)
+  {
+    m_inputData.clear();
   }
 }
 
@@ -414,6 +419,34 @@ CalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
   re.setPatternOptions(QRegularExpression::CaseInsensitiveOption | QRegularExpression::MultilineOption);
   res.replace(re, "");
   return res;
+}
+
+
+DataType
+CalcTab::getRawDirectInputDataType() const
+{
+  return m_rawDirectInputDataType;
+}
+
+
+void
+CalcTab::setRawDirectInputDataType(DataType rawDirectInputDataType)
+{
+  m_rawDirectInputDataType = rawDirectInputDataType;
+}
+
+
+QString
+CalcTab::getRawDirectInputString() const
+{
+  return m_rawDirectInputString;
+}
+
+
+void
+CalcTab::setRawDirectInputString(const QString &rawDirectInputString)
+{
+  m_rawDirectInputString = rawDirectInputString;
 }
 
 
@@ -640,10 +673,10 @@ CalcTab::getInputDataTypeStr(const int index) const
       return constants::kDataTypeAsciiStringStr;
 
     case 1:
-      return constants::kDataTypeHexStringStr;
+      return constants::kDataTypeHexEncodedDataStr;
 
     case 2:
-      return constants::kDataTypeBinaryDataStr;
+      return constants::kDataTypeRegularEncodedDataStr;
 
     default:
       return "";
@@ -656,14 +689,11 @@ CalcTab::getCurrentInputDataTypeStr() const
 {
   switch (m_inputDataType)
   {
-    case DataType::kDATATYPE_ASCIISTRING:
-      return constants::kDataTypeAsciiStringStr;
+    case DataType::kDATATYPE_HEX_ENCODED:
+      return constants::kDataTypeHexEncodedDataStr;
 
-    case DataType::kDATATYPE_HEXSTRING:
-      return constants::kDataTypeHexStringStr;
-
-    case DataType::kDATATYPE_BINARYDATA:
-      return constants::kDataTypeBinaryDataStr;
+    case DataType::kDATATYPE_REGULAR_ENCODED:
+      return constants::kDataTypeRegularEncodedDataStr;
 
     default:
       return "";

@@ -58,6 +58,7 @@ namespace {
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui(new Ui::MainWindow)
+  , m_isCalculating(false)
 {
   ui->setupUi(this);
   setMinimumSize(QSize(700, 840));
@@ -120,11 +121,11 @@ MainWindow::MainWindow(QWidget *parent)
   ui->crcDirectInputRadioButton->setChecked(true);
 
   // ui->crcContFmtAsciiBtn->setChecked(true);
-  if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCIISTRING)
+  if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
   {
     ui->directInputPlainTextEdit->setPlainText("123456789");
   }
-  else if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEXSTRING)
+  else if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEX_ENCODED)
   {
     QByteArray ba = QByteArray("123456789");
     ui->directInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
@@ -150,8 +151,8 @@ MainWindow::MainWindow(QWidget *parent)
 
   // update supportted data types
   ui->crcInputDataTypeComboBox->clear();
-  ui->crcInputDataTypeComboBox->addItem(constants::kDataTypeAsciiStringStr);
-  ui->crcInputDataTypeComboBox->addItem(constants::kDataTypeHexStringStr);
+  ui->crcInputDataTypeComboBox->addItem(constants::kDataTypeRegularEncodedDataStr);
+  ui->crcInputDataTypeComboBox->addItem(constants::kDataTypeHexEncodedDataStr);
 
   // setup connections
 
@@ -159,20 +160,24 @@ MainWindow::MainWindow(QWidget *parent)
 
   if (m_crcSolver)
   {
-    connect(m_crcSolver, &CrcSolver::openFileWriteFailed, this, &MainWindow::on_openFileFailed);
-    connect(m_crcSolver, &CrcSolver::openFileReadFailed, this, &MainWindow::on_openFileFailed);
+    connect(m_crcSolver, &CrcSolver::openFileWriteFailed, this, &MainWindow::on_openFileWriteFailed);
+    connect(m_crcSolver, &CrcSolver::openFileReadFailed, this, &MainWindow::on_openFileReadFailed);
     connect(m_crcSolver, &CrcSolver::crcCalculationDone, this, &MainWindow::on_crcCalculationDone);
-    connect(m_crcSolver, &CrcSolver::progressUpdated, this->m_progressBar, &QProgressBar::setValue);
+    connect(m_crcSolver, &CrcSolver::progressBarUpdated, this->m_progressBar, &QProgressBar::setValue);
     connect(m_crcSolver, &CrcSolver::crcDataUpdate, this, &MainWindow::on_updateDirectInputPlainTextEditContent);
     connect(m_crcSolver, &CrcSolver::updateProcessedBytes, this, &MainWindow::on_updateBytesProcessed);
     connect(m_crcSolver, &CrcSolver::memoryAllocationFailed, this, &MainWindow::on_memoryAllocationFailure);
     connect(this, &MainWindow::startCrcCalculation, m_crcSolver, &CrcSolver::on_startCrcCalculation);
+    connect(this, &MainWindow::stopCrcCalculation, m_crcSolver, &CrcSolver::on_stopCrcCalculation);
   }
   else
   {
     LOG_ERROR("Memory allocation failed for CrcSolver");
     QCoreApplication::exit(-1);
   }
+
+  // install event filter
+  ui->directInputPlainTextEdit->installEventFilter(this);
 }
 
 
@@ -257,12 +262,47 @@ MainWindow::closeEvent(QCloseEvent *event)
 }
 
 
-void
-MainWindow::on_openFileFailed(const QString &filename, const QString &error)
+bool
+MainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
-  QMessageBox::information(this,
-                           QCoreApplication::applicationName(),
-                           tr("Cannot open file %1:\n%2").arg(filename).arg(error));
+  if (obj == ui->directInputPlainTextEdit)
+  {
+    if (ev->type() == QEvent::FocusOut)
+    {
+    }
+    else if (ev->type() == QEvent::FocusIn)
+    {
+    }
+  }
+  else if (  (obj == ui->crcInputFilePathLineEdit)
+          || (obj == ui->openFilePushButton))
+  {
+    if (ev->type() == QEvent::FocusIn)
+    {
+      ui->crcInputFromFileRadioButton->setEnabled(true);
+      ui->crcInputFromFileRadioButton->setChecked(true);
+    }
+  }
+
+  return QMainWindow::eventFilter(obj, ev);
+}
+
+
+void
+MainWindow::on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra)
+{
+  QMessageBox::warning(this,
+                       QCoreApplication::applicationName(),
+                       QString(tr("Cannot open %1 for reading:\n%2\n%3")).arg(filename).arg(error).arg(extra));
+}
+
+
+void
+MainWindow::on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra)
+{
+  QMessageBox::warning(this,
+                       QCoreApplication::applicationName(),
+                       QString(tr("Cannot open %1 for writting:\n%2\n%3")).arg(filename).arg(error).arg(extra));
 }
 
 
@@ -305,6 +345,13 @@ MainWindow::on_memoryAllocationFailure(std::size_t requestsize)
 
   QMessageBox::information(this, QCoreApplication::applicationName(), tr(msg.toStdString().c_str()));
   QApplication::exit(-1);
+}
+
+
+void
+MainWindow::on_updateStatusBarMessage(const QString &message, const int timeout)
+{
+  statusBar()->showMessage(message, timeout);
 }
 
 
@@ -478,34 +525,64 @@ MainWindow::on_openFilePushButton_clicked()
 {
   ui->crcInputFromFileRadioButton->setChecked(true);
 
-  QString fileName = QFileDialog::getOpenFileName(this, tr("Open a File"), m_crctab.getInputFileDir());
-  m_crctab.setInputFileName(fileName);
+  QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), m_crctab.getInputFileDir());
+  m_crctab.setInputFileName(filename);
 
-  if (!fileName.isEmpty())
+  if (!filename.isEmpty())
   {
     m_crctab.setInputFileDir(QFileInfo(m_crctab.getInputFileName()).path());
-    ui->crcInputFilePathLineEdit->setText(fileName);
+    ui->crcInputFilePathLineEdit->setText(filename);
 
-    // try to detect file type and set the content type correctly
-    QString fileType = detectFileType(fileName);
+    QString  mimetype   = getFileMimeType(filename);
+    DataType datatype   = getCurrentDataTypeOption();
+    bool     istextfile = mimetype.startsWith("text", Qt::CaseInsensitive);
 
-    if (!fileType.startsWith("text", Qt::CaseInsensitive))
+    ui->directInputPlainTextEdit->clear();
+    QByteArray ba = getFilePreviewContentBytes(filename, datatype, constants::kOneMegaBytes);
+
+    if (!ba.size())
     {
-      ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeBinaryDataStr);
+      m_crctab.setInputData("", DataType::kDATATYPE_UNKNOWN);
+      return;
+    }
+
+    m_crctab.setInputDataBytes(ba);
+    m_crctab.setInputDataTypeByType(datatype);
+
+    if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
+    {
+      if (istextfile)
+      {
+        ui->directInputPlainTextEdit->setPlainText(ba.toStdString().c_str());
+        ui->hexViewCheckBox->setEnabled(true);
+        ui->hexViewCheckBox->setChecked(false);
+        ui->crcInputDataTypeComboBox->setEnabled(true);
+      }
+      else
+      {
+        pushHexDumpQByteArrayOnThread(ba);
+        ui->hexViewCheckBox->setEnabled(true);
+        ui->hexViewCheckBox->setChecked(true);
+        ui->crcInputDataTypeComboBox->setEnabled(true);
+      }
     }
     else
     {
-      ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeAsciiStringStr);
+      ui->directInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
+      ui->crcInputDataTypeComboBox->setEnabled(true);
+      ui->hexViewCheckBox->setChecked(false);
     }
 
-    ui->directInputPlainTextEdit->clear();
-    DataType   type = getCurrentDataTypeOption();
-    LOG_TRACE("func: %s", __FUNCTION__);
-    QByteArray ba = previewFileContents(fileName, type, constants::kOneMegaBytes);
-    m_crctab.setInputData(QString(ba), type);
-    pushHexDumpQByteArrayOnThread(ba);
-    ui->hexViewCheckBox->setChecked(true);
-    ui->crcInputDataTypeComboBox->setEnabled(false);
+    if (mimetype.isEmpty())
+    {
+      mimetype = "unknown";
+    }
+
+    QFileInfo fileinfo(filename);
+    qint64    totalsize = fileinfo.size();
+    QString   statusmsg =
+      QString("File type: %1, size: %2 bytes, preview size: %3 bytes").arg(mimetype).arg(totalsize).arg(ba.size());
+    statusBar()->showMessage(statusmsg, 0);
   }
 }
 
@@ -805,12 +882,84 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
 {
   if (checked)
   {
-    ui->directInputPlainTextEdit->setReadOnly(true);
-    ui->openFilePushButton->setEnabled(true);
+    // enable the file input options
     ui->crcInputFilePathLineEdit->setEnabled(true);
-    ui->crcResultFld->clear();
-    ui->crcInputDataTypeComboBox->addItem(constants::kDataTypeBinaryDataStr);
+    ui->openFilePushButton->setEnabled(true);
+    ui->crcCalculatePushButton->setEnabled(true);
+
+    // clear the input area
+    ui->directInputPlainTextEdit->clear();
+    ui->directInputPlainTextEdit->setReadOnly(true);
+
+    // enable the datatype option and uncheck Hex View
+    ui->crcInputDataTypeComboBox->setEnabled(true);
+    ui->hexViewCheckBox->setChecked(false);
+
+    // clear the input data
+    m_crctab.setInputData("", DataType::kDATATYPE_UNKNOWN);
     m_crctab.setInputDataFromFile(true);
+
+    // clear the result fields
+    ui->crcResultFld->clear();
+
+    // check if there is file info exists and update content type
+    QString filename = ui->crcInputFilePathLineEdit->text().trimmed();
+
+    if (filename.size())
+    {
+      QFileInfo fileinfo(filename);
+
+      if (fileinfo.exists())
+      {
+        m_crctab.setInputFileDir(fileinfo.path());
+        m_crctab.setInputFileName(filename);
+        ui->crcInputFilePathLineEdit->setText(filename);
+
+        QString    mimetype = getFileMimeType(filename);
+        DataType   datatype = getCurrentDataTypeOption();
+        QByteArray ba       = getFilePreviewContentBytes(filename, datatype, constants::kOneMegaBytes);
+        m_crctab.setInputDataBytes(ba);
+        m_crctab.setInputDataTypeByType(datatype);
+
+        bool istextfile = mimetype.startsWith("text", Qt::CaseInsensitive);
+
+        if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
+        {
+          if (istextfile)
+          {
+            ui->directInputPlainTextEdit->setPlainText(ba.toStdString().c_str());
+            ui->hexViewCheckBox->setChecked(false);
+            ui->hexViewCheckBox->setEnabled(true);
+            ui->crcInputDataTypeComboBox->setEnabled(true);
+          }
+          else
+          {
+            pushHexDumpQByteArrayOnThread(ba);
+            ui->hexViewCheckBox->setEnabled(true);
+            ui->hexViewCheckBox->setChecked(true);
+            ui->crcInputDataTypeComboBox->setEnabled(true);
+          }
+        }
+        else if (datatype == DataType::kDATATYPE_HEX_ENCODED)
+        {
+          ui->directInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
+          ui->crcInputDataTypeComboBox->setEnabled(true);
+          ui->hexViewCheckBox->setEnabled(true);
+          ui->hexViewCheckBox->setChecked(false);
+        }
+
+        if (mimetype.isEmpty())
+        {
+          mimetype = "unknown";
+        }
+
+        QFileInfo fileinfo(filename);
+        int       totalsize = fileinfo.size();
+        QString   statusmsg = QString("File type: %1, size: %2 bytes, preview size: %3 bytes").arg(mimetype).arg(
+          totalsize).arg(ba.size());
+        statusBar()->showMessage(statusmsg, 0);
+      }
+    }
   }
 }
 
@@ -971,6 +1120,16 @@ MainWindow::crcFinalXorInputIsValid()
 void
 MainWindow::on_crcCalculatePushButton_clicked()
 {
+  if (m_isCalculating)
+  {
+    if (m_crcCalculateThread.isRunning())
+    {
+      emit stopCrcCalculation();
+    }
+
+    return;
+  }
+
   if (  !crcWidthInputIsValid()
      || !crcPolyInputIsValid()
      || !crcInitInputIsValid()
@@ -1028,7 +1187,8 @@ MainWindow::on_crcCalculatePushButton_clicked()
     ui->crcResultFld->setText("Calculating ...");
 
     // disable the GUI input
-    ui->crcCalculatePushButton->setEnabled(false);
+    ui->crcCalculatePushButton->setText("Stop Calculation");
+    m_isCalculating = true;
     ui->directInputPlainTextEdit->setReadOnly(true);
 
     // start calculation
@@ -1048,11 +1208,11 @@ MainWindow::on_crcCalculatePushButton_clicked()
     m_crctab.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
     m_crctab.setInputData(ui->directInputPlainTextEdit->toPlainText(), m_crctab.getCurrentInputDataType());
 
-    if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCIISTRING)
+    if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crctab.getInputDataStr());
     }
-    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEXSTRING)
+    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEX_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crctab.getInputDataByteArray().toHex(' ').toUpper());
     }
@@ -1274,15 +1434,30 @@ MainWindow::on_crcDirectInputRadioButton_toggled(bool checked)
 {
   if (checked)
   {
+    // disable the file input options
     ui->crcInputFilePathLineEdit->setDisabled(true);
     ui->openFilePushButton->setDisabled(true);
+    ui->crcCalculatePushButton->setEnabled(true);
 
+    // clear the input area
+    ui->directInputPlainTextEdit->clear();
     ui->directInputPlainTextEdit->setReadOnly(false);
-    ui->crcResultFld->clear();
-    ui->crcInputDataTypeComboBox->removeItem(2);
-    ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeAsciiStringStr);
-    m_crctab.setInputDataTypeStr(constants::kDataTypeAsciiStringStr);
+    ui->directInputPlainTextEdit->setEnabled(true);
+
+    // enable the datatype option and uncheck Hex View
+    ui->hexViewCheckBox->setChecked(false);
+    ui->crcInputDataTypeComboBox->setEnabled(true);
+    ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeRegularEncodedDataStr);
+
+    // clear the input data
+    m_crctab.setInputData("", DataType::kDATATYPE_REGULAR_ENCODED);
     m_crctab.setInputDataFromFile(false);
+
+    // clear the result fields
+    ui->crcResultFld->clear();
+
+    // clear the status bar message
+    statusBar()->clearMessage();
   }
 }
 
@@ -1323,8 +1498,6 @@ MainWindow::on_hexDumpQByteArrayDone(const QString &result)
 {
   LOG_TRACE(" received hexDumpQByteArray Done");
   ui->directInputPlainTextEdit->setPlainText(result);
-  ui->hexViewCheckBox->setChecked(true);
-  ui->crcInputDataTypeComboBox->setEnabled(false);
   m_hexDumpQByteArrayThread.quit();
   m_hexDumpQByteArrayThread.wait();
 }
@@ -1374,9 +1547,8 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
 
 
 void
-MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result)
+MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason)
 {
-  LOG_TRACE("received crcCalculationDone");
   m_crcCalculateThread.quit();
   m_crcCalculateThread.wait();
 
@@ -1384,8 +1556,20 @@ MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result
   ui->crcResultFld->setReadOnly(true);
 
   ui->crcCalculatePushButton->setEnabled(true);
+  ui->directInputPlainTextEdit->setEnabled(true);
+  ui->directInputPlainTextEdit->setReadOnly(false);
   m_progressBar->setVisible(false);
-  statusBar()->showMessage(tr("CRC Calculation Completed"), 5000);
+  ui->crcCalculatePushButton->setText("Calculate Now");
+  m_isCalculating = false;
+
+  if (!reason)
+  {
+    statusBar()->showMessage(tr("CRC Calculation Completed"), 5000);
+  }
+  else
+  {
+    statusBar()->showMessage(tr("CRC Calculation Cancelled"), 10000);
+  }
 }
 
 
@@ -1461,15 +1645,15 @@ MainWindow::getCurrentDataTypeOption() const
   switch (index)
   {
     case 0:
-      res = DataType::kDATATYPE_ASCIISTRING;
+      res = DataType::kDATATYPE_REGULAR_ENCODED;
       break;
 
     case 1:
-      res = DataType::kDATATYPE_HEXSTRING;
+      res = DataType::kDATATYPE_HEX_ENCODED;
       break;
 
-    case 2:
-      res = DataType::kDATATYPE_BINARYDATA;
+    default:
+      res = DataType::kDATATYPE_UNKNOWN;
       break;
   }
 
@@ -1485,11 +1669,11 @@ MainWindow::textFileHasMultipleLines(const QString &filename)
     return false;
   }
 
-  QFile inputFile(filename);
+  QFile inputfile(filename);
 
-  if (inputFile.open(QIODevice::ReadOnly))
+  if (inputfile.open(QIODevice::ReadOnly))
   {
-    QTextStream in(&inputFile);
+    QTextStream in(&inputfile);
     int         linecounter = 0;
 
     while (!in.atEnd())
@@ -1500,12 +1684,12 @@ MainWindow::textFileHasMultipleLines(const QString &filename)
 
       if (linecounter > 1)
       {
-        inputFile.close();
+        inputfile.close();
         return true;
       }
     }
 
-    inputFile.close();
+    inputfile.close();
 
     if (linecounter <= 1)
     {
@@ -1524,7 +1708,7 @@ MainWindow::textFileHasMultipleLines(const QString &filename)
 
 
 QString
-MainWindow::detectFileType(const QString &filename)
+MainWindow::getFileMimeType(const QString &filename)
 {
   if (filename.isEmpty())
   {
@@ -1539,66 +1723,75 @@ MainWindow::detectFileType(const QString &filename)
 
 
 QByteArray
-MainWindow::previewFileContents(QString &filename, DataType type, std::size_t size)
+MainWindow::getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize)
 {
   if (  filename.isEmpty()
-     || (size == 0))
+     || (requestsize == 0))
   {
     return "";
   }
 
-  LOG_TRACE("Entering %s", __FUNCTION__);
-  QFile inputfile(filename);
+  QFile           inputfile(filename);
   QFile::OpenMode flag = QIODevice::ReadOnly;
-
-  switch (type)
-  {
-    case DataType::kDATATYPE_ASCIISTRING:
-    case DataType::kDATATYPE_HEXSTRING:
-      flag |= QFile::Text;
-      break;
-
-    default:
-      break;
-  }
+  QByteArray      content;
+  content.clear();
 
   if (inputfile.open(flag))
   {
     qint64 totalsize = inputfile.size();
-    qint64 readsize  = totalsize <= size ? totalsize : size;
-    LOG_TRACE("readsize = %lld", readsize);
-    char   *buffer    = (char *)::operator new(readsize * sizeof(char), std::nothrow);
-    int    actualread = inputfile.read(buffer, readsize);
+    requestsize = requestsize < totalsize ? requestsize : totalsize;
 
-    if (actualread == 0)
+
+    // calculate necessary memory size
+    int         buffermax  = requestsize < constants::kMaxMemorySize ? requestsize : constants::kMaxMemorySize;
+    int         buffermin  = buffermax < constants::kMinMemorySize ? buffermax : constants::kMinMemorySize;
+    std::size_t buffersize = buffermax;
+    char        *buffer    = static_cast<char *>(utils::requestMemory(buffermax, buffermin, buffersize));
+
+    if (buffer == nullptr)
     {
-      on_openFileFailed(filename, inputfile.errorString());
-      return "";
+      on_memoryAllocationFailure(buffermin);
+      return content;
     }
 
-    inputfile.close();
 
-    if (type == DataType::kDATATYPE_HEXSTRING)
+    // read file contents
+    qint64 readsize = 0;
+
+    while (readsize < requestsize)
     {
-      QByteArray hexbytes = QByteArray::fromHex(buffer);
+      ::memset(buffer, 0, buffersize);
+      int reading = inputfile.read(buffer, buffersize);
+
+      if (reading == 0)
+      {
+        QString extra = QString(tr("Expect to read %1 bytes, only read %2 bytes")).arg(requestsize).arg(readsize);
+        on_openFileReadFailed(filename, inputfile.errorString(), extra);
+        inputfile.close();
+        return content;
+      }
+
+      readsize += reading;
+      content.append(buffer, reading);
+    }
+
+    // cleanup
+    inputfile.close();
+    delete buffer;
+    buffer = nullptr;
+
+    if (type == DataType::kDATATYPE_HEX_ENCODED)
+    {
+      QByteArray hexbytes = QByteArray::fromHex(content);
       return hexbytes;
     }
 
-    QByteArray ba(buffer, actualread);
-    LOG_TRACE("read: %d", ba.size());
-
-    for (int i = 0; i < 10; i++)
-    {
-      fprintf(stderr, "%x ", (unsigned char)(ba[i]));
-    }
-
-    fprintf(stderr, "\n");
-    return ba;
+    return content;
   }
   else
   {
-    on_openFileFailed(filename, inputfile.errorString());
-    return "";
+    on_openFileReadFailed(filename, inputfile.errorString(), "");
+    return content;
   }
 }
 
@@ -1606,94 +1799,96 @@ MainWindow::previewFileContents(QString &filename, DataType type, std::size_t si
 void
 MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
 {
-  // m_crctab.setInputDataType(index);
-  QString currenttypestr = m_crctab.getCurrentInputDataTypeStr();
-  QString futuretypestr  = ui->crcInputDataTypeComboBox->currentText();
+  QString    futuretypestr = ui->crcInputDataTypeComboBox->currentText();
+  DataType   futuretype;
+  QByteArray ba;
+  bool       hexviewmode = false;
 
   if (ui->crcInputFromFileRadioButton->isChecked())
   {
     QString   filename = ui->crcInputFilePathLineEdit->text().trimmed();
+    QString   filemime = getFileMimeType(filename);
     QFileInfo fileinfo(filename);
-    QString   filetype = detectFileType(filename);
+    qint64    totalsize  = fileinfo.size();
+    bool      istextfile = filemime.startsWith("text", Qt::CaseInsensitive);
 
-    if (  fileinfo.exists()
-       && (filetype.startsWith("text", Qt::CaseInsensitive)))
+    if (fileinfo.exists())
     {
-      // file type is text file
-      if (  futuretypestr.contains(constants::kDataTypeAsciiStringStr)
-         || futuretypestr.contains(constants::kDataTypeHexStringStr))
+      if (futuretypestr.startsWith(constants::kDataTypeHexEncodedDataStr, Qt::CaseInsensitive))
       {
-        ui->crcInputDataTypeComboBox->setCurrentText(futuretypestr);
-        m_crctab.setInputDataTypeStr(futuretypestr);
+        ba         = getFilePreviewContentBytes(filename, DataType::kDATATYPE_HEX_ENCODED, constants::kOneMegaBytes);
+        futuretype = DataType::kDATATYPE_HEX_ENCODED;
       }
-      else
+      else if (futuretypestr.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
       {
-        // confirm with user if they want to change the file type
-        QMessageBox::StandardButton reply;
-        QString msg = filename;
-        msg  += " is type of ";
-        msg  += filetype;
-        msg  += ".\n";
-        msg  += "Are you sure you want to read it as binary data ?";
-        reply = QMessageBox::question(this, "Change File Type", msg, QMessageBox::Yes | QMessageBox::No);
+        ba =
+          getFilePreviewContentBytes(filename, DataType::kDATATYPE_REGULAR_ENCODED, constants::kOneMegaBytes);
+        futuretype = DataType::kDATATYPE_REGULAR_ENCODED;
 
-        if (reply == QMessageBox::Yes)
+        if (!istextfile)
         {
-          ui->crcInputDataTypeComboBox->setCurrentText(futuretypestr);
-          m_crctab.setInputDataTypeStr(futuretypestr);
-        }
-        else
-        {
-          ui->crcInputDataTypeComboBox->setCurrentText(currenttypestr);
-          m_crctab.setInputDataTypeStr(currenttypestr);
+          hexviewmode = true;
         }
       }
+
+      QString statusmsg =
+        QString("File type: %1, size: %2 bytes, preview size: %3 bytes").arg(filemime).arg(totalsize).arg(ba.size());
+      statusBar()->showMessage(statusmsg, 0);
     }
     else
     {
-      // file type is binary file
-
-      if (  futuretypestr.contains(constants::kDataTypeAsciiStringStr)
-         || futuretypestr.contains(constants::kDataTypeHexStringStr))
-      {
-        // confirm with user if they want to change the file type
-        QMessageBox::StandardButton reply;
-        QString msg = filename;
-        msg  += " is binary type of ";
-        msg  += filetype;
-        msg  += ".\n";
-        msg  += "Are you sure you want to change it to type of ";
-        msg  += futuretypestr;
-        msg  += "?\n\n";
-        msg  += "Warning: Reading binary file as text may cause unexpected result!\n";
-        reply = QMessageBox::question(this, "Change File Type", msg, QMessageBox::Yes | QMessageBox::No);
-
-        if (reply == QMessageBox::No)
-        {
-          ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeBinaryDataStr);
-          m_crctab.setInputDataTypeStr(constants::kDataTypeBinaryDataStr);
-        }
-        else
-        {
-          ui->crcInputDataTypeComboBox->setCurrentText(futuretypestr);
-          m_crctab.setInputDataTypeStr(futuretypestr);
-        }
-      }
-      else
-      {
-        ui->crcInputDataTypeComboBox->setCurrentText(futuretypestr);
-        m_crctab.setInputDataTypeStr(futuretypestr);
-      }
+      // file does not exit, do nothing ...
     }
-
-    LOG_TRACE("func: %s", __FUNCTION__);
-    QByteArray ba = previewFileContents(filename, getCurrentDataTypeOption(), constants::kOneMegaBytes);
-    m_crctab.setInputDataBytes(ba);
-    pushHexDumpQByteArrayOnThread(ba);
   }
   else
   {
+    if (futuretypestr.startsWith(constants::kDataTypeHexEncodedDataStr, Qt::CaseInsensitive))
+    {
+      ba         = QByteArray::fromHex(ui->directInputPlainTextEdit->toPlainText().toStdString().c_str());
+      futuretype = DataType::kDATATYPE_HEX_ENCODED;
+    }
+    else if (futuretypestr.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
+    {
+      ba         = QByteArray::fromStdString(ui->directInputPlainTextEdit->toPlainText().toStdString());
+      futuretype = DataType::kDATATYPE_REGULAR_ENCODED;
+    }
+  }
+
+  if (ba.size())
+  {
+    m_crctab.setInputDataBytes(ba);
     m_crctab.setInputDataTypeStr(futuretypestr);
+
+    if (futuretype == DataType::kDATATYPE_HEX_ENCODED)
+    {
+      ui->directInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
+      ui->hexViewCheckBox->setChecked(false);
+    }
+    else
+    {
+      if (  hexviewmode
+         || ui->hexViewCheckBox->isChecked())
+      {
+        pushHexDumpQByteArrayOnThread(ba);
+        ui->hexViewCheckBox->setChecked(true);
+      }
+      else
+      {
+        ui->directInputPlainTextEdit->setPlainText(ba.toStdString().c_str());
+        ui->hexViewCheckBox->setChecked(false);
+      }
+    }
+
+    ui->crcInputDataTypeComboBox->setEnabled(true);
+    ui->hexViewCheckBox->setEnabled(true);
+  }
+  else
+  {
+    m_crctab.setInputData("", DataType::kDATATYPE_UNKNOWN);
+    ui->crcInputDataTypeComboBox->setCurrentIndex(0);
+    ui->crcInputDataTypeComboBox->setEnabled(true);
+    ui->hexViewCheckBox->setEnabled(true);
+    ui->hexViewCheckBox->setChecked(false);
   }
 
   LOG_TRACE("current data type is %s", m_crctab.getCurrentInputDataTypeStr().toStdString().c_str());
@@ -1860,13 +2055,24 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
     if (ui->crcInputFromFileRadioButton->isChecked())
     {
       QString    filename = ui->crcInputFilePathLineEdit->text().trimmed();
-      DataType   type     = getCurrentDataTypeOption();
-      LOG_TRACE("func: %s", __FUNCTION__);
-      QByteArray ba = previewFileContents(filename, type, constants::kOneMegaBytes);
-      m_crctab.setInputDataBytes(ba);
+      DataType   datatype = getCurrentDataTypeOption();
+      QString    filemime = getFileMimeType(filename);
+      QByteArray ba;
+
+      if (m_crctab.getCurrentInputDataType() == DataType::kDATATYPE_UNKNOWN)
+      {
+        ba = getFilePreviewContentBytes(filename, datatype, constants::kOneMegaBytes);
+        m_crctab.setInputDataBytes(ba);
+        m_crctab.setInputDataTypeByType(datatype);
+      }
+      else
+      {
+        ba = m_crctab.getInputDataByteArray();
+      }
+
       ui->crcCalculatePushButton->setEnabled(true);
       ui->directInputPlainTextEdit->setReadOnly(true);
-      ui->crcInputDataTypeComboBox->setEnabled(false);
+      // ui->crcInputDataTypeComboBox->setEnabled(false);
       pushHexDumpQByteArrayOnThread(ba);
     }
     else
@@ -1878,7 +2084,7 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
         m_crctab.setInputData(text, getCurrentDataTypeOption());
         ui->directInputPlainTextEdit->setReadOnly(true);
         ui->crcCalculatePushButton->setEnabled(false);
-        ui->crcInputDataTypeComboBox->setEnabled(false);
+        // ui->crcInputDataTypeComboBox->setEnabled(false);
         pushHexDumpQByteArrayOnThread(m_crctab.getInputDataByteArray());
       }
     }
@@ -1897,11 +2103,11 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
     ui->crcInputDataTypeComboBox->setEnabled(true);
     ui->crcCalculatePushButton->setEnabled(true);
 
-    if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEXSTRING)
+    if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEX_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crctab.getInputDataByteArray().toHex(' ').toUpper());
     }
-    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCIISTRING)
+    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crctab.getInputDataStr());
     }
@@ -1910,6 +2116,31 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
 
 
 void
-MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(const QString &arg1)
+MainWindow::on_directInputPlainTextEdit_textChanged()
 {
+  ui->crcResultFld->clear();
+}
+
+
+void
+MainWindow::on_hexViewCheckBox_toggled(bool checked)
+{
+  if (checked)
+  {
+    ui->crcInputDataTypeComboBox->setEnabled(false);
+
+    if (ui->crcInputFromFileRadioButton->isChecked())
+    {
+      ui->crcCalculatePushButton->setEnabled(true);
+    }
+    else
+    {
+      ui->crcCalculatePushButton->setEnabled(false);
+    }
+  }
+  else
+  {
+    ui->crcInputDataTypeComboBox->setEnabled(false);
+    ui->crcCalculatePushButton->setEnabled(true);
+  }
 }

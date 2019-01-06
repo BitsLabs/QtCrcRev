@@ -38,7 +38,8 @@ public:
   void                                      setParamCheckValue(const boost::multiprecision::uint128_t &check);
   QString                                   getParamCheckString() const;
   boost::multiprecision::uint128_t          getParamCheckValue() const;
-  void                                      setInputDataType(const int index);
+  void                                      setInputDataTypeByIndex(const int index);
+  void                                      setInputDataTypeByType(const DataType type);
   void                                      setInputDataTypeStr(const QString &dataType);
   DataType                                  getCurrentInputDataType() const;
   QString                                   getInputDataTypeStr(const int index) const;
@@ -70,6 +71,12 @@ public:
   QString                                   getHexDumpStr() const;
   void                                      setHexDumpStr(const QString &hexDumpStr);
 
+  QString                                   getRawDirectInputString() const;
+  void                                      setRawDirectInputString(const QString &rawDirectInputString);
+
+  DataType                                  getRawDirectInputDataType() const;
+  void                                      setRawDirectInputDataType(DataType rawDirectInputDataType);
+
 private:
   void    setMaskAndHighBitValue(const quint8 &width);
   void    updateAllPolynominalsValue(boost::multiprecision::uint128_t &poly, const PolyRep &rep);
@@ -96,6 +103,8 @@ private:
   QString    m_hexDumpStr;
   CrcParams  m_inputParams;
   quint8     m_widthValue;
+  QString    m_rawDirectInputString;
+  DataType   m_rawDirectInputDataType;
   boost::multiprecision::uint128_t m_activePolyValue;
   boost::multiprecision::uint128_t m_normalPolyValue;
   boost::multiprecision::uint128_t m_reversedPolyValue;

@@ -669,12 +669,12 @@ QGroupBox::title {
                 <widget class="QComboBox" name="crcInputDataTypeComboBox">
                  <item>
                   <property name="text">
-                   <string>ASCII String</string>
+                   <string>Regular Encoded</string>
                   </property>
                  </item>
                  <item>
                   <property name="text">
-                   <string>Hex String</string>
+                   <string>Hex Encoded</string>
                   </property>
                  </item>
                 </widget>
@@ -1258,7 +1258,7 @@ QGroupBox::title {
  <buttongroups>
   <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInitValueGrp"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
+  <buttongroup name="crcInputGrp"/>
  </buttongroups>
 </ui>

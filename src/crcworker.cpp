@@ -85,7 +85,7 @@ CRCWorker::on_startHexDumpQByteArray(const QByteArray &bytes)
                          + 16           // 16 printable chars
                          + 1            // newline
                          );
-  char *buffer = static_cast<char *>(::operator new(memsize, std::nothrow));
+  char *buffer = static_cast<char *>(::operator new(memsize + 1, std::nothrow));
 
   if (buffer == nullptr)
   {
@@ -96,7 +96,7 @@ CRCWorker::on_startHexDumpQByteArray(const QByteArray &bytes)
   QString ret(buffer);
   emit    dumpQByteArrayDone(ret);
   delete buffer;
-  LOG_TRACE("dump QByteArray Done");
+  buffer = nullptr;
 }
 
 
@@ -106,13 +106,13 @@ CRCWorker::formatInputData(const QString &data, const DataType type)
   QString    resStr = data;
   QByteArray resArr;
 
-  if (type == DataType::kDATATYPE_HEXSTRING)
+  if (type == DataType::kDATATYPE_HEX_ENCODED)
   {
     QRegularExpression re("0x|0X|\\s");
     resStr = resStr.replace(re, "");
     resArr = QByteArray::fromHex(data.toStdString().c_str());
   }
-  else if (type == DataType::kDATATYPE_ASCIISTRING)
+  else
   {
     resArr = QByteArray::fromStdString(data.toStdString());
   }

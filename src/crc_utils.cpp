@@ -879,8 +879,6 @@ hexdump(void *addr, int size, int linechars, char *buffer)
   unsigned char *pc;
   char buff[256];
   char buff2[256];
-  char *pbuff  = buff;
-  char *pbuff2 = buff2;
 
   lasLine = size / linechars;
 
@@ -893,8 +891,8 @@ hexdump(void *addr, int size, int linechars, char *buffer)
 
   for (currline = 0; currline < lasLine; ++currline)
   {
-    memset(buff, 0, 256);
-    memset(buff2, 0, 256);
+    memset(buff, 0, sizeof(buff));
+    memset(buff2, 0, sizeof(buff2));
     char *pbuff  = buff;
     char *pbuff2 = buff2;
 
@@ -934,9 +932,41 @@ hexdump(void *addr, int size, int linechars, char *buffer)
     }
 
     sprintf(buffer, "%s%s\n", buff, buff2);
+
     buffer += strlen(buff);
     buffer += strlen(buff2);
     buffer += 1;
   }
+}
+
+
+void *
+requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
+{
+  void *pointer = nullptr;
+
+  while (true)
+  {
+    pointer = ::operator new(maxsize, std::nothrow);
+
+    if (pointer != nullptr)
+    {
+      actualsize = maxsize;
+      break;
+    }
+
+    if (maxsize > minsize)
+    {
+      maxsize = maxsize - (maxsize - minsize) / 2;
+    }
+    else
+    {
+      actualsize = 0;
+      pointer    = nullptr;
+      break;
+    }
+  }
+
+  return pointer;
 }
 }
