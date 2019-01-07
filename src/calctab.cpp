@@ -5,6 +5,7 @@
 #include <QMessageBox>
 #include <QRegularExpression>
 #include "constants.h"
+#include "error_code.h"
 
 CalcTab::CalcTab()
 {
@@ -41,24 +42,36 @@ CalcTab::setParamWidthString(const QString &widthstr)
 }
 
 
-bool
+ErrorCode
 CalcTab::setParamPolyString(const QString &polystr, const PolyRep &rep)
 {
   bool    ok   = false;
   QString pstr = normalizeHexString(polystr, true);
 
-  m_activePolyValue = utils::hexStringtoUint128(ok, pstr);
+  if (pstr.size() > (m_widthValue + 3) / 4)
+  {
+    return ErrorCode::kERROR_POLYNOMINAL_STRING_HAS_INVALID_LENGTH;
+  }
+
+  boost::multiprecision::uint128_t poly = utils::hexStringtoUint128(ok, pstr);
 
   if (  ok
-     && (m_activePolyValue != 0)
-     && (m_activePolyValue == (m_activePolyValue & m_crcMask)))
+     && (poly != 0)
+     && (poly == (poly & m_crcMask)))
   {
-    m_activePolyStr = pstr;
-    updateAllPolynominalsValue(m_activePolyValue, rep);
+    updateAllPolynominalsValue(poly, rep);
+
+    if ((m_normalPolyValue & 0x01) == 0)
+    {
+      return ErrorCode::kERROR_NORMAL_POLYNOMINAL_LAST_BIT_IS_NOT_SET;
+    }
+
+    m_activePolyStr      = pstr;
+    m_activePolyValue    = poly;
     m_activePolyRep      = rep;
     m_inputParams.poly   = static_cast<quint64>(m_normalPolyValue & (~Q_UINT64_C(0)));
     m_inputParams.poly_h = static_cast<quint64>(m_normalPolyValue >> 64);
-    return true;
+    return ErrorCode::kERROR_NO_ERROR;
   }
   else
   {
@@ -68,7 +81,7 @@ CalcTab::setParamPolyString(const QString &polystr, const PolyRep &rep)
     m_reciprocalPolyValue = 0;
     m_koopmanPolyValue    = 0;
     m_activePolyRep       = PolyRep::kPOLYREP_NORMAL;
-    return false;
+    return ErrorCode::kERROR_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 }
 
@@ -419,6 +432,26 @@ CalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
   re.setPatternOptions(QRegularExpression::CaseInsensitiveOption | QRegularExpression::MultilineOption);
   res.replace(re, "");
   return res;
+}
+
+PolyRep CalcTab::getActivePolyRep() const
+{
+  return m_activePolyRep;
+}
+
+void CalcTab::setActivePolyRep(const PolyRep &activePolyRep)
+{
+  m_activePolyRep = activePolyRep;
+}
+
+QString CalcTab::getActivePolyStr() const
+{
+  return m_activePolyStr;
+}
+
+void CalcTab::setActivePolyStr(const QString &activePolyStr)
+{
+  m_activePolyStr = activePolyStr;
 }
 
 

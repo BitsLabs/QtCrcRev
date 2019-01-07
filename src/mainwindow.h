@@ -108,6 +108,7 @@ private:
   bool       textFileHasMultipleLines(const QString &fileName);
   QString    getFileMimeType(const QString &fileName);
   QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
+  void       setPolyRepRadioButtonChecked(PolyRep rep);
 
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);

@@ -811,18 +811,24 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
       return;
     }
 
-    QString polystr = ui->paramPolynomialValueLineEdit->text();
+    QString   polystr = ui->paramPolynomialValueLineEdit->text().trimmed();
+    ErrorCode status  = m_crctab.setParamPolyString(polystr, activerep);
 
-    if (m_crctab.setParamPolyString(polystr, activerep))
+    if (status == ErrorCode::kERROR_NO_ERROR)
     {
       QString txt = m_crctab.getParamPolyString(rep);
       ui->paramPolynomialValueLineEdit->setText(txt);
+      m_crctab.setActivePolyRep(rep);
+      m_crctab.setActivePolyStr(txt);
       m_crctab.setParamPolyString(txt, rep);
     }
     else
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC Polynomial is invalid!"));
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            tr("CRC Polynomial is invalid:\n%1").arg(ErrorCodeString(status)));
       ui->paramPolynomialValueLineEdit->setFocus();
+      setPolyRepRadioButtonChecked(m_crctab.getActivePolyRep());
     }
   }
 }
@@ -1047,7 +1053,7 @@ MainWindow::crcPolyInputIsValid()
     rep = PolyRep::kPOLYREP_NORMAL;
   }
 
-  if (m_crctab.setParamPolyString(pstr, rep))
+  if (m_crctab.setParamPolyString(pstr, rep) == ErrorCode::kERROR_NO_ERROR)
   {
     QString txt = m_crctab.getParamPolyString(rep);
     ui->paramPolynomialValueLineEdit->setText(txt);
@@ -1384,7 +1390,7 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
     // validate polynominal value
     QString polystr = ui->paramPolynomialValueLineEdit->text();
 
-    if (!m_crctab.setParamPolyString(polystr, getCurrentGuiPolyRep()))
+    if (m_crctab.setParamPolyString(polystr, getCurrentGuiPolyRep()) != ErrorCode::kERROR_NO_ERROR)
     {
       QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC Polynominal Value is Invalid!"));
       ui->paramPolynomialValueLineEdit->setFocus();
@@ -1792,6 +1798,36 @@ MainWindow::getFilePreviewContentBytes(QString &filename, DataType type, std::si
   {
     on_openFileReadFailed(filename, inputfile.errorString(), "");
     return content;
+  }
+}
+
+
+void
+MainWindow::setPolyRepRadioButtonChecked(PolyRep rep)
+{
+  switch (rep)
+  {
+    case PolyRep::kPOLYREP_NORMAL:
+      ui->polyNormalRepRadioButton->setChecked(true);
+      break;
+
+    case PolyRep::kPOLYREP_REVERSED:
+      ui->polyReversedRepRadioButton->setChecked(true);
+
+      break;
+
+    case PolyRep::kPOLYREP_RECIPROCAL:
+      ui->polyReciprocalRepRadioButton->setChecked(true);
+
+      break;
+
+    case PolyRep::kPOLYREP_KOOPMAN:
+      ui->polyKoopmanRepRadioButton->setChecked(true);
+
+      break;
+
+    default:
+      break;
   }
 }
 

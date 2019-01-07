@@ -175,6 +175,7 @@ set(HEADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/settingkeys.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/error_code.h
 )
 
 # foss project codes

@@ -5,9 +5,11 @@
 #include <QString>
 #include <memory>
 #include <boost/multiprecision/cpp_int.hpp>
+#include "error_code.h"
 ///
 /// \brief The CalcTab class
 ///
+
 
 class CalcTab
 {
@@ -17,7 +19,7 @@ public:
   bool                                      setParamWidthString(const QString &widthstr);
   quint8                                    getParamWidthValue();
   QString                                   getParamWidthString() const;
-  bool                                      setParamPolyString(const QString &polystr, const PolyRep &rep);
+  ErrorCode                                 setParamPolyString(const QString &polystr, const PolyRep &rep);
   boost::multiprecision::uint128_t          getParamPolyValue(const PolyRep &rep) const;
   QString                                   getParamPolyString(const PolyRep &rep) const;
   void                                      getActiveParamPolyString(QString &polystr, PolyRep &rep) const;
@@ -76,6 +78,12 @@ public:
 
   DataType                                  getRawDirectInputDataType() const;
   void                                      setRawDirectInputDataType(DataType rawDirectInputDataType);
+
+  QString                                   getActivePolyStr() const;
+  void                                      setActivePolyStr(const QString &activePolyStr);
+
+  PolyRep                                   getActivePolyRep() const;
+  void                                      setActivePolyRep(const PolyRep &activePolyRep);
 
 private:
   void    setMaskAndHighBitValue(const quint8 &width);
