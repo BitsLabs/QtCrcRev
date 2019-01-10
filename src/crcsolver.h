@@ -79,8 +79,8 @@ class CrcSolver : public QObject
 public:
   CrcSolver();
   ~CrcSolver();
-  boost::multiprecision::uint128_t calculator(const QByteArray &inData, const std::size_t flag);
-  boost::multiprecision::uint128_t calculator(const QString &filename, const DataType type, const std::size_t flag);
+  boost::multiprecision::uint128_t calculator(const QByteArray &inData, std::size_t &bytes);
+  boost::multiprecision::uint128_t calculator(const QString &filename, const DataType type, std::size_t &bytes);
   boost::multiprecision::uint128_t calculateCheck();
   quint64                          *getLookupTable() const;
   quint64                          *getReflectedLookupTable() const;
@@ -99,7 +99,7 @@ private:
   // boost::multiprecision::uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
-  void crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason);
+  void crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool reason);
   void crcCodeGenerationDone();
   void openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
   void openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
@@ -126,9 +126,15 @@ private:
   boost::multiprecision::uint128_t processHexFile128(const QString &filename);
   quint64                          processHexFile64(const QString &filename);
 
-  boost::multiprecision::uint128_t processRegularFile(const QString &filename, const DataType datatype);
-  boost::multiprecision::uint128_t processRegularFile128(const QString &filename, const DataType datatype);
-  quint64                          processRegularFile64(const QString &filename, const DataType datatype);
+  boost::multiprecision::uint128_t processRegularFile(const QString  &filename,
+                                                      const DataType datatype,
+                                                      std::size_t    &processed);
+  boost::multiprecision::uint128_t processRegularFile128(const QString  &filename,
+                                                         const DataType datatype,
+                                                         std::size_t    &processed);
+  quint64 processRegularFile64(const QString  &filename,
+                               const DataType datatype,
+                               std::size_t    &processed);
 
   QString                          lookupTableStr(const quint64 *table, const qint32 length,
                                                   const quint8 crcwidth) const;

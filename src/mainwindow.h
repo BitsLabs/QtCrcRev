@@ -136,7 +136,7 @@ private slots:
   void on_openFilePushButton_clicked();
   void on_crcDirectInputRadioButton_toggled(bool checked);
   void on_hexDumpQByteArrayDone(const QString &text);
-  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason);
+  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool cancelled);
   void on_crcCpToClpBtn_clicked();
   void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
@@ -201,9 +201,9 @@ private:
 
   QAction *m_recentFileActs[kMAXRECENTFILES];
 
-  // different tabs ...
+  // different tabs and state...
   CalcTab m_crctab;
-  bool    m_isCalculating;
+  bool    m_crcIsCalculating;
 };
 
 

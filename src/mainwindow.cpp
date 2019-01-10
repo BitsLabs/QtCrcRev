@@ -58,7 +58,7 @@ namespace {
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui(new Ui::MainWindow)
-  , m_isCalculating(false)
+  , m_crcIsCalculating(false)
 {
   ui->setupUi(this);
   setMinimumSize(QSize(700, 840));
@@ -798,21 +798,26 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
   PolyRep activerep;
 
   m_crctab.getActiveParamPolyString(activepoly, activerep);
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
   if (activerep != rep)
   {
     // validate width value first
     QString widthstr = ui->paramWidthValueLineEdit->text();
+    status = m_crctab.setParamWidthString(widthstr);
 
-    if (!m_crctab.setParamWidthString(widthstr))
+    if (status != ErrorCode::kERROR_NO_ERROR)
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width must be between 1 and 128!"));
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC width input '%1' is invalid:\n%2")).arg(widthstr).arg(ErrorCodeString(
+                                                                                                    status)));
       ui->paramWidthValueLineEdit->setFocus();
       return;
     }
 
-    QString   polystr = ui->paramPolynomialValueLineEdit->text().trimmed();
-    ErrorCode status  = m_crctab.setParamPolyString(polystr, activerep);
+    QString polystr = ui->paramPolynomialValueLineEdit->text().trimmed();
+    status = m_crctab.setParamPolyString(polystr, activerep);
 
     if (status == ErrorCode::kERROR_NO_ERROR)
     {
@@ -826,7 +831,7 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
     {
       QMessageBox::critical(this,
                             QCoreApplication::applicationName(),
-                            tr("CRC Polynomial is invalid:\n%1").arg(ErrorCodeString(status)));
+                            tr("CRC polynomial input '%1' is invalid:\n%2").arg(polystr).arg(ErrorCodeString(status)));
       ui->paramPolynomialValueLineEdit->setFocus();
       setPolyRepRadioButtonChecked(m_crctab.getActivePolyRep());
     }
@@ -1010,7 +1015,12 @@ MainWindow::on_crcExpToFileBtn_clicked(bool checked)
 bool
 MainWindow::crcWidthInputIsValid()
 {
-  if (m_crctab.setParamWidthString(ui->paramWidthValueLineEdit->text()))
+  ErrorCode status   = ErrorCode::kERROR_NO_ERROR;
+  QString   widthstr = ui->paramWidthValueLineEdit->text().trimmed();
+
+  status = m_crctab.setParamWidthString(widthstr);
+
+  if (status == ErrorCode::kERROR_NO_ERROR)
   {
     // rewrite the input
     ui->paramWidthValueLineEdit->setText(QString::number(m_crctab.getParamWidthValue(), 10));
@@ -1018,7 +1028,9 @@ MainWindow::crcWidthInputIsValid()
   }
   else
   {
-    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width must be between 1 and 128!"));
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC width input '%1' is invalid:\n%2")).arg(widthstr).arg(ErrorCodeString(status)));
     ui->paramWidthValueLineEdit->setFocus();
     return false;
   }
@@ -1028,7 +1040,7 @@ MainWindow::crcWidthInputIsValid()
 bool
 MainWindow::crcPolyInputIsValid()
 {
-  QString pstr = ui->paramPolynomialValueLineEdit->text();
+  QString pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
   PolyRep rep  = PolyRep::kPOLYREP_NORMAL;
 
   if (ui->polyKoopmanRepRadioButton->isChecked())
@@ -1053,7 +1065,10 @@ MainWindow::crcPolyInputIsValid()
     rep = PolyRep::kPOLYREP_NORMAL;
   }
 
-  if (m_crctab.setParamPolyString(pstr, rep) == ErrorCode::kERROR_NO_ERROR)
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+  status = m_crctab.setParamPolyString(pstr, rep);
+
+  if (status == ErrorCode::kERROR_NO_ERROR)
   {
     QString txt = m_crctab.getParamPolyString(rep);
     ui->paramPolynomialValueLineEdit->setText(txt);
@@ -1061,7 +1076,10 @@ MainWindow::crcPolyInputIsValid()
   }
   else
   {
-    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC Polynomial is invalid!"));
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC polynomial input '%1' is invalid:\n%2")).arg(pstr).arg(ErrorCodeString(
+                                                                                                   status)));
     ui->paramPolynomialValueLineEdit->setFocus();
     return false;
   }
@@ -1088,14 +1106,18 @@ MainWindow::crcInitInputIsValid()
     isdirect = true;
   }
 
-  if (m_crctab.setParamInitString(istr, isdirect))
+  ErrorCode status = m_crctab.setParamInitString(istr, isdirect);
+
+  if (status == ErrorCode::kERROR_NO_ERROR)
   {
     ui->paramInitValueLineEdit->setText(m_crctab.getParamInitString(isdirect));
     return true;
   }
   else
   {
-    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC init value doesn't match CRC width!"));
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC init input '%1' is invalid:\n%2")).arg(istr).arg(ErrorCodeString(status)));
     ui->paramInitValueLineEdit->setFocus();
     return false;
   }
@@ -1105,9 +1127,12 @@ MainWindow::crcInitInputIsValid()
 bool
 MainWindow::crcFinalXorInputIsValid()
 {
-  QString xstr = ui->paramFinalXorValueLineEdit->text();
+  QString   xstr   = ui->paramFinalXorValueLineEdit->text();
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-  if (m_crctab.setParamXoroutString(xstr))
+  status = m_crctab.setParamXoroutString(xstr);
+
+  if (status == ErrorCode::kERROR_NO_ERROR)
   {
     ui->paramFinalXorValueLineEdit->setText(m_crctab.getParamXoroutString());
     return true;
@@ -1116,7 +1141,7 @@ MainWindow::crcFinalXorInputIsValid()
   {
     QMessageBox::critical(this,
                           QCoreApplication::applicationName(),
-                          tr("CRC final XOR value doesn't match CRC width!"));
+                          QString(tr("CRC xor input '%1' is invalid:\n%2")).arg(xstr).arg(ErrorCodeString(status)));
     ui->paramFinalXorValueLineEdit->setFocus();
     return false;
   }
@@ -1126,7 +1151,7 @@ MainWindow::crcFinalXorInputIsValid()
 void
 MainWindow::on_crcCalculatePushButton_clicked()
 {
-  if (m_isCalculating)
+  if (m_crcIsCalculating)
   {
     if (m_crcCalculateThread.isRunning())
     {
@@ -1151,10 +1176,11 @@ MainWindow::on_crcCalculatePushButton_clicked()
     m_crctab.setAlgorithmName(m_crctab.generateCustomAlgorithmName());
     m_crcSolver->setupCrcModel(m_crctab.getAlgorithmParameters());
     boost::multiprecision::uint128_t check = m_crcSolver->calculateCheck();
+    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crctab.getParamWidthValue()));
     m_crctab.setParamCheckValue(check);
   }
 
-  updateCRCParamsGroupUI(m_crctab.getAlgorithmParameters());
+  // updateCRCParamsGroupUI(m_crctab.getAlgorithmParameters());
 
   // data is from file
   std::size_t flag = 0;
@@ -1194,7 +1220,7 @@ MainWindow::on_crcCalculatePushButton_clicked()
 
     // disable the GUI input
     ui->crcCalculatePushButton->setText("Stop Calculation");
-    m_isCalculating = true;
+    m_crcIsCalculating = true;
     ui->directInputPlainTextEdit->setReadOnly(true);
 
     // start calculation
@@ -1375,14 +1401,21 @@ MainWindow::on_customAlgorithmRadioButton_toggled(bool checked)
 void
 MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 {
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+
   if (m_crctab.isActiveParamInitDirect() != isdirect)
   {
     // validate width value
     QString widthstr = ui->paramWidthValueLineEdit->text();
 
-    if (!m_crctab.setParamWidthString(widthstr))
+    status = m_crctab.setParamWidthString(widthstr);
+
+    if (status != ErrorCode::kERROR_NO_ERROR)
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width must be between 1 and 128!"));
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC width input '%1' is invalid:\n%1")).arg(widthstr).arg(ErrorCodeString(
+                                                                                                    status)));
       ui->paramWidthValueLineEdit->setFocus();
       return;
     }
@@ -1392,15 +1425,18 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 
     if (m_crctab.setParamPolyString(polystr, getCurrentGuiPolyRep()) != ErrorCode::kERROR_NO_ERROR)
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC Polynominal Value is Invalid!"));
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC polynominal input '%1' is invalid!")).arg(polystr));
       ui->paramPolynomialValueLineEdit->setFocus();
       return;
     }
 
     // validate the initial value now
-    QString initstr = ui->paramInitValueLineEdit->text();
+    QString   initstr = ui->paramInitValueLineEdit->text().trimmed();
+    ErrorCode status  = m_crctab.setParamInitString(initstr, m_crctab.isActiveParamInitDirect());
 
-    if (m_crctab.setParamInitString(initstr, m_crctab.isActiveParamInitDirect()))
+    if (status == ErrorCode::kERROR_NO_ERROR)
     {
       QString txt = m_crctab.getParamInitString(isdirect);
       ui->paramInitValueLineEdit->setText(txt);
@@ -1408,7 +1444,9 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
     }
     else
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC Initial Value is Invalid!"));
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC init input '%1' is invalid:\n%2")).arg(initstr).arg(ErrorCodeString(status)));
       ui->paramInitValueLineEdit->setFocus();
     }
   }
@@ -1476,7 +1514,7 @@ MainWindow::validateCalculatorInputFilename()
 
   if (filename.isEmpty())
   {
-    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input Filename is Empty!"));
+    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input filename is empty!"));
     return false;
   }
 
@@ -1553,7 +1591,7 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
 
 
 void
-MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result, bool reason)
+MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool cancelled)
 {
   m_crcCalculateThread.quit();
   m_crcCalculateThread.wait();
@@ -1566,15 +1604,15 @@ MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result
   ui->directInputPlainTextEdit->setReadOnly(false);
   m_progressBar->setVisible(false);
   ui->crcCalculatePushButton->setText("Calculate Now");
-  m_isCalculating = false;
+  m_crcIsCalculating = false;
 
-  if (!reason)
+  if (!cancelled)
   {
-    statusBar()->showMessage(tr("CRC Calculation Completed"), 5000);
+    statusBar()->showMessage(QString(tr("CRC calculation completed, processed %1 bytes")).arg(processed), 0);
   }
   else
   {
-    statusBar()->showMessage(tr("CRC Calculation Cancelled"), 10000);
+    statusBar()->showMessage(QString(tr("CRC calculation cancelled, processed %1 bytes")).arg(processed), 0);
   }
 }
 
@@ -1952,7 +1990,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   {
     if (m_crctab.getParamWidthValue() > 64)
     {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 bits or less."));
+      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 or less."));
       ui->paramWidthValueLineEdit->setFocus();
       return;
     }

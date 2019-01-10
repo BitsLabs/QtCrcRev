@@ -16,7 +16,7 @@ class CalcTab
 public:
   explicit CalcTab();
   virtual ~CalcTab();
-  bool                                      setParamWidthString(const QString &widthstr);
+  ErrorCode                                 setParamWidthString(const QString &widthstr);
   quint8                                    getParamWidthValue();
   QString                                   getParamWidthString() const;
   ErrorCode                                 setParamPolyString(const QString &polystr, const PolyRep &rep);
@@ -25,13 +25,13 @@ public:
   void                                      getActiveParamPolyString(QString &polystr, PolyRep &rep) const;
   void                                      getActiveParamPolyValue(boost::multiprecision::uint128_t &polyval,
                                                                     PolyRep                          &rep) const;
-  bool                                      setParamInitString(const QString &initstr, bool isdirect);
+  ErrorCode setParamInitString(const QString &initstr, bool isdirect);
   boost::multiprecision::uint128_t          getParamInitValue(const bool direct) const;
   QString                                   getParamInitString(const bool direct) const;
   bool                                      isActiveParamInitDirect() const;
   void                                      setRefin(const bool refin);
   bool                                      isRefin() const;
-  bool                                      setParamXoroutString(const QString &xorstr);
+  ErrorCode setParamXoroutString(const QString &xorstr);
   boost::multiprecision::uint128_t          getParamXoroutValue() const;
   QString                                   getParamXoroutString() const;
   void                                      setRefout(const bool refout);

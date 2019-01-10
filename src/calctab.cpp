@@ -17,28 +17,38 @@ CalcTab::~CalcTab()
 }
 
 
-bool
+ErrorCode
 CalcTab::setParamWidthString(const QString &widthstr)
 {
-  QString ws    = normalizeHexString(widthstr, true);
-  bool    ok    = false;
-  quint8  width = static_cast<quint8>(ws.toUInt(&ok, 10));
+  QString   ws     = normalizeHexString(widthstr, true);
+  bool      ok     = false;
+  qint32    width  = static_cast<qint32>(ws.toInt(&ok, 10));
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-  if (  ok
-     && (width <= 128))
+  if (ok)
   {
-    m_widthStr = ws;
-    m_inputParams.width = width;
-    m_widthValue        = width;
-    setMaskAndHighBitValue(width);
-    return true;
+    if (  (width <= 128)
+       && (width > 0))
+    {
+      m_widthStr = ws;
+      m_inputParams.width = width;
+      m_widthValue        = width;
+      setMaskAndHighBitValue(width);
+      status = ErrorCode::kERROR_NO_ERROR;
+    }
+    else
+    {
+      status = ErrorCode::kERROR_CRC_WIDTH_VALUE_IS_OUT_OF_RANGE;
+    }
   }
   else
   {
     m_widthStr.clear();
     m_inputParams.width = 0;
-    return false;
+    status = ErrorCode::kERROR_CRC_WIDTH_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
+
+  return status;
 }
 
 
@@ -47,23 +57,32 @@ CalcTab::setParamPolyString(const QString &polystr, const PolyRep &rep)
 {
   bool    ok   = false;
   QString pstr = normalizeHexString(polystr, true);
-
-  if (pstr.size() > (m_widthValue + 3) / 4)
-  {
-    return ErrorCode::kERROR_POLYNOMINAL_STRING_HAS_INVALID_LENGTH;
-  }
-
   boost::multiprecision::uint128_t poly = utils::hexStringtoUint128(ok, pstr);
 
-  if (  ok
-     && (poly != 0)
-     && (poly == (poly & m_crcMask)))
+  if (ok)
   {
+    if (!poly)
+    {
+      return ErrorCode::kERROR_CRC_POLYNOMINAL_HAS_EMPTY_VALUE;
+    }
+
+    if (poly != (poly & m_crcMask))
+    {
+      return ErrorCode::kERROR_CRC_POLYNOMINAL_VALUE_IS_OUT_OF_RANGE;
+    }
+
     updateAllPolynominalsValue(poly, rep);
 
     if ((m_normalPolyValue & 0x01) == 0)
     {
-      return ErrorCode::kERROR_NORMAL_POLYNOMINAL_LAST_BIT_IS_NOT_SET;
+      m_normalPolyValue     = 0;
+      m_reversedPolyValue   = 0;
+      m_reciprocalPolyValue = 0;
+      m_koopmanPolyValue    = 0;
+      m_activePolyStr.clear();
+      m_activePolyValue = 0;
+      m_activePolyRep   = PolyRep::kPOLYREP_NORMAL;
+      return ErrorCode::kERROR_CRC_POLYNOMINAL_NORMAL_LAST_BIT_IS_NOT_SET;
     }
 
     m_activePolyStr      = pstr;
@@ -81,28 +100,32 @@ CalcTab::setParamPolyString(const QString &polystr, const PolyRep &rep)
     m_reciprocalPolyValue = 0;
     m_koopmanPolyValue    = 0;
     m_activePolyRep       = PolyRep::kPOLYREP_NORMAL;
-    return ErrorCode::kERROR_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
+    return ErrorCode::kERROR_CRC_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 }
 
 
-bool
+ErrorCode
 CalcTab::setParamInitString(const QString &initstr, bool isdirect)
 {
   QString istr = normalizeHexString(initstr, true);
   bool    ok   = false;
+  boost::multiprecision::uint128_t initvalue = utils::hexStringtoUint128(ok, istr);
 
-  m_activeInitValue = utils::hexStringtoUint128(ok, istr);
-
-  if (  ok
-     && (m_activeInitValue == (m_activeInitValue & m_crcMask)))
+  if (ok)
   {
-    m_activeInitStr = istr;
+    if (m_activeInitValue != (m_activeInitValue & m_crcMask))
+    {
+      return ErrorCode::kERROR_CRC_INIT_VALUE_IS_OUT_OF_RANGE;
+    }
+
+    m_activeInitValue = initvalue;
+    m_activeInitStr   = istr;
     updateAllInitialsValue(m_activeInitValue, isdirect);
     m_activeInitIsDirect = isdirect;
     m_inputParams.init   = static_cast<quint64>(m_directInitValue & (~Q_UINT64_C(0)));
     m_inputParams.init_h = static_cast<quint64>(m_directInitValue >> 64);
-    return true;
+    return ErrorCode::kERROR_NO_ERROR;
   }
   else
   {
@@ -110,32 +133,36 @@ CalcTab::setParamInitString(const QString &initstr, bool isdirect)
     m_directInitValue    = 0;
     m_nondirectInitValue = 0;
     m_activeInitIsDirect = true;
-    return false;
+    return ErrorCode::kERROR_CRC_INIT_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 }
 
 
-bool
+ErrorCode
 CalcTab::setParamXoroutString(const QString &xorstr)
 {
   QString xstr = normalizeHexString(xorstr, true);
   bool    ok   = false;
+  boost::multiprecision::uint128_t xorval = utils::hexStringtoUint128(ok, xstr);
 
-  m_xoroutValue = utils::hexStringtoUint128(ok, xstr);
-
-  if (  ok
-     && (m_xoroutValue == (m_xoroutValue & m_crcMask)))
+  if (ok)
   {
-    m_xoroutStr = xstr;
+    if (xorval != (xorval & m_crcMask))
+    {
+      return ErrorCode::kERROR_CRC_XOR_VALUE_IS_OUT_OF_RANGE;
+    }
+
+    m_xoroutValue          = xorval;
+    m_xoroutStr            = xstr;
     m_inputParams.xorout   = static_cast<quint64>(m_xoroutValue & (~Q_UINT64_C(0)));
     m_inputParams.xorout_h = static_cast<quint64>(m_xoroutValue >> 64);
-    return true;
+    return ErrorCode::kERROR_NO_ERROR;
   }
   else
   {
     m_xoroutStr.clear();
     m_xoroutValue = 0;
-    return false;
+    return ErrorCode::kERROR_CRC_XOR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 }
 
@@ -434,22 +461,30 @@ CalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
   return res;
 }
 
-PolyRep CalcTab::getActivePolyRep() const
+
+PolyRep
+CalcTab::getActivePolyRep() const
 {
   return m_activePolyRep;
 }
 
-void CalcTab::setActivePolyRep(const PolyRep &activePolyRep)
+
+void
+CalcTab::setActivePolyRep(const PolyRep &activePolyRep)
 {
   m_activePolyRep = activePolyRep;
 }
 
-QString CalcTab::getActivePolyStr() const
+
+QString
+CalcTab::getActivePolyStr() const
 {
   return m_activePolyStr;
 }
 
-void CalcTab::setActivePolyStr(const QString &activePolyStr)
+
+void
+CalcTab::setActivePolyStr(const QString &activePolyStr)
 {
   m_activePolyStr = activePolyStr;
 }
