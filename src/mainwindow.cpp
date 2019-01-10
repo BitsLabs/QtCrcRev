@@ -2014,6 +2014,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
     m_crctab.setAlgorithmName(m_crctab.generateCustomAlgorithmName());
     m_crcSolver->setupCrcModel(m_crctab.getAlgorithmParameters());
     boost::multiprecision::uint128_t check = m_crcSolver->calculateCheck();
+    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crctab.getParamWidthValue()));
     m_crctab.setParamCheckValue(check);
   }
 
@@ -2024,6 +2025,12 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
                                                           tr("Open Writable Directory"),
                                                           defaultpath,
                                                           QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+
+  if (dirname.isEmpty())
+  {
+    return;
+  }
+
   QString algorithmname = m_crctab.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
 
   m_crcSolver->setupCrcModel(m_crctab.getAlgorithmParameters());
@@ -2098,24 +2105,6 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   {
     m_crcSolver->setupCrcModel(m_crctab.getAlgorithmParameters());
     m_crcSolver->generateSourceCodeToFile(dirname, algorithmname);
-#ifdef Q_OS_MACOS
-    QStringList args;
-    args << "-e";
-    args << "tell application \"Finder\"";
-    args << "-e";
-    args << "activate";
-    args << "-e";
-    args << "select POSIX file \"" + cfilename + "\"";
-    args << "-e";
-    args << "end tell";
-    QProcess::startDetached("osascript", args);
-#endif
-
-#ifdef Q_OS_WIN32
-    QStringList args;
-    args << "/select," << QDir::toNativeSeparators(cfilename);
-    QProcess::startDetached("explorer", args);
-#endif
   }
 }
 
