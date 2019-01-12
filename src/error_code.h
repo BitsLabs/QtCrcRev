@@ -60,14 +60,14 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_INIT_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("CRC init value string has invalid length. It should match CRC width"));
+      errorstr = QString(QObject::tr("CRC init value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_CRC_INIT_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:
       errorstr = QString(QObject::tr("CRC init value string cannot be converted to hexadecimal"));
 
     case ErrorCode::kERROR_CRC_XOR_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("CRC xor value string has invalid length. It should match CRC width"));
+      errorstr = QString(QObject::tr("CRC xor value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_CRC_XOR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:

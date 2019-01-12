@@ -46,7 +46,7 @@
 #include "lookuptablewindow.h"
 #include "crcsolver.h"
 #include "crcworker.h"
-#include "calctab.h"
+#include "crccalculator.h"
 
 // ----------------------------------------------------------------------------
 // Global variable definitions (declared in header file with 'extern')
@@ -109,6 +109,7 @@ private:
   QString    getFileMimeType(const QString &fileName);
   QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
   void       setPolyRepRadioButtonChecked(PolyRep rep);
+  void       setInitRadioButtonChecked(bool direct);
 
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
@@ -144,13 +145,6 @@ private slots:
   void on_openRecentFileMenu();
   void on_aboutMenu();
   void on_crcExpToFileBtn_clicked(bool checked);
-  void on_rFromFileBtn_toggled(bool checked);
-  void on_rDirInputBtn_toggled(bool checked);
-  void on_rOpnFileBtn_clicked();
-  void on_rAsciiBtn_toggled(bool checked);
-  void on_rBinaryBtn_toggled(bool checked);
-  void on_rHexBtn_toggled(bool checked);
-  void on_rIgnoreWSBtn_toggled(bool checked);
   void on_crcCalculatorToolButton_clicked();
   void on_btnEncry_clicked();
   void on_btnUtils_clicked();
@@ -160,7 +154,6 @@ private slots:
   void on_crcGenerateSourceCodePushButton_clicked();
   void on_hexViewCheckBox_clicked(bool checked);
   void on_directInputPlainTextEdit_textChanged();
-
   void on_hexViewCheckBox_toggled(bool checked);
 
 signals:
@@ -202,7 +195,7 @@ private:
   QAction *m_recentFileActs[kMAXRECENTFILES];
 
   // different tabs and state...
-  CalcTab m_crctab;
+  CrcCalculator m_crctab;
   bool    m_crcIsCalculating;
 };
 

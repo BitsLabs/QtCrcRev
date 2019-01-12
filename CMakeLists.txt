@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.5)
+set(CMAKE_DISABLE_SOURCE_CHANGES ON)
+set(CMAKE_DISABLE_IN_SOURCE_BUILD ON)
+
 project(SumX C CXX)
 
 # Get the latest abbreviated commit hash of the working branch
@@ -141,34 +144,37 @@ add_definitions(${Qt5Concurrent_DEFINITIONS})
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${Qt5Widgets_EXECUTABLE_COMPILE_FLAGS}")
 
 #create macro for short file names
+if(NOT WIN32)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.cpp %.c, $(abspath $<))))\"'")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.c, $(abspath $<))))\"'")
+endif()
 
+# define log level
 add_definitions(-DLOG_LEVEL=spdlog::level::debug)
 
 # collect all source files
 set(SRC_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/calctab.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalculator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/rcrccalculator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resource.qrc
 )
 
 # collect all header files
 set(HEADER_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/calctab.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalculator.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/rcrccalculator.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/stylesheet.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tooltips.h

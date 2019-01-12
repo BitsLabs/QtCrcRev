@@ -125,6 +125,8 @@ ui_*.h
 
 # QtCtreator CMake
 CMakeLists.txt.user*
+CMakeCache.txt
+CMakeFiles/
 
 
 

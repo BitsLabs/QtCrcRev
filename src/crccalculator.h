@@ -7,15 +7,15 @@
 #include <boost/multiprecision/cpp_int.hpp>
 #include "error_code.h"
 ///
-/// \brief The CalcTab class
+/// \brief The CrcCalculator class
 ///
 
 
-class CalcTab
+class CrcCalculator
 {
 public:
-  explicit CalcTab();
-  virtual ~CalcTab();
+  explicit CrcCalculator();
+  virtual ~CrcCalculator();
   ErrorCode                                 setParamWidthString(const QString &widthstr);
   quint8                                    getParamWidthValue();
   QString                                   getParamWidthString() const;

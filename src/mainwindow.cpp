@@ -34,6 +34,8 @@
 #include <QEvent>
 #include <QDesktopWidget>
 #include <QSizePolicy>
+#include <QDesktopServices>
+
 #include "settingkeys.h"
 #include "version.h"
 #include "stylesheet.h"
@@ -41,7 +43,6 @@
 #include "crc_utils.h"
 #include "logger.h"
 #include "constants.h"
-#include <QDesktopServices>
 
 // ----------------------------------------------------------------------------
 // Global variable definitions (declared in header file with 'extern')
@@ -70,20 +71,11 @@ MainWindow::MainWindow(QWidget *parent)
   m_lookuptableWindow = new LookupTableWindow;
 
   // adjust the margions
-  // ui->crcCpToClpBtn->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-  // ui->crcParamGrpBox->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   ui->stackedWidget->layout()->setContentsMargins(0, 0, 0, 0);
   ui->topframe->layout()->setContentsMargins(0, 0, 0, 0);
   ui->crcCmdFrame->layout()->setContentsMargins(0, 0, 0, 0);
-  ui->crcTab->layout()->setContentsMargins(0, 0, 0, 0);
+  ui->crcCalculatorTab->layout()->setContentsMargins(0, 0, 0, 0);
   ui->pageCRC->layout()->setContentsMargins(0, 0, 0, 0);
-
-  // ui->paramWidthValueLineEdit->setFixedHeight(20);
-  // ui->paramPolynomialValueLineEdit->setFixedHeight(20);
-  // ui->paramInitValueLineEdit->setFixedHeight(20);
-  // ui->paramFinalXorValueLineEdit->setFixedHeight(20);
-  // ui->paramCheckValueLineEdit->setFixedHeight(20);
-  // ui->crcParamGrpBox->setFixedHeight(240);
 
   // show the crc frame first
   ui->stackedWidget->setCurrentIndex(0);
@@ -102,19 +94,18 @@ MainWindow::MainWindow(QWidget *parent)
   m_progressBar->setRange(0, 100);
   ui->statusBar->addPermanentWidget(m_progressBar, 1);
 
-  // setup validator for line editors
-  // for crc width field, only decimal numbers from 1-128 are allowed
-  QRegExp regexp("[0-9]{1,3}");
-  ui->paramWidthValueLineEdit->setValidator(new QRegExpValidator(regexp));
+  // setup hex input filter
+  ui->paramPolynomialValueLineEdit->setValidator(&constants::kHex128Validator);
+  ui->paramInitValueLineEdit->setValidator(&constants::kHex128Validator);
+  ui->paramFinalXorValueLineEdit->setValidator(&constants::kHex128Validator);
 
-  // for other fields, only valid hex numbers no longer than 128 bits are
-  // allowed
-  QRegExp regexp2("[0-9a-fA-F]{1,32}");
-  ui->paramPolynomialValueLineEdit->setValidator(new QRegExpValidator(regexp2));
-  ui->paramInitValueLineEdit->setValidator(new QRegExpValidator(regexp2));
-  ui->paramFinalXorValueLineEdit->setValidator(new QRegExpValidator(regexp2));
+  // crc finder input filter
+  ui->crcFinderPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui->crcFinderPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui->crcFinderInitValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui->crcFinderFinalXorValueLineEdit->setValidator(&constants::kHex64Validator);
 
-  // set default options
+  // set crc calculator default options
   ui->predefinedAlgorithmsRadioButton->setChecked(true);
   ui->polyNormalRepRadioButton->setChecked(true);
   ui->directInitRadioButton->setChecked(true);
@@ -130,10 +121,6 @@ MainWindow::MainWindow(QWidget *parent)
     QByteArray ba = QByteArray("123456789");
     ui->directInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
   }
-
-  // update button icons
-  ui->openFilePushButton->setIcon(QWidget::style()->standardIcon(QStyle::SP_DialogOpenButton));
-  ui->rOpnFileBtn->setIcon(QWidget::style()->standardIcon(QStyle::SP_DialogOpenButton));
 
   // set the textedit font as monotype font
   ui->directInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -178,6 +165,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   // install event filter
   ui->directInputPlainTextEdit->installEventFilter(this);
+  ui->crcInputFilePathLineEdit->installEventFilter(this);
 }
 
 
@@ -1089,7 +1077,7 @@ MainWindow::crcPolyInputIsValid()
 bool
 MainWindow::crcInitInputIsValid()
 {
-  QString istr     = ui->paramInitValueLineEdit->text();
+  QString istr     = ui->paramInitValueLineEdit->text().trimmed();
   bool    isdirect = false;
 
   if (ui->directInitRadioButton->isChecked())
@@ -1119,6 +1107,7 @@ MainWindow::crcInitInputIsValid()
                           QCoreApplication::applicationName(),
                           QString(tr("CRC init input '%1' is invalid:\n%2")).arg(istr).arg(ErrorCodeString(status)));
     ui->paramInitValueLineEdit->setFocus();
+    setInitRadioButtonChecked(isdirect);
     return false;
   }
 }
@@ -1401,9 +1390,10 @@ MainWindow::on_customAlgorithmRadioButton_toggled(bool checked)
 void
 MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 {
-  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+  ErrorCode status     = ErrorCode::kERROR_NO_ERROR;
+  bool      currentint = m_crctab.isActiveParamInitDirect();
 
-  if (m_crctab.isActiveParamInitDirect() != isdirect)
+  if (currentint != isdirect)
   {
     // validate width value
     QString widthstr = ui->paramWidthValueLineEdit->text();
@@ -1417,6 +1407,7 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
                             QString(tr("CRC width input '%1' is invalid:\n%1")).arg(widthstr).arg(ErrorCodeString(
                                                                                                     status)));
       ui->paramWidthValueLineEdit->setFocus();
+      setInitRadioButtonChecked(currentint);
       return;
     }
 
@@ -1429,6 +1420,7 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
                             QCoreApplication::applicationName(),
                             QString(tr("CRC polynominal input '%1' is invalid!")).arg(polystr));
       ui->paramPolynomialValueLineEdit->setFocus();
+      setInitRadioButtonChecked(currentint);
       return;
     }
 
@@ -1448,6 +1440,7 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
                             QCoreApplication::applicationName(),
                             QString(tr("CRC init input '%1' is invalid:\n%2")).arg(initstr).arg(ErrorCodeString(status)));
       ui->paramInitValueLineEdit->setFocus();
+      setInitRadioButtonChecked(currentint);
     }
   }
 }
@@ -1866,6 +1859,20 @@ MainWindow::setPolyRepRadioButtonChecked(PolyRep rep)
 
     default:
       break;
+  }
+}
+
+
+void
+MainWindow::setInitRadioButtonChecked(bool direct)
+{
+  if (direct)
+  {
+    ui->directInitRadioButton->setChecked(true);
+  }
+  else
+  {
+    ui->nondirectInitRadioButton->setChecked(true);
   }
 }
 
