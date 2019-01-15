@@ -47,6 +47,7 @@
 #include "crcsolver.h"
 #include "crcworker.h"
 #include "crccalculator.h"
+#include "crcfinder.h"
 
 // ----------------------------------------------------------------------------
 // Global variable definitions (declared in header file with 'extern')
@@ -82,6 +83,20 @@ private:
                                const DataType    filetype,
                                const QByteArray  &data,
                                const std::size_t flag);
+  void runCrcSearchPolyThreads(const QByteArray &data1,
+                               const QByteArray &data2,
+                               const int        width,
+                               const quint64    polystart,
+                               const quint64    polyend);
+  void runCrcSearchAllParamThreads(const QByteArray &data1,
+                                   const QByteArray &data2,
+                                   const QByteArray &data3,
+                                   const int        width,
+                                   const quint64    polystart,
+                                   const quint64    polyend,
+                                   const quint64    init,
+                                   const quint64    xorout);
+
   void       createActions();
   void       createMenus();
   void       updateRecentFileActions();
@@ -155,6 +170,12 @@ private slots:
   void on_hexViewCheckBox_clicked(bool checked);
   void on_directInputPlainTextEdit_textChanged();
   void on_hexViewCheckBox_toggled(bool checked);
+  void on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &arg1);
+  void on_crcFinderSearchNowPushButton_clicked();
+  void on_crcFinderHelpPushButton_clicked();
+  void on_crcFinderSaveResultsPushButton_clicked();
+  void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
+  void on_crcFinderSearchAllRadioButton_toggled(bool checked);
 
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
@@ -162,6 +183,17 @@ signals:
   void startCrcCalculation(const QString &fileName, const DataType type, const QByteArray &bytes,
                            const std::size_t flag);
   void stopCrcCalculation();
+  void startCrcSearchPoly(const QByteArray &data1,
+                          const QByteArray &data2,
+                          const int        width,
+                          const quint64    polystart,
+                          const quint64    polyend,
+                          const int        tag);
+  void startCrcSearchAllParams(const QByteArray &data1,
+                               const QByteArray &data2,
+                               const QByteArray &data3,
+                               const int        width);
+  void stopCrcSearch();
 
 private:
   // all the ui gadgets
@@ -171,10 +203,12 @@ private:
   QClipboard        *m_clipboard;
 
   // crc solver
-  CrcSolver *m_crcSolver;
-  QThread   m_formatInputDataThread;
-  QThread   m_hexDumpQByteArrayThread;
-  QThread   m_crcCalculateThread;
+  CrcSolver          *m_crcCalculatorSolver;
+  QThread            m_formatInputDataThread;
+  QThread            m_hexDumpQByteArrayThread;
+  QThread            m_crcCalculateThread;
+  QList<QThread *>   m_crcSearchThreadList;
+  QList<CrcSolver *> m_crcSearchSolverList;
 
   // menus
   QMenu   *m_fileMenu;
@@ -188,15 +222,17 @@ private:
   enum
   {
     kMAXRECENTFILES    = 5,
-    kDefaultMiniWidth  = 700,
+    kDefaultMiniWidth  = 800,
     kDefaultMiniHeight = 840,
   };
 
   QAction *m_recentFileActs[kMAXRECENTFILES];
 
   // different tabs and state...
-  CrcCalculator m_crctab;
-  bool    m_crcIsCalculating;
+  CrcCalculator m_crcCalculator;
+  CrcFinder     m_crcFinder;
+  bool m_crcIsCalculating;
+  bool m_crcIsSearching;
 };
 
 

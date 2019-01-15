@@ -21,13 +21,13 @@
   </property>
   <property name="minimumSize">
    <size>
-    <width>850</width>
-    <height>900</height>
+    <width>800</width>
+    <height>840</height>
    </size>
   </property>
   <property name="baseSize">
    <size>
-    <width>850</width>
+    <width>800</width>
     <height>900</height>
    </size>
   </property>
@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -331,10 +331,10 @@ QGroupBox::title {
                <item row="6" column="1" colspan="10">
                 <widget class="QLineEdit" name="paramCheckValueLineEdit"/>
                </item>
-               <item row="7" column="3">
+               <item row="7" column="3" alignment="Qt::AlignRight">
                 <widget class="QLabel" name="label_12">
                  <property name="text">
-                  <string>Result Reflected:</string>
+                  <string>Reflect Output</string>
                  </property>
                  <property name="alignment">
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -394,7 +394,7 @@ QGroupBox::title {
                <item row="5" column="0" alignment="Qt::AlignRight">
                 <widget class="QLabel" name="crcFinalXorValueLabel">
                  <property name="text">
-                  <string>Final &amp;XOR Value[Hex]:</string>
+                  <string>XorOut Value[Hex]:</string>
                  </property>
                  <property name="buddy">
                   <cstring>paramFinalXorValueLineEdit</cstring>
@@ -427,7 +427,7 @@ QGroupBox::title {
                <item row="7" column="0" alignment="Qt::AlignRight">
                 <widget class="QLabel" name="label_11">
                  <property name="text">
-                  <string>Input Reflected:</string>
+                  <string>Reflect Input</string>
                  </property>
                 </widget>
                </item>
@@ -487,7 +487,7 @@ QGroupBox::title {
                  </attribute>
                 </widget>
                </item>
-               <item row="4" column="2" colspan="2">
+               <item row="4" column="2" colspan="2" alignment="Qt::AlignLeft">
                 <widget class="QRadioButton" name="nondirectInitRadioButton">
                  <property name="text">
                   <string>Nondirect</string>
@@ -520,14 +520,14 @@ QGroupBox::title {
                  </attribute>
                 </widget>
                </item>
-               <item row="7" column="1">
+               <item row="7" column="1" alignment="Qt::AlignLeft">
                 <widget class="QCheckBox" name="paramInputReflectedCheckBox">
                  <property name="text">
                   <string>True</string>
                  </property>
                 </widget>
                </item>
-               <item row="7" column="4">
+               <item row="7" column="4" alignment="Qt::AlignLeft">
                 <widget class="QCheckBox" name="paramResultReflectedCheckBox">
                  <property name="text">
                   <string>True</string>
@@ -925,6 +925,677 @@ QGroupBox::title {
             <string>CRC Parameters Finder</string>
            </attribute>
            <layout class="QGridLayout" name="gridLayout_6">
+            <property name="topMargin">
+             <number>1</number>
+            </property>
+            <property name="bottomMargin">
+             <number>1</number>
+            </property>
+            <item row="0" column="0">
+             <widget class="QGroupBox" name="groupBox">
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>Search Options</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout_2">
+               <item row="7" column="6" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_18">
+                 <property name="text">
+                  <string>Poly Ends At (Hex):</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="6" column="0" colspan="2" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_15">
+                 <property name="text">
+                  <string>Width:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="10" column="2" alignment="Qt::AlignLeft">
+                <widget class="QCheckBox" name="crcFinderInputReflectedCheckBox">
+                 <property name="text">
+                  <string>True     </string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="0" colspan="5" alignment="Qt::AlignLeft">
+                <widget class="QLabel" name="label_21">
+                 <property name="text">
+                  <string>Data (Hexadecimal Only) :</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="6" column="6">
+                <spacer name="horizontalSpacer_21">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="9" column="6" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_16">
+                 <property name="text">
+                  <string>XorOut Value(Hex):</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="0" colspan="11">
+                <widget class="QPlainTextEdit" name="crcFinderInputData1PlainTextEdit"/>
+               </item>
+               <item row="10" column="7" alignment="Qt::AlignLeft">
+                <widget class="QCheckBox" name="crcFinderResultReflectedCheckBox">
+                 <property name="text">
+                  <string>True</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="10" column="5">
+                <spacer name="horizontalSpacer_29">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="3" column="0" colspan="11">
+                <widget class="QPlainTextEdit" name="crcFinderInputData2PlainTextEdit"/>
+               </item>
+               <item row="7" column="0" colspan="2" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_17">
+                 <property name="text">
+                  <string>Poly Starts From (Hex):</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="13" column="0">
+                <spacer name="horizontalSpacer_7">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>148</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="4" column="0" colspan="11">
+                <widget class="QPlainTextEdit" name="crcFinderInputData3PlainTextEdit"/>
+               </item>
+               <item row="0" column="7" colspan="2">
+                <spacer name="horizontalSpacer_32">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="9" column="7" colspan="3">
+                <widget class="QLineEdit" name="crcFinderFinalXorValueLineEdit">
+                 <property name="inputMethodHints">
+                  <set>Qt::ImhNone</set>
+                 </property>
+                 <property name="maxLength">
+                  <number>16</number>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="5" colspan="2">
+                <widget class="QRadioButton" name="crcFinderSearchAllRadioButton">
+                 <property name="text">
+                  <string>Search All Parameters</string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">buttonGroup</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="6" column="2" colspan="2">
+                <widget class="QComboBox" name="crcFinderWidthValueComboBox">
+                 <item>
+                  <property name="text">
+                   <string>2</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>3</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>4</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>5</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>6</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>7</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>8</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>9</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>10</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>11</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>12</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>13</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>14</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>15</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>16</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>17</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>18</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>19</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>20</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>21</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>22</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>23</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>24</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>25</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>26</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>27</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>28</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>29</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>30</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>31</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>32</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>33</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>34</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>35</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>36</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>37</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>38</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>39</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>40</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>41</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>42</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>43</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>44</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>45</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>46</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>47</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>48</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>49</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>50</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>51</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>52</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>53</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>54</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>55</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>56</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>57</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>58</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>59</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>60</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>61</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>62</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>63</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>64</string>
+                  </property>
+                 </item>
+                </widget>
+               </item>
+               <item row="13" column="2" colspan="2">
+                <spacer name="horizontalSpacer_16">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>147</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="7" column="2" colspan="4">
+                <widget class="QLineEdit" name="crcFinderPolyStartValueLineEdit">
+                 <property name="text">
+                  <string/>
+                 </property>
+                 <property name="maxLength">
+                  <number>16</number>
+                 </property>
+                </widget>
+               </item>
+               <item row="7" column="7" colspan="3">
+                <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
+                 <property name="maxLength">
+                  <number>16</number>
+                 </property>
+                </widget>
+               </item>
+               <item row="9" column="2" colspan="4">
+                <widget class="QLineEdit" name="crcFinderInitValueLineEdit">
+                 <property name="maxLength">
+                  <number>16</number>
+                 </property>
+                </widget>
+               </item>
+               <item row="10" column="9">
+                <spacer name="horizontalSpacer_27">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="13" column="5">
+                <widget class="QPushButton" name="crcFinderSearchNowPushButton">
+                 <property name="text">
+                  <string>Search Now!</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="5" colspan="5">
+                <spacer name="horizontalSpacer_35">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="2" colspan="3">
+                <spacer name="horizontalSpacer_34">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="0" colspan="2" alignment="Qt::AlignLeft">
+                <widget class="QRadioButton" name="crcFinderSearchPolyRadioButton">
+                 <property name="text">
+                  <string>Search Polynominal </string>
+                 </property>
+                 <attribute name="buttonGroup">
+                  <string notr="true">buttonGroup</string>
+                 </attribute>
+                </widget>
+               </item>
+               <item row="13" column="6">
+                <spacer name="horizontalSpacer_30">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="10" column="0" colspan="2" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_19">
+                 <property name="text">
+                  <string>Reflect Input:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="9" column="0" colspan="2" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_13">
+                 <property name="text">
+                  <string>Initial Value (Hex):</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="10" column="6" alignment="Qt::AlignRight">
+                <widget class="QLabel" name="label_20">
+                 <property name="text">
+                  <string>Reflect Output:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="6" column="7">
+                <spacer name="horizontalSpacer_22">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="13" column="9">
+                <spacer name="horizontalSpacer_20">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="9" colspan="2">
+                <spacer name="horizontalSpacer_18">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>147</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="6" column="9">
+                <spacer name="horizontalSpacer_23">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="13" column="7" colspan="2">
+                <spacer name="horizontalSpacer_8">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>148</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+              </layout>
+             </widget>
+            </item>
             <item row="1" column="0">
              <widget class="QGroupBox" name="rCRCResultGrp">
               <property name="styleSheet">
@@ -945,92 +1616,101 @@ QGroupBox::title {
               <property name="title">
                <string>Result</string>
               </property>
-              <layout class="QGridLayout" name="gridLayout_8">
-               <item row="0" column="0">
-                <layout class="QGridLayout" name="gridLayout_14">
-                 <item row="0" column="0" colspan="2">
+              <layout class="QVBoxLayout" name="verticalLayout_3">
+               <property name="topMargin">
+                <number>1</number>
+               </property>
+               <property name="bottomMargin">
+                <number>1</number>
+               </property>
+               <item>
+                <layout class="QGridLayout" name="gridLayout_8">
+                 <item row="2" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultsPolyValueLineEdit"/>
+                 </item>
+                 <item row="0" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label">
                    <property name="text">
                     <string>Matched CRC Algorithm:</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="5" column="0" colspan="2">
-                  <widget class="QLabel" name="label_6">
-                   <property name="text">
-                    <string>CRC Check Value:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="7" column="2">
-                  <widget class="QLineEdit" name="crcFinderResultsReflectResultValueLineEdit"/>
-                 </item>
-                 <item row="3" column="0" colspan="2">
-                  <widget class="QLabel" name="label_4">
-                   <property name="text">
-                    <string>CRC Initial Value [Hex]: </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="2">
+                 <item row="7" column="1">
                   <widget class="QLineEdit" name="crcFinderResultsCheckValueLineEdit"/>
                  </item>
-                 <item row="2" column="2">
-                  <widget class="QLineEdit" name="crcFinderResultsPolyValueLineEdit"/>
-                 </item>
-                 <item row="1" column="2">
-                  <widget class="QLineEdit" name="crcFinderResultsWidthValueLineEdit"/>
-                 </item>
-                 <item row="2" column="0" colspan="2">
-                  <widget class="QLabel" name="label_3">
-                   <property name="text">
-                    <string>CRC Polynomial [Hex]: </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="7" column="0" colspan="2">
-                  <widget class="QLabel" name="label_8">
-                   <property name="text">
-                    <string>Reflect Result:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="0" colspan="2">
+                 <item row="4" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label_5">
                    <property name="text">
-                    <string>CRC Final XOR Value[Hex]: </string>
+                    <string>XorOut Value[Hex]: </string>
                    </property>
                   </widget>
                  </item>
-                 <item row="1" column="0" colspan="2">
-                  <widget class="QLabel" name="label_2">
+                 <item row="6" column="0" alignment="Qt::AlignRight">
+                  <widget class="QLabel" name="label_8">
                    <property name="text">
-                    <string>CRC Width: </string>
+                    <string>Reflect Output:</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="3" column="2">
+                 <item row="6" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultsReflectResultValueLineEdit"/>
+                 </item>
+                 <item row="2" column="0" alignment="Qt::AlignRight">
+                  <widget class="QLabel" name="label_3">
+                   <property name="text">
+                    <string>Polynomial [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
                   <widget class="QLineEdit" name="crcFinderResultsInitValueLineEdit"/>
                  </item>
-                 <item row="4" column="2">
-                  <widget class="QLineEdit" name="crcFinderResultsXorValueLineEdit"/>
-                 </item>
-                 <item row="0" column="2">
-                  <widget class="QComboBox" name="crcFinderResultsComboBox"/>
-                 </item>
-                 <item row="6" column="2">
-                  <widget class="QLineEdit" name="crcFinderResultsReflectInputValueLineEdit"/>
-                 </item>
-                 <item row="6" column="0" colspan="2">
+                 <item row="5" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label_7">
                    <property name="text">
                     <string>Reflect Input:</string>
                    </property>
                   </widget>
                  </item>
+                 <item row="1" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultsWidthValueLineEdit"/>
+                 </item>
+                 <item row="7" column="0">
+                  <widget class="QLabel" name="label_6">
+                   <property name="text">
+                    <string>Check Value[Hex]:</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0" alignment="Qt::AlignRight">
+                  <widget class="QLabel" name="label_4">
+                   <property name="text">
+                    <string>Initial Value [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QComboBox" name="crcFinderResultsComboBox"/>
+                 </item>
+                 <item row="4" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultsXorValueLineEdit"/>
+                 </item>
+                 <item row="5" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultsReflectInputValueLineEdit"/>
+                 </item>
+                 <item row="1" column="0" alignment="Qt::AlignRight">
+                  <widget class="QLabel" name="label_2">
+                   <property name="text">
+                    <string>Width: </string>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </item>
-               <item row="1" column="0">
+               <item>
                 <layout class="QHBoxLayout" name="horizontalLayout_4">
                  <item>
                   <spacer name="horizontalSpacer_17">
@@ -1054,521 +1734,6 @@ QGroupBox::title {
                  </item>
                  <item>
                   <spacer name="horizontalSpacer_19">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                </layout>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item row="0" column="0">
-             <widget class="QGroupBox" name="groupBox">
-              <property name="styleSheet">
-               <string notr="true">QGroupBox {
-    border: 2px solid gray;
-    border-radius: 5px;
-    margin-top: 0.5em;
-    font-size: 12px;
-    font-weight: bold;
-}
-
-QGroupBox::title {
-    subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 3px 0 3px;
-}</string>
-              </property>
-              <property name="title">
-               <string>Search Options</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayout_3">
-               <item>
-                <layout class="QVBoxLayout" name="verticalLayout_2">
-                 <item>
-                  <widget class="QLabel" name="label_21">
-                   <property name="text">
-                    <string>Input Data (Hexadecimal Only)</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPlainTextEdit" name="crcFinderInputDataPlainTextEdit"/>
-                 </item>
-                </layout>
-               </item>
-               <item>
-                <layout class="QGridLayout" name="gridLayout_2">
-                 <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="0">
-                  <widget class="QLabel" name="label_20">
-                   <property name="text">
-                    <string>Result Reflected:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="1">
-                  <widget class="QLineEdit" name="crcFinderInitValueLineEdit">
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="0">
-                  <widget class="QLabel" name="label_18">
-                   <property name="text">
-                    <string>Poly search ends at (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="0">
-                  <widget class="QLabel" name="label_19">
-                   <property name="text">
-                    <string>Input Reflected:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="1">
-                  <widget class="QComboBox" name="crcFinderWidthValueComboBox">
-                   <item>
-                    <property name="text">
-                     <string>2</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>3</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>4</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>5</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>6</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>7</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>8</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>9</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>10</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>11</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>12</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>13</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>14</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>15</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>16</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>17</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>18</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>19</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>20</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>21</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>22</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>23</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>24</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>25</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>26</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>27</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>28</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>29</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>30</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>31</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>32</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>33</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>34</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>35</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>36</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>37</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>38</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>39</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>40</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>41</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>42</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>43</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>44</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>45</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>46</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>47</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>48</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>49</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>50</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>51</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>52</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>53</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>54</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>55</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>56</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>57</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>58</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>59</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>60</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>61</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>62</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>63</string>
-                    </property>
-                   </item>
-                   <item>
-                    <property name="text">
-                     <string>64</string>
-                    </property>
-                   </item>
-                  </widget>
-                 </item>
-                 <item row="5" column="1">
-                  <widget class="QCheckBox" name="crcFinderInputReflectedCheckBox">
-                   <property name="text">
-                    <string>True</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="0">
-                  <widget class="QLabel" name="label_17">
-                   <property name="text">
-                    <string>Poly search start from (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="1">
-                  <widget class="QLineEdit" name="crcFinderFinalXorValueLineEdit">
-                   <property name="inputMethodHints">
-                    <set>Qt::ImhNone</set>
-                   </property>
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="0">
-                  <widget class="QLabel" name="label_13">
-                   <property name="text">
-                    <string>Init Value (HEX): </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="0">
-                  <widget class="QLabel" name="label_16">
-                   <property name="text">
-                    <string>Final Xor Value(HEX):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderPolyStartValueLineEdit">
-                   <property name="text">
-                    <string/>
-                   </property>
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="1">
-                  <widget class="QCheckBox" name="crcFinderResultReflectedCheckBox">
-                   <property name="text">
-                    <string>True</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="0">
-                  <widget class="QLabel" name="label_15">
-                   <property name="text">
-                    <string>Width</string>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-               <item>
-                <layout class="QHBoxLayout" name="horizontalLayout_3">
-                 <item>
-                  <spacer name="horizontalSpacer_7">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="crcFinderHelpPushButton">
-                   <property name="text">
-                    <string>Help</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_16">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="crcFinderSearchNowPushButton">
-                   <property name="text">
-                    <string>Search Now!</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_8">
                    <property name="orientation">
                     <enum>Qt::Horizontal</enum>
                    </property>
@@ -1729,9 +1894,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
+  <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="buttonGroup"/>
+  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
   <buttongroup name="crcAlgorithmsGrp"/>
-  <buttongroup name="crcInputGrp"/>
-  <buttongroup name="crcInitValueGrp"/>
  </buttongroups>
 </ui>

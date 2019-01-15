@@ -25,6 +25,8 @@
 #include <QThread>
 #include <QByteArray>
 #include <QVector>
+#include <QMutex>
+
 #include <boost/multiprecision/cpp_int.hpp>
 #include "model.h"
 #include "crc.h"
@@ -90,10 +92,16 @@ public:
   bool                             generateSourceCodeToFile(const QString &dirname, const QString &name);
   void                             setupCrcModel(const CrcParams &model);
 
+  bool getId() const;
+  void setId(int id);
+
 private:
   QString m_modelName;
   model_t m_model;
   bool    m_stopCrcCalculation;
+  bool    m_stopCrcSearching;
+  int    m_id;
+  QMutex  m_mutex;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
   // boost::multiprecision::uint128_t m_table_word128[][256];
@@ -115,6 +123,17 @@ public slots:
                               const QByteArray  &bytes,
                               const std::size_t flag);
   void on_stopCrcCalculation();
+  void on_startCrcSearchPoly(const QByteArray &data1,
+                             const QByteArray &data2,
+                             const int        width,
+                             const quint64    polystart,
+                             const quint64    polyend,
+                             const int tag);
+  void on_startCrcSearchAllParams(const QByteArray &data1,
+                                  const QByteArray &data2,
+                                  const QByteArray &data3,
+                                  const int        width);
+  void on_stopCrcSearch();
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);

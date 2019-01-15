@@ -63,6 +63,20 @@ CrcSolver::setupCrcModel(const CrcParams &model)
 }
 
 
+bool
+CrcSolver::getId() const
+{
+  return m_id;
+}
+
+
+void
+CrcSolver::setId(int id)
+{
+  m_id = id;
+}
+
+
 quint64 *
 CrcSolver::getLookupTable() const
 {
@@ -100,6 +114,44 @@ void
 CrcSolver::on_stopCrcCalculation()
 {
   m_stopCrcCalculation = true;
+}
+
+
+void
+CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
+                                 const QByteArray &data2,
+                                 const int        width,
+                                 const quint64    polystart,
+                                 const quint64    polyend,
+                                 const int        tag)
+{
+  int id    = tag & 0xFF;
+  int total = tag >> 8;
+
+  if (m_id == id)
+  {
+    LOG_INFO("received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x",
+             static_cast<void *>(QThread::currentThreadId()),
+             id,
+             total,
+             tag);
+  }
+
+}
+
+
+void
+CrcSolver::on_startCrcSearchAllParams(const QByteArray &data1,
+                                      const QByteArray &data2,
+                                      const QByteArray &data3,
+                                      const int        width)
+{
+}
+
+
+void
+CrcSolver::on_stopCrcSearch()
+{
 }
 
 

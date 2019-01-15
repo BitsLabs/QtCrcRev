@@ -39,7 +39,7 @@ CrcCalculator::setParamWidthString(const QString &widthstr)
     }
     else
     {
-      status = ErrorCode::kERROR_CRC_WIDTH_VALUE_IS_OUT_OF_RANGE;
+      status = ErrorCode::kERROR_CRC_CALCULATOR_WIDTH_VALUE_IS_OUT_OF_RANGE;
     }
   }
   else
@@ -131,7 +131,7 @@ CrcCalculator::setParamXoroutString(const QString &xorstr)
   {
     if (xorval != (xorval & m_crcMask))
     {
-      return ErrorCode::kERROR_CRC_XOR_VALUE_IS_OUT_OF_RANGE;
+      return ErrorCode::kERROR_CRC_XOROUT_VALUE_IS_OUT_OF_RANGE;
     }
 
     m_xoroutValue          = xorval;

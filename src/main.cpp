@@ -160,7 +160,9 @@ initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>> &algorithms)
 }
 }
 
-Q_DECLARE_METATYPE(boost::multiprecision::uint128_t) Q_DECLARE_METATYPE(std::size_t)
+Q_DECLARE_METATYPE(boost::multiprecision::uint128_t);
+Q_DECLARE_METATYPE(std::size_t);
+Q_DECLARE_METATYPE(Qt::HANDLE);
 
 int
 main(int argc, char *argv[])
@@ -175,6 +177,7 @@ main(int argc, char *argv[])
 
   qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
   qRegisterMetaType<std::size_t>("std::size_t");
+  qRegisterMetaType<Qt::HANDLE>("Qt::HANDLE");
 
   /* read all xml files in current /models folder */
   std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
