@@ -785,9 +785,9 @@ DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
 QString
 uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bits)
 {
-  quint64 ph    = static_cast<quint64>(data >> 64);
-  quint64 pl    = static_cast<quint64>(data & (static_cast<boost::multiprecision::uint128_t>(Q_UINT64_C(~0))));
-  int     width = (bits + 3) / 4;
+  quint64 ph      = static_cast<quint64>(data >> 64);
+  quint64 pl      = static_cast<quint64>(data & (static_cast<boost::multiprecision::uint128_t>(Q_UINT64_C(~0))));
+  int     nibbles = ((bits + 7) / 8) * 2;
 
   if (ph)
   {
@@ -805,9 +805,9 @@ uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bi
     phts.setIntegerBase(16);
     phts.setPadChar('0');
 
-    if (width - 16 > 0)
+    if (nibbles - 16 > 0)
     {
-      phts.setFieldWidth(width - 16);
+      phts.setFieldWidth(nibbles - 16);
     }
 
     phts << ph;
@@ -819,7 +819,7 @@ uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bi
     QString     pltxt;
     QTextStream plts(&pltxt);
     plts.setIntegerBase(16);
-    plts.setFieldWidth(width);
+    plts.setFieldWidth(nibbles);
     plts.setPadChar('0');
     plts << pl;
 
@@ -968,5 +968,30 @@ requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
   }
 
   return pointer;
+}
+
+
+quint64
+extractCrcValue(char *data, const int len, const int width)
+{
+  if (  data
+     && len
+     && width)
+  {
+    int crcbytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+
+    if (crcbytes > len)
+    {
+      return 0;
+    }
+
+    quint64 crcval = 0;
+    memcpy(static_cast<void *>(&crcval), static_cast<void *>(data + len - crcbytes), crcbytes);
+    return crcval;
+  }
+  else
+  {
+    return 0;
+  }
 }
 }

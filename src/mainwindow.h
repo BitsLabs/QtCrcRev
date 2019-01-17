@@ -42,6 +42,7 @@
 #include <QProgressBar>
 #include <QList>
 #include <QMutex>
+#include <QLabel>
 #include <stdint.h>
 #include "lookuptablewindow.h"
 #include "crcsolver.h"
@@ -177,6 +178,8 @@ private slots:
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
 
+  void on_tabs_currentChanged(int index);
+
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
   void startFormatInputData(const QString &inData, DataType type);
@@ -193,7 +196,7 @@ signals:
                                const QByteArray &data2,
                                const QByteArray &data3,
                                const int        width);
-  void stopCrcSearch();
+  void stopCrcSearchPoly();
 
 private:
   // all the ui gadgets
@@ -201,6 +204,7 @@ private:
   LookupTableWindow *m_lookuptableWindow;
   QProgressBar      *m_progressBar;
   QClipboard        *m_clipboard;
+  QLabel *m_statusLabel;
 
   // crc solver
   CrcSolver          *m_crcCalculatorSolver;

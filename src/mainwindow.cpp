@@ -86,13 +86,15 @@ MainWindow::MainWindow(QWidget *parent)
   // restore previous settings
   readSettings();
 
-  m_progressBar = new QProgressBar();
+  m_progressBar = new (std::nothrow) QProgressBar();
   m_progressBar->setVisible(false);
   m_progressBar->setMaximumHeight(10);
   m_progressBar->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
   m_progressBar->setTextVisible(false);
   m_progressBar->setRange(0, 100);
   ui->statusBar->addPermanentWidget(m_progressBar, 1);
+  m_statusLabel = new (std::nothrow) QLabel();
+  ui->statusBar->addWidget(m_statusLabel);
 
   // setup hex input filter
   ui->paramPolynomialValueLineEdit->setValidator(&constants::kHex128Validator);
@@ -159,8 +161,8 @@ MainWindow::MainWindow(QWidget *parent)
             Qt::UniqueConnection);
     connect(m_crcCalculatorSolver,
             &CrcSolver::progressBarUpdated,
-            this->m_progressBar,
-            &QProgressBar::setValue,
+            this,
+            &MainWindow::on_progressUpdated,
             Qt::UniqueConnection);
     connect(m_crcCalculatorSolver,
             &CrcSolver::crcDataUpdate,
@@ -216,7 +218,7 @@ MainWindow::MainWindow(QWidget *parent)
     maxthreads = 4;
   }
 
-  for (int i = 0; i < maxthreads; i++)
+  for (int i = 0; i < maxthreads * 2; i++)
   {
     QThread   *t      = new (std::nothrow) QThread;
     CrcSolver *solver = new (std::nothrow) CrcSolver;
@@ -1667,9 +1669,12 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const quint64    polystart,
                                     const quint64    polyend)
 {
+  m_progressBar->setVisible(false);
+  m_progressBar->setRange(0, 100);
+  m_progressBar->setValue(0);
+  m_progressBar->setVisible(true);
   int total = m_crcSearchSolverList.size();
 
-  LOG_INFO("main window thread id: %p", QThread::currentThreadId());
 
   for (int i = 0; i < total; i++)
   {
@@ -1679,9 +1684,18 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     solver->moveToThread(t);
     t->start();
     connect(this, &MainWindow::startCrcSearchPoly, solver, &CrcSolver::on_startCrcSearchPoly, Qt::UniqueConnection);
+
+    if (i == 0)
+    {
+      connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
+    }
+
+
     int  tag = (total << 8) | i;
     LOG_INFO("start to emit startCrcSearchPoly, tag = %x", tag);
     emit startCrcSearchPoly(data1, data2, width, polystart, polyend, tag);
+    m_crcIsSearching = true;
+    ui->crcFinderSearchNowPushButton->setText("Stop Search");
   }
 }
 
@@ -2349,6 +2363,13 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 void
 MainWindow::on_crcFinderSearchNowPushButton_clicked()
 {
+  // validate the width input
+  if (m_crcIsSearching)
+  {
+    emit stopCrcSearchPoly();
+    return;
+  }
+
   QString   widthstr = ui->crcFinderWidthValueComboBox->currentText();
   ErrorCode status   = m_crcFinder.validateWidthStr(widthstr);
 
@@ -2360,10 +2381,13 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     return;
   }
 
+  quint64 crcmask = (((Q_UINT64_C(1) << (m_crcFinder.widthVal() - 1)) - 1) << 1) | 1;
+
+  // reform the input hex string
   QByteArray data1    = QByteArray::fromHex(ui->crcFinderInputData1PlainTextEdit->toPlainText().toStdString().c_str());
   QByteArray data2    = QByteArray::fromHex(ui->crcFinderInputData2PlainTextEdit->toPlainText().toStdString().c_str());
   QByteArray data3    = QByteArray::fromHex(ui->crcFinderInputData3PlainTextEdit->toPlainText().toStdString().c_str());
-  int        minbytes = (m_crcFinder.widthVal() + 3) / 4 + 1;
+  int        minbytes = (m_crcFinder.widthVal() + 7) / 8 + 1;
   int        l1       = data1.size();
   int        l2       = data2.size();
   int        l3       = data3.size();
@@ -2385,6 +2409,7 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       return;
     }
 
+    // to search for a poly, need two data sets have same length
     if (  (l1 < minbytes)
        || (l2 < minbytes)
        || (l1 != l2))
@@ -2397,16 +2422,18 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       return;
     }
 
+    // update data
     quint8 width = m_crcFinder.widthVal();
     m_crcFinder.setData1Val(data1);
     m_crcFinder.setData2Val(data2);
 
+    // check if search start value is valid
     QString polystartstr = ui->crcFinderPolyStartValueLineEdit->text().trimmed();
 
     if (polystartstr.isEmpty())
     {
-      ui->crcFinderPolyStartValueLineEdit->setText(QString::number(0, 16));
-      m_crcFinder.setPolyStartVal(0);
+      ui->crcFinderPolyStartValueLineEdit->setText(QString::number(1, 16));
+      m_crcFinder.setPolyStartVal(1);
     }
     else
     {
@@ -2427,13 +2454,14 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       }
     }
 
+    // check if search end value is valid
     QString polyendstr = ui->crcFinderPolyEndValueLineEdit->text().trimmed();
 
+    // if no user input value, set it to the max number, which is the crc mask value
     if (polyendstr.isEmpty())
     {
-      quint64 endval = (((Q_UINT64_C(1) << (m_crcFinder.widthVal() - 1)) - 1) << 1) | 1;
-      ui->crcFinderPolyEndValueLineEdit->setText(QString::number(endval, 16).toUpper());
-      m_crcFinder.setPolyEndVal(endval);
+      ui->crcFinderPolyEndValueLineEdit->setText(QString::number(crcmask, 16).toUpper());
+      m_crcFinder.setPolyEndVal(crcmask);
     }
     else
     {
@@ -2453,13 +2481,14 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
         return;
       }
 
+      // if user input 0, set it to the max number, which is the crc mask value
       if (m_crcFinder.polyEndVal() == 0)
       {
-        quint64 endval = (((Q_UINT64_C(1) << (m_crcFinder.widthVal() - 1)) - 1) << 1) | 1;
-        ui->crcFinderPolyEndValueLineEdit->setText(QString::number(endval, 16).toUpper());
-        m_crcFinder.setPolyStartVal(endval);
+        ui->crcFinderPolyEndValueLineEdit->setText(QString::number(crcmask, 16).toUpper());
+        m_crcFinder.setPolyEndVal(crcmask);
       }
 
+      // adjust the start/end value in right order
       quint64 startval = m_crcFinder.polyStartVal();
       quint64 endval   = m_crcFinder.polyEndVal();
 
@@ -2473,7 +2502,50 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       }
     }
 
-    runCrcSearchPolyThreads(data1, data2, 2, 0, 0xFF);
+    // check if data is valid
+    quint64 crc1      = utils::extractCrcValue(data1.data(), data1.size(), width);
+    int     crc1bytes = (width + 7) / 8;
+    QString crc1str   = QString("%1").arg(crc1, crc1bytes * 2, 16, QChar('0')).toUpper();
+    QString crc1hex   = QByteArray(data1.data() + data1.size() - crc1bytes, crc1bytes).toHex(' ').toUpper();
+
+    if (crc1 != (crc1 & crcmask))
+    {
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr(
+                                      "Crc value 0x%1 ( %2 ) defined in the last %3 bytes of data1 is out of range (%4 bits)")).arg(
+                              crc1str,
+                              crc1hex,
+                              QString::number(crc1bytes,
+                                              10),
+                              QString::number(
+                                width,
+                                10)));
+      return;
+    }
+
+    quint64 crc2      = utils::extractCrcValue(data2.data(), data2.size(), width);
+    int     crc2bytes = (width + 7) / 8;
+    QString crc2str   = QString("%1").arg(crc2, crc2bytes * 2, 16, QChar('0')).toUpper();
+    QString crc2hex   = QByteArray(data2.data() + data2.size() - crc2bytes, crc2bytes).toHex(' ').toUpper();
+
+    if (crc2 != (crc2 & crcmask))
+    {
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr(
+                                      "Crc value 0x%1 ( %2 ) defined in the last %3 bytes of data2 is out of range (%4 bits)")).arg(
+                              crc2str,
+                              crc2hex,
+                              QString::number(crc2bytes,
+                                              10),
+                              QString::number(
+                                width,
+                                10)));
+      return;
+    }
+
+    runCrcSearchPolyThreads(data1, data2, m_crcFinder.widthVal(), m_crcFinder.polyStartVal(), m_crcFinder.polyEndVal());
   }
   else
   {
@@ -2562,4 +2634,11 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
     ui->crcFinderResultReflectedCheckBox->setEnabled(true);
     m_crcFinder.setSearchPolyOnly(false);
   }
+}
+
+
+void
+MainWindow::on_tabs_currentChanged(int index)
+{
+  ui->statusBar->clearMessage();
 }

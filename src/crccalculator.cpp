@@ -535,7 +535,7 @@ CrcCalculator::getAlgorithmsMap() const
 
 void
 CrcCalculator::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
-                          &algorithmsMap)
+                                &algorithmsMap)
 {
   m_algorithmsMap = algorithmsMap;
   // sort by width first, then by name string
@@ -573,12 +573,7 @@ CrcCalculator::getParamInitString(const bool isdirect) const
 QString
 CrcCalculator::getParamXoroutString() const
 {
-  quint64 xh = 0;
-  quint64 xl = 0;
-
-  xh = static_cast<quint64>(m_xoroutValue >> 64);
-  xl = static_cast<quint64>(m_xoroutValue & static_cast<boost::multiprecision::uint128_t>(Q_UINT64_C(~0)));
-  return utils::poly2HexString(xh, xl);
+  return utils::uint128ToHexString(m_xoroutValue, m_widthValue);
 }
 
 

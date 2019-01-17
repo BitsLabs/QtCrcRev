@@ -1894,10 +1894,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="buttonGroup"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
  </buttongroups>
 </ui>

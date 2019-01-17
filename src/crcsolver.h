@@ -92,15 +92,16 @@ public:
   bool                             generateSourceCodeToFile(const QString &dirname, const QString &name);
   void                             setupCrcModel(const CrcParams &model);
 
-  bool getId() const;
-  void setId(int id);
+  bool                             getId() const;
+  void                             setId(int id);
 
 private:
   QString m_modelName;
   model_t m_model;
   bool    m_stopCrcCalculation;
-  bool    m_stopCrcSearching;
-  int    m_id;
+  bool    m_stopCrcSearchPoly;
+  bool    m_stopCrcSearchAllParameters;
+  int     m_id;
   QMutex  m_mutex;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
@@ -116,6 +117,10 @@ signals:
   void crcDataUpdate(const QByteArray &data);
   void updateProcessedBytes(quint64 processed, quint64 totalbytes);
   void memoryAllocationFailed(std::size_t requestsize);
+  void crcSearchPolyDone(int tag);
+  void crcSearchAllParametersDone(int tag);
+  void crcSearchPolyNewCandidate(quint64 poly);
+  void crcSearchAllParametersNewModel(model_t model);
 
 public slots:
   void on_startCrcCalculation(const QString     &filename,
@@ -128,12 +133,13 @@ public slots:
                              const int        width,
                              const quint64    polystart,
                              const quint64    polyend,
-                             const int tag);
+                             const int        tag);
   void on_startCrcSearchAllParams(const QByteArray &data1,
                                   const QByteArray &data2,
                                   const QByteArray &data3,
                                   const int        width);
-  void on_stopCrcSearch();
+  void on_stopCrcSearchPoly();
+  void on_stopCrcSearchAllParameters();
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);
@@ -175,6 +181,13 @@ private:
                                                    size_t                           len);
   void    generateTestFile(FILE *tfile, char *name);
   QString generateModelSummary();
+  void    calculateMyRange(const quint64 start,
+                           const quint64 end,
+                           const int     id,
+                           const int     total,
+                           quint64       &mys,
+                           quint64       &mye);
+  quint64 homogeneousCrc(const char *data, const int len, const quint64 poly, const int width);
 };
 
 

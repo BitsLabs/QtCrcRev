@@ -31,6 +31,9 @@
 #include "logger.h"
 
 CrcSolver::CrcSolver()
+  : m_stopCrcCalculation(false)
+  , m_stopCrcSearchPoly(false)
+  , m_stopCrcSearchAllParameters(false)
 {
   m_table_byte128.resize(256);
   m_table_word128.resize(16 * 256);
@@ -130,13 +133,83 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
 
   if (m_id == id)
   {
-    LOG_INFO("received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x",
-             static_cast<void *>(QThread::currentThreadId()),
-             id,
-             total,
-             tag);
-  }
+    quint64 mys = 0;
+    quint64 mye = 0;
+    calculateMyRange(polystart, polyend, id, total, mys, mye);
+    LOG_INFO(
+      "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
+      static_cast<void *>(QThread::currentThreadId()),
+      id,
+      total,
+      tag,
+      mys,
+      mye);
 
+    if (data1.size() != data2.size())
+    {
+      LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
+      emit crcSearchPolyDone(tag);
+      return;
+    }
+
+    if (  !mys
+       || !mye)
+    {
+      emit crcSearchPolyDone(tag);
+      return;
+    }
+
+    quint64 crc1     = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
+    quint64 crc2     = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
+    int     crcbytes = (width + 7) / 8;
+    int     len      = data1.size() - crcbytes;
+    LOG_INFO("crc1 value is 0x%llX,crc2 value is 0x%llX,len = %d, crc1 ^ crc2 = 0x%llX",
+             crc1,
+             crc2,
+             len,
+             (crc1 ^ crc2));
+
+    quint64 total       = mye - mys;
+    int     curprogress = 0;
+    int     preprogress = 0;
+
+    for (quint64 poly = mys; poly <= mye; poly++)
+    {
+      QCoreApplication::processEvents();
+
+      if (poly & 0x01)
+      {
+        quint64 tmpcrc1 = homogeneousCrc(data1.constData(), len, poly, width);
+        quint64 tmpcrc2 = homogeneousCrc(data2.constData(), len, poly, width);
+
+
+        if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
+        {
+          LOG_INFO("find poly candidate as 0x%llX", poly);
+          emit crcSearchPolyNewCandidate(poly);
+        }
+      }
+
+
+      quint64 calculated = poly - mys;
+      curprogress = int((calculated * 100.0) / total);
+
+      if (  ((curprogress - preprogress) >= 1.0)
+         && (id == 0))
+      {
+        emit progressBarUpdated(curprogress);
+        preprogress = curprogress;
+        LOG_INFO("calculated %%%d/100", curprogress);
+      }
+
+      if (m_stopCrcSearchPoly)
+      {
+        break;
+      }
+    }
+
+    emit crcSearchPolyDone(tag);
+  }
 }
 
 
@@ -150,8 +223,16 @@ CrcSolver::on_startCrcSearchAllParams(const QByteArray &data1,
 
 
 void
-CrcSolver::on_stopCrcSearch()
+CrcSolver::on_stopCrcSearchPoly()
 {
+  m_stopCrcSearchPoly = true;
+}
+
+
+void
+CrcSolver::on_stopCrcSearchAllParameters()
+{
+  m_stopCrcSearchAllParameters = true;
 }
 
 
@@ -961,9 +1042,9 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
   {
     word_t crchi = 0;
     word_t crclo = 0;
-    crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
     unsigned char const *buf = reinterpret_cast<unsigned char const *>(inData.constData());
-    crc_bitwise_dbl(&m_model, &crchi, &crclo, buf, inData.size());
+    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, buf, inData.size());
     bytes = inData.size();
     return utils::compose128(crchi, crclo);
   }
@@ -1795,4 +1876,68 @@ CrcSolver::generateModelSummary()
                                                             m_model.width) << "\n";
 
   return pltxt;
+}
+
+
+void
+CrcSolver::calculateMyRange(const quint64 start,
+                            const quint64 end,
+                            const int     id,
+                            const int     total,
+                            quint64       &mys,
+                            quint64       &mye)
+{
+  quint64 piece = (end - start + 1 + total - 1) / total;
+
+  mys = start + id * piece;
+  mye = mys + piece - 1;
+
+  if (mys > end)
+  {
+    mys = 0;
+    mye = 0;
+  }
+  else if (mye > end)
+  {
+    mye = end;
+  }
+}
+
+
+quint64
+CrcSolver::homogeneousCrc(const char *data, const int len, const quint64 poly, const int width)
+{
+  if (  !data
+     || !len
+     || !poly)
+  {
+    return 0;
+  }
+
+  memset(&m_model, 0, sizeof(m_model));
+  m_model.width   = width;
+  m_model.poly    = poly;
+  m_model.poly_hi = 0;
+  ::process_model(&m_model);
+  word_t crcval = 0;
+
+  if (len <= 256)
+  {
+    crcval = ::crc_bitwise(&m_model, 0, NULL, 0);
+    crcval = ::crc_bitwise(&m_model, crcval, data, len);
+  }
+  else if (len <= 256 * 8)
+  {
+    ::crc_table_bytewise(&m_model);
+    crcval = ::crc_bytewise(&m_model, 0, NULL, 0);
+    crcval = ::crc_bytewise(&m_model, crcval, data, len);
+  }
+  else
+  {
+    ::crc_table_wordwise(&m_model);
+    crcval = ::crc_wordwise(&m_model, 0, NULL, 0);
+    crcval = ::crc_wordwise(&m_model, crcval, data, len);
+  }
+
+  return crcval;
 }
