@@ -88,7 +88,9 @@ private:
                                const QByteArray &data2,
                                const int        width,
                                const quint64    polystart,
-                               const quint64    polyend);
+                               const quint64    polyend,
+                               const bool       refin,
+                               const bool       refout);
   void runCrcSearchAllParamThreads(const QByteArray &data1,
                                    const QByteArray &data2,
                                    const QByteArray &data3,
@@ -177,7 +179,9 @@ private slots:
   void on_crcFinderSaveResultsPushButton_clicked();
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
-
+  void on_crcFinderSearchPolyDone(int tag);
+  void on_crcFinderSearchPolyNewPoly(quint64 poly, bool refin, bool refout);
+  void on_crcFinderSearchAllNewModel(model_t model);
   void on_tabs_currentChanged(int index);
 
 signals:
@@ -191,6 +195,8 @@ signals:
                           const int        width,
                           const quint64    polystart,
                           const quint64    polyend,
+                          const bool       refin,
+                          const bool       refout,
                           const int        tag);
   void startCrcSearchAllParams(const QByteArray &data1,
                                const QByteArray &data2,
@@ -213,6 +219,7 @@ private:
   QThread            m_crcCalculateThread;
   QList<QThread *>   m_crcSearchThreadList;
   QList<CrcSolver *> m_crcSearchSolverList;
+  quint32            m_taskState;
 
   // menus
   QMenu   *m_fileMenu;

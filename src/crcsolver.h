@@ -119,7 +119,7 @@ signals:
   void memoryAllocationFailed(std::size_t requestsize);
   void crcSearchPolyDone(int tag);
   void crcSearchAllParametersDone(int tag);
-  void crcSearchPolyNewCandidate(quint64 poly);
+  void crcSearchPolyNewPoly(quint64 poly,bool refin,bool refout);
   void crcSearchAllParametersNewModel(model_t model);
 
 public slots:
@@ -133,6 +133,8 @@ public slots:
                              const int        width,
                              const quint64    polystart,
                              const quint64    polyend,
+                             const bool       refin,
+                             const bool       refout,
                              const int        tag);
   void on_startCrcSearchAllParams(const QByteArray &data1,
                                   const QByteArray &data2,
@@ -187,7 +189,12 @@ private:
                            const int     total,
                            quint64       &mys,
                            quint64       &mye);
-  quint64 homogeneousCrc(const char *data, const int len, const quint64 poly, const int width);
+  quint64 homogeneousCrc(const char    *data,
+                         const int     len,
+                         const quint64 poly,
+                         const int     width,
+                         const bool    refin,
+                         const bool    refout);
 };
 
 

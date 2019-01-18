@@ -126,6 +126,8 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
                                  const int        width,
                                  const quint64    polystart,
                                  const quint64    polyend,
+                                 const bool       refin,
+                                 const bool       refout,
                                  const int        tag)
 {
   int id    = tag & 0xFF;
@@ -136,6 +138,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
+#if 0
     LOG_INFO(
       "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
       static_cast<void *>(QThread::currentThreadId()),
@@ -144,7 +147,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       tag,
       mys,
       mye);
-
+#endif
     if (data1.size() != data2.size())
     {
       LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
@@ -159,16 +162,10 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       return;
     }
 
-    quint64 crc1     = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
-    quint64 crc2     = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
-    int     crcbytes = (width + 7) / 8;
-    int     len      = data1.size() - crcbytes;
-    LOG_INFO("crc1 value is 0x%llX,crc2 value is 0x%llX,len = %d, crc1 ^ crc2 = 0x%llX",
-             crc1,
-             crc2,
-             len,
-             (crc1 ^ crc2));
-
+    quint64 crc1        = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
+    quint64 crc2        = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
+    int     crcbytes    = (width + 7) / 8;
+    int     len         = data1.size() - crcbytes;
     quint64 total       = mye - mys;
     int     curprogress = 0;
     int     preprogress = 0;
@@ -179,14 +176,14 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
 
       if (poly & 0x01)
       {
-        quint64 tmpcrc1 = homogeneousCrc(data1.constData(), len, poly, width);
-        quint64 tmpcrc2 = homogeneousCrc(data2.constData(), len, poly, width);
+        quint64 tmpcrc1 = homogeneousCrc(data1.constData(), len, poly, width, refin, refout);
+        quint64 tmpcrc2 = homogeneousCrc(data2.constData(), len, poly, width, refin, refout);
 
 
         if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
         {
           LOG_INFO("find poly candidate as 0x%llX", poly);
-          emit crcSearchPolyNewCandidate(poly);
+          emit crcSearchPolyNewPoly(poly, refin, refout);
         }
       }
 
@@ -199,7 +196,6 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       {
         emit progressBarUpdated(curprogress);
         preprogress = curprogress;
-        LOG_INFO("calculated %%%d/100", curprogress);
       }
 
       if (m_stopCrcSearchPoly)
@@ -1905,7 +1901,12 @@ CrcSolver::calculateMyRange(const quint64 start,
 
 
 quint64
-CrcSolver::homogeneousCrc(const char *data, const int len, const quint64 poly, const int width)
+CrcSolver::homogeneousCrc(const char    *data,
+                          const int     len,
+                          const quint64 poly,
+                          const int     width,
+                          const bool    refin,
+                          const bool    refout)
 {
   if (  !data
      || !len
@@ -1918,6 +1919,8 @@ CrcSolver::homogeneousCrc(const char *data, const int len, const quint64 poly, c
   m_model.width   = width;
   m_model.poly    = poly;
   m_model.poly_hi = 0;
+  m_model.ref     = refin;
+  m_model.rev     = refout;
   ::process_model(&m_model);
   word_t crcval = 0;
 

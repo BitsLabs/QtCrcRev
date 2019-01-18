@@ -1667,7 +1667,9 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const QByteArray &data2,
                                     const int        width,
                                     const quint64    polystart,
-                                    const quint64    polyend)
+                                    const quint64    polyend,
+                                    const bool       refin,
+                                    const bool       refout)
 {
   m_progressBar->setVisible(false);
   m_progressBar->setRange(0, 100);
@@ -1683,7 +1685,25 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     QThread   *t = m_crcSearchThreadList[i];
     solver->moveToThread(t);
     t->start();
+    m_taskState |= (1 << i);
     connect(this, &MainWindow::startCrcSearchPoly, solver, &CrcSolver::on_startCrcSearchPoly, Qt::UniqueConnection);
+    connect(solver, &CrcSolver::crcSearchPolyDone, this, &MainWindow::on_crcFinderSearchPolyDone, Qt::UniqueConnection);
+    connect(solver,
+            &CrcSolver::crcSearchAllParametersDone,
+            this,
+            &MainWindow::on_crcFinderSearchPolyDone,
+            Qt::UniqueConnection);
+
+    connect(solver,
+            &CrcSolver::crcSearchPolyNewPoly,
+            this,
+            &MainWindow::on_crcFinderSearchPolyNewPoly,
+            Qt::UniqueConnection);
+    connect(solver,
+            &CrcSolver::crcSearchAllParametersNewModel,
+            this,
+            &MainWindow::on_crcFinderSearchAllNewModel,
+            Qt::UniqueConnection);
 
     if (i == 0)
     {
@@ -1692,8 +1712,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
 
 
     int  tag = (total << 8) | i;
-    LOG_INFO("start to emit startCrcSearchPoly, tag = %x", tag);
-    emit startCrcSearchPoly(data1, data2, width, polystart, polyend, tag);
+    emit startCrcSearchPoly(data1, data2, width, polystart, polyend, refin, refout, tag);
     m_crcIsSearching = true;
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
   }
@@ -2545,7 +2564,15 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       return;
     }
 
-    runCrcSearchPolyThreads(data1, data2, m_crcFinder.widthVal(), m_crcFinder.polyStartVal(), m_crcFinder.polyEndVal());
+    bool refin  = ui->crcFinderInputReflectedCheckBox->isChecked() ? true : false;
+    bool refout = ui->crcFinderResultReflectedCheckBox->isChecked() ? true : false;
+    runCrcSearchPolyThreads(data1,
+                            data2,
+                            m_crcFinder.widthVal(),
+                            m_crcFinder.polyStartVal(),
+                            m_crcFinder.polyEndVal(),
+                            refin,
+                            refout);
   }
   else
   {
@@ -2612,11 +2639,12 @@ MainWindow::on_crcFinderSearchPolyRadioButton_toggled(bool checked)
   if (checked)
   {
     ui->crcFinderInputData3PlainTextEdit->clear();
-    ui->crcFinderInputData3PlainTextEdit->setEnabled(false);
-    ui->crcFinderInitValueLineEdit->setEnabled(false);
-    ui->crcFinderFinalXorValueLineEdit->setEnabled(false);
-    ui->crcFinderInputReflectedCheckBox->setEnabled(false);
-    ui->crcFinderResultReflectedCheckBox->setEnabled(false);
+    // hide data3 input box and XorIn/XorOut field
+    ui->crcFinderInputData3PlainTextEdit->setVisible(false);
+    ui->crcFinderInitValueLineEdit->setVisible(false);
+    ui->crcFinderXorInitialValueLabel->setVisible(false);
+    ui->crcFinderFinalXorValueLineEdit->setVisible(false);
+    ui->crcFinderXorOutValueLabel->setVisible(false);
     m_crcFinder.setSearchPolyOnly(true);
   }
 }
@@ -2627,13 +2655,46 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
 {
   if (checked)
   {
-    ui->crcFinderInputData3PlainTextEdit->setEnabled(true);
-    ui->crcFinderInitValueLineEdit->setEnabled(true);
-    ui->crcFinderFinalXorValueLineEdit->setEnabled(true);
-    ui->crcFinderInputReflectedCheckBox->setEnabled(true);
-    ui->crcFinderResultReflectedCheckBox->setEnabled(true);
+    // show data3 input box and XorIn/XorOut field
+    ui->crcFinderInputData3PlainTextEdit->setVisible(true);
+    ui->crcFinderInitValueLineEdit->setVisible(true);
+    ui->crcFinderXorInitialValueLabel->setVisible(true);
+    ui->crcFinderFinalXorValueLineEdit->setVisible(true);
+    ui->crcFinderXorOutValueLabel->setVisible(true);
     m_crcFinder.setSearchPolyOnly(false);
   }
+}
+
+
+void
+MainWindow::on_crcFinderSearchPolyDone(int tag)
+{
+  int mid    = tag & 0xFF;
+  int totoal = tag >> 8;
+
+  m_taskState &= (~(1 << mid));
+
+  if (m_taskState == 0)
+  {
+    m_crcIsSearching = false;
+    ui->crcFinderSearchNowPushButton->setText(tr("Search Now!"));
+    m_progressBar->reset();
+    QMessageBox::information(this, QCoreApplication::applicationName(), tr("Search Completed!"));
+  }
+}
+
+
+void
+MainWindow::on_crcFinderSearchPolyNewPoly(quint64 poly, bool refin, bool refout)
+{
+  LOG_INFO("%s: received signal poly: %llX", __FUNCTION__, poly);
+}
+
+
+void
+MainWindow::on_crcFinderSearchAllNewModel(model_t model)
+{
+  LOG_INFO("%s: received signal model.width: %d, model.poly: %lX", __FUNCTION__, model.width, model.poly);
 }
 
 
