@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>1</number>
+           <number>0</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -366,6 +366,9 @@ QGroupBox::title {
                  <property name="text">
                   <string>Direct</string>
                  </property>
+                 <property name="checked">
+                  <bool>true</bool>
+                 </property>
                  <attribute name="buttonGroup">
                   <string notr="true">crcInitValueGrp</string>
                  </attribute>
@@ -385,6 +388,9 @@ QGroupBox::title {
                 <widget class="QRadioButton" name="polyNormalRepRadioButton">
                  <property name="text">
                   <string>&amp;Normal</string>
+                 </property>
+                 <property name="checked">
+                  <bool>true</bool>
                  </property>
                  <attribute name="buttonGroup">
                   <string notr="true">crcPolyRepGrp</string>
@@ -470,7 +476,7 @@ QGroupBox::title {
                <item row="2" column="2" colspan="2">
                 <widget class="QRadioButton" name="polyReversedRepRadioButton">
                  <property name="text">
-                  <string>Reversed</string>
+                  <string>&amp;Reversed</string>
                  </property>
                  <attribute name="buttonGroup">
                   <string notr="true">crcPolyRepGrp</string>
@@ -480,7 +486,7 @@ QGroupBox::title {
                <item row="2" column="4">
                 <widget class="QRadioButton" name="polyReciprocalRepRadioButton">
                  <property name="text">
-                  <string>Reciprocal</string>
+                  <string>Reci&amp;procal</string>
                  </property>
                  <attribute name="buttonGroup">
                   <string notr="true">crcPolyRepGrp</string>
@@ -1767,9 +1773,9 @@ QGroupBox::title {
  <connections/>
  <buttongroups>
   <buttongroup name="buttonGroup"/>
-  <buttongroup name="crcAlgorithmsGrp"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
+  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
  </buttongroups>
 </ui>

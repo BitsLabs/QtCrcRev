@@ -119,7 +119,7 @@ signals:
   void memoryAllocationFailed(std::size_t requestsize);
   void crcSearchPolyDone(int tag);
   void crcSearchAllParametersDone(int tag);
-  void crcSearchPolyNewPoly(quint64 poly,bool refin,bool refout);
+  void crcSearchPolyNewPoly(model_t model);
   void crcSearchAllParametersNewModel(model_t model);
 
 public slots:

@@ -135,6 +135,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
 
   if (m_id == id)
   {
+    m_stopCrcSearchPoly = false;
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
@@ -148,6 +149,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       mys,
       mye);
 #endif
+
     if (data1.size() != data2.size())
     {
       LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
@@ -183,7 +185,12 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
         if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
         {
           LOG_INFO("find poly candidate as 0x%llX", poly);
-          emit crcSearchPolyNewPoly(poly, refin, refout);
+          model_t model;
+          model.width = width;
+          model.poly  = poly;
+          model.ref   = refin;
+          model.rev   = refout;
+          emit crcSearchPolyNewPoly(model);
         }
       }
 

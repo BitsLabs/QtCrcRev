@@ -882,6 +882,13 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
     }
 
     QString polystr = ui->paramPolynomialValueLineEdit->text().trimmed();
+
+    if (polystr.isEmpty())
+    {
+      m_crcCalculator.setActivePolyRep(rep);
+      return;
+    }
+
     status = m_crcCalculator.setParamPolyString(polystr, activerep);
 
     if (status == ErrorCode::kERROR_NO_ERROR)
@@ -1705,6 +1712,8 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
             &MainWindow::on_crcFinderSearchAllNewModel,
             Qt::UniqueConnection);
 
+    connect(this, &MainWindow::stopCrcSearchPoly, solver, &CrcSolver::on_stopCrcSearchPoly);
+
     if (i == 0)
     {
       connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
@@ -2389,6 +2398,18 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     return;
   }
 
+  // clear previous search result
+  m_crcFinderResult.clear();
+  ui->crcFinderResultsComboBox->clear();
+  ui->crcFinderResultsWidthValueLineEdit->clear();
+  ui->crcFinderResultsInitValueLineEdit->clear();
+  ui->crcFinderResultsPolyValueLineEdit->clear();
+  ui->crcFinderResultsXorValueLineEdit->clear();
+  ui->crcFinderResultsReflectInputValueLineEdit->clear();
+  ui->crcFinderResultsReflectResultValueLineEdit->clear();
+  ui->crcFinderResultsCheckValueLineEdit->clear();
+
+  // check width is valid
   QString   widthstr = ui->crcFinderWidthValueComboBox->currentText();
   ErrorCode status   = m_crcFinder.validateWidthStr(widthstr);
 
@@ -2679,15 +2700,20 @@ MainWindow::on_crcFinderSearchPolyDone(int tag)
     m_crcIsSearching = false;
     ui->crcFinderSearchNowPushButton->setText(tr("Search Now!"));
     m_progressBar->reset();
-    QMessageBox::information(this, QCoreApplication::applicationName(), tr("Search Completed!"));
+    // QMessageBox::information(this, QCoreApplication::applicationName(), tr("Search Completed!"));
+    QMessageBox msgBox;
+    QString     msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(m_crcFinderResult.size());
+    msgBox.setText(msg);
+    msgBox.exec();
   }
 }
 
 
 void
-MainWindow::on_crcFinderSearchPolyNewPoly(quint64 poly, bool refin, bool refout)
+MainWindow::on_crcFinderSearchPolyNewPoly(model_t model)
 {
-  LOG_INFO("%s: received signal poly: %llX", __FUNCTION__, poly);
+  LOG_INFO("%s: received signal poly: %jX,", __FUNCTION__, model.poly);
+  m_crcFinderResult.push_back(model);
 }
 
 

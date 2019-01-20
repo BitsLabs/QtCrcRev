@@ -627,7 +627,7 @@ polyNormal2Reciprocal128(const boost::multiprecision::uint128_t &p, const quint8
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (~(static_cast<boost::multiprecision::uint128_t>(0))) >> (BITS128 - w);
+  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
   boost::multiprecision::uint128_t o = p;
   o = (o >> 1) | (static_cast<boost::multiprecision::uint128_t>(1) << (w - 1));
   o = reflect128(o, w);
@@ -645,7 +645,7 @@ polyReciprocal2Normal128(const boost::multiprecision::uint128_t &p, const quint8
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (~(static_cast<boost::multiprecision::uint128_t>(0))) >> (BITS128 - w);
+  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
   boost::multiprecision::uint128_t o = p;
   o  = (o >> 1) | (static_cast<boost::multiprecision::uint128_t>(1) << (w - 1));
   o  = reflect128(o, w);
@@ -663,8 +663,8 @@ polyNormal2Koopman128(const boost::multiprecision::uint128_t &p, const quint8 w)
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = static_cast<boost::multiprecision::uint128_t>(1) << (w - 1);
-  boost::multiprecision::uint128_t o = (p >> 1) | m;
+  boost::multiprecision::uint128_t msb = (static_cast<boost::multiprecision::uint128_t>(1)) << (w - 1);
+  boost::multiprecision::uint128_t o   = (p >> 1) | msb;
 
   return o;
 }
@@ -679,12 +679,8 @@ polyKoopman2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w)
     return 0;
   }
 
-  boost::multiprecision::uint128_t m   = (static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1;
-  boost::multiprecision::uint128_t one = ~(static_cast<boost::multiprecision::uint128_t>(1) << (w - 1));
-  boost::multiprecision::uint128_t o   = p & one;
-
-  o = ((p << 1) | 1) & m;
-  return o;
+  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+  return ((p << 1) | 1) & m;
 }
 
 

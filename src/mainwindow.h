@@ -180,7 +180,7 @@ private slots:
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
   void on_crcFinderSearchPolyDone(int tag);
-  void on_crcFinderSearchPolyNewPoly(quint64 poly, bool refin, bool refout);
+  void on_crcFinderSearchPolyNewPoly(model_t model);
   void on_crcFinderSearchAllNewModel(model_t model);
   void on_tabs_currentChanged(int index);
 
@@ -218,6 +218,7 @@ private:
   QThread            m_hexDumpQByteArrayThread;
   QThread            m_crcCalculateThread;
   QList<QThread *>   m_crcSearchThreadList;
+  QList<model_t>     m_crcFinderResult;
   QList<CrcSolver *> m_crcSearchSolverList;
   quint32            m_taskState;
 
