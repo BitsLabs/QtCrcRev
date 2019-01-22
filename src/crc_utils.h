@@ -59,5 +59,6 @@ void                             decompose128(const boost::multiprecision::uint1
 void                             hexdump(void *addr, int size, int linechars, char *buffer);
 void                             *requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize);
 quint64                          extractCrcValue(char *data, const int len, const int width);
+QString                          secondsToDhms(quint64 duration);
 }
 #endif

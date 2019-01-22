@@ -61,6 +61,7 @@ MainWindow::MainWindow(QWidget *parent)
   , ui(new Ui::MainWindow)
   , m_crcIsCalculating(false)
 {
+  setWindowTitle(PRODUCT_PRODUCT_NAME);
   ui->setupUi(this);
   setMinimumSize(QSize(kDefaultMiniWidth, kDefaultMiniHeight));
 
@@ -69,6 +70,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   // create progressBar gadgets
   m_lookuptableWindow = new LookupTableWindow;
+  m_wipDialog         = new WorkInProgressDialog;
 
   // adjust the margions
   ui->stackedWidget->layout()->setContentsMargins(0, 0, 0, 0);
@@ -256,6 +258,7 @@ MainWindow::~MainWindow()
 
   delete ui;
   delete m_lookuptableWindow;
+  delete m_wipDialog;
 }
 
 
@@ -1679,9 +1682,6 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const bool       refout)
 {
   m_progressBar->setVisible(false);
-  m_progressBar->setRange(0, 100);
-  m_progressBar->setValue(0);
-  m_progressBar->setVisible(true);
   int total = m_crcSearchSolverList.size();
 
 
@@ -1716,11 +1716,12 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
 
     if (i == 0)
     {
-      connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
+      // connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
+      connect(solver, &CrcSolver::updateStatusBarMessage, this, &MainWindow::on_updateStatusBarMessage);
     }
 
 
-    int  tag = (total << 8) | i;
+    int tag = (total << 8) | i;
     emit startCrcSearchPoly(data1, data2, width, polystart, polyend, refin, refout, tag);
     m_crcIsSearching = true;
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
@@ -2705,6 +2706,8 @@ MainWindow::on_crcFinderSearchPolyDone(int tag)
     QString     msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(m_crcFinderResult.size());
     msgBox.setText(msg);
     msgBox.exec();
+    m_progressBar->reset();
+    m_progressBar->hide();
   }
 }
 

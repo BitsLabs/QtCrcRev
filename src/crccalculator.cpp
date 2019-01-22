@@ -159,6 +159,9 @@ CrcCalculator::setInputDataTypeByIndex(const int index)
     case 0:
       m_inputDataType = DataType::kDATATYPE_REGULAR_ENCODED;
       break;
+
+    default:
+      m_inputDataType = DataType::kDATATYPE_UNKNOWN;
   }
 }
 
@@ -396,6 +399,9 @@ CrcCalculator::getParamPolyString(const PolyRep &rep) const
     case PolyRep::kPOLYREP_KOOPMAN:
       poly = m_koopmanPolyValue;
       break;
+
+    default:
+      poly = 0;
   }
 
   return utils::uint128ToHexString(poly, m_inputParams.width);
@@ -631,20 +637,31 @@ CrcCalculator::isRefout() const
 boost::multiprecision::uint128_t
 CrcCalculator::getParamPolyValue(const PolyRep &rep) const
 {
+  boost::multiprecision::uint128_t poly;
+
   switch (rep)
   {
     case PolyRep::kPOLYREP_NORMAL:
-      return m_normalPolyValue;
+      poly = m_normalPolyValue;
+      break;
 
     case PolyRep::kPOLYREP_REVERSED:
-      return m_reversedPolyValue;
+      poly = m_reversedPolyValue;
+      break;
 
     case PolyRep::kPOLYREP_RECIPROCAL:
-      return m_reciprocalPolyValue;
+      poly = m_reciprocalPolyValue;
+      break;
 
     case PolyRep::kPOLYREP_KOOPMAN:
-      return m_koopmanPolyValue;
+      poly = m_koopmanPolyValue;
+      break;
+
+    default:
+      poly = 0;
   }
+
+  return poly;
 }
 
 
@@ -672,10 +689,7 @@ CrcCalculator::getParamXoroutValue() const
 boost::multiprecision::uint128_t
 CrcCalculator::getParamCheckValue() const
 {
-  boost::multiprecision::uint128_t res = (static_cast<boost::multiprecision::uint128_t>(m_inputParams.check_h) << 64) |
-                                         (static_cast<boost::multiprecision::uint128_t>(m_inputParams.check));
-
-  return res;
+  return utils::compose128(m_inputParams.check_h, m_inputParams.check);
 }
 
 
@@ -710,37 +724,50 @@ CrcCalculator::getCurrentInputDataType() const
 QString
 CrcCalculator::getInputDataTypeStr(const int index) const
 {
+  QString res = "";
+
   switch (index)
   {
     case 0:
-      return constants::kDataTypeAsciiStringStr;
+      res = constants::kDataTypeAsciiStringStr;
+      break;
 
     case 1:
-      return constants::kDataTypeHexEncodedDataStr;
+      res = constants::kDataTypeHexEncodedDataStr;
+      break;
 
     case 2:
-      return constants::kDataTypeRegularEncodedDataStr;
+      res = constants::kDataTypeRegularEncodedDataStr;
+      break;
 
     default:
-      return "";
+      res = "";
   }
+
+  return res;
 }
 
 
 QString
 CrcCalculator::getCurrentInputDataTypeStr() const
 {
+  QString res = "";
+
   switch (m_inputDataType)
   {
     case DataType::kDATATYPE_HEX_ENCODED:
-      return constants::kDataTypeHexEncodedDataStr;
+      res = constants::kDataTypeHexEncodedDataStr;
+      break;
 
     case DataType::kDATATYPE_REGULAR_ENCODED:
-      return constants::kDataTypeRegularEncodedDataStr;
+      res = constants::kDataTypeRegularEncodedDataStr;
+      break;
 
     default:
-      return "";
+      res = "";
   }
+
+  return res;
 }
 
 

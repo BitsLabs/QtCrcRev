@@ -45,6 +45,7 @@
 #include <QLabel>
 #include <stdint.h>
 #include "lookuptablewindow.h"
+#include "workinprogressdialog.h"
 #include "crcsolver.h"
 #include "crcworker.h"
 #include "crccalculator.h"
@@ -206,11 +207,12 @@ signals:
 
 private:
   // all the ui gadgets
-  Ui::MainWindow    *ui;
-  LookupTableWindow *m_lookuptableWindow;
-  QProgressBar      *m_progressBar;
-  QClipboard        *m_clipboard;
-  QLabel *m_statusLabel;
+  Ui::MainWindow       *ui;
+  LookupTableWindow    *m_lookuptableWindow;
+  WorkInProgressDialog *m_wipDialog;
+  QProgressBar         *m_progressBar;
+  QClipboard *m_clipboard;
+  QLabel     *m_statusLabel;
 
   // crc solver
   CrcSolver          *m_crcCalculatorSolver;

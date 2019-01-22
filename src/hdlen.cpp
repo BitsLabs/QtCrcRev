@@ -2,7 +2,7 @@
 // usage:  hdlen  <polylist
 //         hdlen poly
 //         hdlen startHD stopHD  <polylist
-//         hdlen poly startHD stopHD                        
+//         hdlen poly startHD stopHD
 // stdin is hex CRC polynomial up to 64 bits in implicit +1 notation
 // if startHD and stopHD are not specified all HD lengths are computed from 3 up
 // Example input:
@@ -14,7 +14,7 @@
 // gives HD=5, 6, and 7 profile of CRC-32 (skips slow HD computations)
 //   0x82608edb {?,?,2974,268,171,?,?,?,?,?,?,?,?}
 //  the "?" entries avoid confusion about which weights were computed
-// Each "example" shown in output is a minimum-length codeword at the HD 
+// Each "example" shown in output is a minimum-length codeword at the HD
 //     Example: Len=2975 {0,2215,2866} (0x80000000) (Bits=4)
 //  means a 2975 bit long data word with first bit (bit zero) set, bits 2215
 //     and bit 2866 set gives a computed CRC result of 0x80000000 for a total
@@ -29,7 +29,7 @@
 // User assumes responsibility for validating suitability for use
 // We suggest using the non-optimized version for validation.
 //
-// Written as 64-bit code for g++ 5.3.0 but beware of portability problems 
+// Written as 64-bit code for g++ 5.3.0 but beware of portability problems
 //  Compile with:   g++ -O4 hdlen.cpp -DOPTZ -o hdlen -std=c++11
 // Supports up to 64-bit CRCs, but realistically good large CRCs are going
 //   to be too slow to compute to get all HD values
@@ -63,14 +63,14 @@ static const Length_t unusedValue = 0xFFFFffffFFFFffff;    // have not computed 
 //////////////////////// Helper to count bits //////////.///////////////////////
 // return number of set bits in a polynomial
 inline Count_t BitCount(Poly_t value)
-{ 
+{
   // helper lookup table for bit counting
   // array of # bits in a byte; index is byte value to be evaluated
   static unsigned int bitcountArray[256] =
-  { // use int for native machine word size (efficiency) 
+  { // use int for native machine word size (efficiency)
     0, 1, 1, 2,  1, 2, 2, 3,  1, 2, 2, 3,  2, 3, 3, 4,
     1, 2, 2, 3,  2, 3, 3, 4,  2, 3, 3, 4,  3, 4, 4, 5,
-    1, 2, 2, 3,  2, 3, 3, 4,  2, 3, 3, 4,  3, 4, 4, 5, 
+    1, 2, 2, 3,  2, 3, 3, 4,  2, 3, 3, 4,  3, 4, 4, 5,
     2, 3, 3, 4,  3, 4, 4, 5,  3, 4, 4, 5,  4, 5, 5, 6,
     1, 2, 2, 3,  2, 3, 3, 4,  2, 3, 3, 4,  3, 4, 4, 5,
     2, 3, 3, 4,  3, 4, 4, 5,  3, 4, 4, 5,  4, 5, 5, 6,
@@ -83,7 +83,7 @@ inline Count_t BitCount(Poly_t value)
     2, 3, 3, 4,  3, 4, 4, 5,  3, 4, 4, 5,  4, 5, 5, 6,
     3, 4, 4, 5,  4, 5, 5, 6,  4, 5, 5, 6,  5, 6, 6, 7,
     3, 4, 4, 5,  4, 5, 5, 6,  4, 5, 5, 6,  5, 6, 6, 7,
-    4, 5, 5, 6,  5, 6, 6, 7,  5, 6, 6, 7,  6, 7, 7, 8 
+    4, 5, 5, 6,  5, 6, 6, 7,  5, 6, 6, 7,  6, 7, 7, 8
   }; // should be 256 entries
 
   // Count bits in each byte using lookup table
@@ -99,7 +99,7 @@ inline Count_t BitCount(Poly_t value)
 ////////////////  Array to record minimum length that violates HD /////////////
 class HDLen{
  friend std::ostream& operator <<(std::ostream& hout, const HDLen& h);
- 
+
  private:
    Poly_t   hPoly = 0;
    Length_t hDLengths[maxNumWeights+1] = {}; // initialize to 0; constructor re-initializes
@@ -131,9 +131,9 @@ inline Length_t HDLen::GetLen(Count_t weightNum)
 
 // Print all computed HD lengths, putting in "?" for uncomputed lengths
 std::ostream& operator <<(std::ostream& hout, const HDLen& hval)
-{ std::_Ios_Fmtflags current_flags = hout.flags();
+{ std::ios_base::fmtflags current_flags = hout.flags();
 
-  // print HD Lengths found surrounded by '{' '}'  
+  // print HD Lengths found surrounded by '{' '}'
   char separator = '{';
 
   // print feedback polynomial
@@ -152,10 +152,10 @@ std::ostream& operator <<(std::ostream& hout, const HDLen& hval)
   } // end while
 
   // If we ended up with a null set then print leading {
-  if(separator == '{') 
+  if(separator == '{')
   { hout << "{";
   }
-  
+
   // finally ... end the list
   hout << "}";
   hout.flags(current_flags);
@@ -200,14 +200,14 @@ void UndetectedClass::UInit(Poly_t p)
 
 // Remember the FCS, which is the result of CRC computation
 void inline UndetectedClass::SetFCS(Poly_t fcsval)
-{ uFCS = fcsval; 
-} 
+{ uFCS = fcsval;
+}
 
 // Remember the length, which is needed for proper printing
 // This function must be called before printing.  ASSERT used to flag this.
 void inline UndetectedClass::SetLen(Length_t len)
-{ uLen = len; 
-} 
+{ uLen = len;
+}
 
 // Set a particular bit position in the codeword bit list
 void inline UndetectedClass::SetBitPosn(Count_t bitIndex, Length_t posn)
@@ -216,7 +216,7 @@ void inline UndetectedClass::SetBitPosn(Count_t bitIndex, Length_t posn)
 
 // Print out all bits in undetected codeword plus the FCS
 std::ostream& operator <<(std::ostream& uout, const UndetectedClass& uval)
-{ std::_Ios_Fmtflags current_flags = uout.flags();
+{ std::ios_base::fmtflags current_flags = uout.flags();
   assert(uval.uLen != unusedValue); // "Must call SetLen first"
 
   Count_t bitsSet = 0;
@@ -226,7 +226,7 @@ std::ostream& operator <<(std::ostream& uout, const UndetectedClass& uval)
   // Note that k-bit CRC highest possible HD is k; k+1 bit example is possible
   for(Count_t bitPosn = maxNumBitsPoly+1;  bitPosn != 0; bitPosn--)
   { // print only active entries; ignore unused entries
-    if(uval.posnList[bitPosn] != unusedValue) 
+    if(uval.posnList[bitPosn] != unusedValue)
     { Length_t thisPosn = uval.uLen - uval.posnList[bitPosn] - 1;
       uout << separator << thisPosn;
       separator = ',';
@@ -236,9 +236,9 @@ std::ostream& operator <<(std::ostream& uout, const UndetectedClass& uval)
 
   if(separator == '{') {uout << "{";}         // print "{" if empty list
   uout << "} (0x" << hex << uval.uFCS << dec << ")";   // print } and FCS
-  
-   // # bits codeword = # bits in dataword (already computed) + # bits in FCS 
-  bitsSet += BitCount(uval.uFCS); 
+
+   // # bits codeword = # bits in dataword (already computed) + # bits in FCS
+  bitsSet += BitCount(uval.uFCS);
   uout << " (Bits=" << bitsSet << ")";
   uout.flags(current_flags);
   return uout;
@@ -247,7 +247,7 @@ std::ostream& operator <<(std::ostream& uout, const UndetectedClass& uval)
 ///////////////////// Polynomial Class ////////////////////////////////////////
 
 class CRCpoly{
-  private:         
+  private:
     Poly_t  cPoly = 0;   // implicit +1 polynomial representation
     Poly_t  cTopBitSet = 0;    // word with only the top polynomial bit set
     Count_t size  = 0;   // Active bits in the poly 1..64, excluding implicit +1
@@ -278,10 +278,10 @@ class CRCpoly{
     inline Poly_t DivXP1();               // Retrieve div x+1 flag
     inline Count_t NumBitsSet();          // Number of bits set in this poly
     inline Poly_t RollBy1(Poly_t val);    // Roll CRC 1 bit
-    void   PolyHD(                        // Iterate across all HDs in search                
+    void   PolyHD(                        // Iterate across all HDs in search
                    Poly_t polyx, Count_t startHD, Count_t maxHD);
-				   
- 	      CRCpoly(const CRCpoly&);			   
+
+ 	      CRCpoly(const CRCpoly&);
 	  CRCpoly&    operator =(const CRCpoly&);
 };
 
@@ -291,7 +291,7 @@ class CRCpoly{
 
 // Constructor. Cache results of characterization of poly and set up lists
 CRCpoly::CRCpoly(Poly_t poly)
-{ 
+{
   // HDArray used to record HD lengths
   HDArray = new HDLen(poly);
   // Undetected array used to record bits in example undetected codeword
@@ -301,19 +301,19 @@ CRCpoly::CRCpoly(Poly_t poly)
 
   // Figure out size of polynomial 1..64
   // Count number of bits shifted out until last bit is shifted, leaving zero
-  this->size = 0; 
+  this->size = 0;
   while(poly != 0)
   { this->size += 1;
     poly = poly >> 1;  // Shift 0 into unsigned hi bit
   } // end while
-  
+
   // Recreate top bit set now that we know the polynomial size
   // 64 polynomial has bit #63 set, so subtract 1 from size
-  cTopBitSet = Poly_t(1) << (size-1); 
+  cTopBitSet = Poly_t(1) << (size-1);
 
   // Determine if divisible by x+1 based on parity of bit count
-  cNumBitsSet = BitCount(cPoly); 
-  cDivXP1 = ((cNumBitsSet & 1) != 0); 
+  cNumBitsSet = BitCount(cPoly);
+  cDivXP1 = ((cNumBitsSet & 1) != 0);
 }
 
 // Destructor -- release HDArray and Undetected to avoid memory leaks
@@ -351,14 +351,14 @@ inline Poly_t CRCpoly::RollBy1(Poly_t val)
 
 // Helper to determine if residual number of bits in a computed FCS value
 //  is small enough to violate the HD.  RecursionsLeft gives bit budget left
-inline Flag_t CRCpoly::CheckAccum(Poly_t accum, 
+inline Flag_t CRCpoly::CheckAccum(Poly_t accum,
                                            Length_t len, Count_t recursionsLeft)
 { Flag_t retval = 0;
 
   if (BitCount(accum) <= recursionsLeft) // if false, too many bits to violate required HD
   { // too few bits in FCS, so this codeword fails to provide HD
     Undetected->SetFCS(accum);          // Record FCS and this bit position
-    Undetected->SetBitPosn(recursionsLeft+1, len);          
+    Undetected->SetBitPosn(recursionsLeft+1, len);
     retval = 1;
   }
 
@@ -369,9 +369,9 @@ inline Flag_t CRCpoly::CheckAccum(Poly_t accum,
 // Flatten last two levels of recursion into a search for a single codeword
 //    bit that leaves only top bit set as FCS residue
 // (Note: case of two bits in FCS must be handled separately with CheckAccum)
-// Last level of recursion never finds anything new because highest bit set 
+// Last level of recursion never finds anything new because highest bit set
 //   in FCS before a bit in the dataword gets a chance to cancel out.
-//   So don't need to look for pair of bits that leaves zero FCS residue. 
+//   So don't need to look for pair of bits that leaves zero FCS residue.
 // Return Value: 1 means found HD violation; 0 means no violation
 inline Flag_t CRCpoly::CheckLastTwo(Poly_t accum, Length_t len)
 { Flag_t retval = 0; // default is no HD violation
@@ -380,66 +380,66 @@ inline Flag_t CRCpoly::CheckLastTwo(Poly_t accum, Length_t len)
   // When we start we have several codeword bits set including one at len
   // Want to find a codeword bit that differs from current accum value
   //    by having only highest bit inverted, which would leave that bit in FCS
-  const Poly_t matchValue = accum ^ cTopBitSet;          
+  const Poly_t matchValue = accum ^ cTopBitSet;
   Length_t innerLen = 0;
-  Poly_t rollingValue = cPoly;  // Roll the candidate bit from 0 toward len 
+  Poly_t rollingValue = cPoly;  // Roll the candidate bit from 0 toward len
 
   while (innerLen != len)   // all bit positions until get to len, exclusive
-  { // Roll this bit looking for a match 
-    if (rollingValue == matchValue) 
-    { // Top bit set, exactly giving number of bits needed to violate HD 
+  { // Roll this bit looking for a match
+    if (rollingValue == matchValue)
+    { // Top bit set, exactly giving number of bits needed to violate HD
       Undetected->SetFCS(rollingValue ^ accum);
-      Undetected->SetBitPosn(recursionsLeft-1, innerLen);          
-      Undetected->SetBitPosn(recursionsLeft, len);          
-      retval = 1;  break; // exit loop with successful find 
+      Undetected->SetBitPosn(recursionsLeft-1, innerLen);
+      Undetected->SetBitPosn(recursionsLeft, len);
+      retval = 1;  break; // exit loop with successful find
     }
     innerLen++;
     rollingValue = RollBy1(rollingValue);  // roll to next bit position
   }  // end while
-  return(retval);   
-}         
+  return(retval);
+}
 #endif
 
 //////////////////////// Recursively find codeword violating HD ////////////////
 
-// Recursively find whether this polynomial at this length provides certain HD 
+// Recursively find whether this polynomial at this length provides certain HD
 // Dives into the middle of a computation with accumulator representing
 //   the aggregate contribution to final FCS value from previous bits
 // Length starts from bit that is the last bit before the FCS and works
 //   "backward" toward longer word lengths.  The codeword bit at the
-//   maxLen position has its bit set from the calling level of recursion          
-//   maxLen must be 1 or greater   
+//   maxLen position has its bit set from the calling level of recursion
+//   maxLen must be 1 or greater
 // Return: 1 if counter-example found; 0 poly meets this HD at this length
 Flag_t CRCpoly::FindHDRecurse(
                          Poly_t accum, Length_t maxLen, Count_t recursionsLeft)
 { int retval = 0;                     // 1 means found an HD violation
   Poly_t rollingValue = this->cPoly;  // rolling a bit at position zero
   Length_t len = 1;                   // speed optz: zero length checked by caller CheckAccum
-  
+
   assert((maxLen >= 1)); // "maxLen should not be zero"
 
   // Check all lengths up to, but excluding maxLen (which already has a bit set)
   // Use "break" to exit the while loop only if a HD violation has been found
   while (len != maxLen)
-  { 
+  {
     rollingValue = RollBy1(rollingValue);  // roll to next bit position
     Poly_t newAccum = rollingValue ^ accum;
 
     // More than one bit in FCS might cause HD violation, so do a bit count
-    if(CheckAccum(newAccum, len, recursionsLeft))  { retval=1; break; } 
-    
-#ifdef OPTZ   // Only include for optimized code      
+    if(CheckAccum(newAccum, len, recursionsLeft))  { retval=1; break; }
+
+#ifdef OPTZ   // Only include for optimized code
     // tail recursion elimination, special case for bottom of recursion dive
     assert(recursionsLeft >= 2); // "Should never be 0 or 1 recursions"
     if (recursionsLeft == 2)
     { if(CheckLastTwo(newAccum, len)) { retval=1; break; }
-    } 
+    }
     else
 #else  // Alternative code if not optimized
     // If unoptimized make sure to check for the last bit set in dataword
     if ((recursionsLeft > 0))
-#endif    
-    { // recurse to add contribution of the next bit in the dataword 
+#endif
+    { // recurse to add contribution of the next bit in the dataword
       //   looking for # bits in codeword corrupted less than or equal to HD-1
       if (   // Record this bit and recurse to check more dataword bits
              FindHDRecurse(newAccum, len, recursionsLeft-1)
@@ -447,7 +447,7 @@ Flag_t CRCpoly::FindHDRecurse(
           || CheckAccum(newAccum ^ cPoly, 0, recursionsLeft-1)
          )
       { // If either search found a match, record this bit and unwind recursion
-        Undetected->SetBitPosn(recursionsLeft+1, len);          
+        Undetected->SetBitPosn(recursionsLeft+1, len);
         retval = 1; break; // exit loop with successful find   (retval = 1)
       }
     }
@@ -464,17 +464,17 @@ Flag_t CRCpoly::FindHDRecurse(
 Length_t CRCpoly::FindHD3()
 {
   // Start with one bit set at the closest bit position to FCS
-  Poly_t accum = cPoly;   
+  Poly_t accum = cPoly;
   Length_t len = 0;
 
   // Roll the CRC to increasing lengths
   // First HD=3 undetected codeword will be 0x8000 or similar (top bit set)
   while(accum != cTopBitSet)
   { accum = RollBy1(accum);
-    len++;  
+    len++;
   } // end while
-  
-  // Record undetected codeword 
+
+  // Record undetected codeword
   Undetected->SetFCS(TopBitSet());
   Undetected->SetBitPosn(3-1, len);
   return(len);
@@ -494,31 +494,31 @@ Length_t CRCpoly::FindHD4()
 
   // Run loop until we find a match
   Flag_t doneFlag = 0;
-  while (!doneFlag)  
-  { 
+  while (!doneFlag)
+  {
     // Print out "I'm alive" outer loop progress to Stderr; can take a while
-    if ((len & 0xFFFF)==0xFFFF) std::cerr << "... working; len=" << len+1 << endl; 
-    
+    if ((len & 0xFFFF)==0xFFFF) std::cerr << "... working; len=" << len+1 << endl;
+
     // Is outer loop bit itself enough to cause HD=3 via one or two bit FCS?
-    if ( BitCount(accum) <= 2)  
+    if ( BitCount(accum) <= 2)
     { Undetected->SetFCS(accum);
       break;
     }
-    
+
     // Move on to next outer loop position
     len++;
     accum = RollBy1(accum);
-    
+
     // Consider all possible second bits that result in top bit set FCS
     // Find this by inverting top bit in outer loop FCS val checking equality
-    const Poly_t matchVal = accum ^ cTopBitSet; 
+    const Poly_t matchVal = accum ^ cTopBitSet;
     Length_t innerLen = 0;
     Poly_t innerAccum = cPoly;
 
-    // Check all lengths up to but excluding outer loop bit position    
+    // Check all lengths up to but excluding outer loop bit position
     while(innerLen != len)
     { // If inner loop FCS value = outer loop xor top bit, it's a 3-bit codeword
-      if (innerAccum == matchVal) 
+      if (innerAccum == matchVal)
       { Undetected->SetFCS(TopBitSet());
         Undetected->SetBitPosn(3-2, innerLen);
         doneFlag = 1;
@@ -526,11 +526,11 @@ Length_t CRCpoly::FindHD4()
       }
       // Roll for next inner loop bit position
       innerAccum = RollBy1(innerAccum);
-      innerLen++;  
+      innerLen++;
     }  // end inner while
   }  // end outer while
   // Always finds something; record outer loop bit position
-  Undetected->SetBitPosn(3-1, len); 
+  Undetected->SetBitPosn(3-1, len);
   return(len);
 }
 #endif
@@ -539,16 +539,16 @@ Length_t CRCpoly::FindHD4()
 
 // Outer loop to find longest dataword length at a particular HD
 Length_t CRCpoly::FindHD(Count_t hdGoal)
-{ 
-  Poly_t accum = Poly();  // Accumulator walking first bit error                    
+{
+  Poly_t accum = Poly();  // Accumulator walking first bit error
   Length_t len = 0;
-    
+
 #ifdef OPTZ  // Only compile if optimizing
   if(hdGoal == 3)  // HD=3 special case
   { Undetected->UInit(Poly());
     len = FindHD3();
-  } 
-  else if(    DivXP1()              // Recycle result if div by x+1 permits 
+  }
+  else if(    DivXP1()              // Recycle result if div by x+1 permits
           && (HDArray->GetLen(hdGoal-1) != unusedValue)  // valid result avail?
           && ((hdGoal & 1) == 0)    // Can only recycle even HD results
          )
@@ -560,24 +560,24 @@ Length_t CRCpoly::FindHD(Count_t hdGoal)
   { Undetected->UInit(Poly());
     len = FindHD4();
   }
-  else  // Do it the hard way 
+  else  // Do it the hard way
 #endif
   { Undetected->UInit(Poly());
-    
+
     // Roll CRC for one bit that defines length of the dataword
     //     (leading zeros do not affect codeword for HD purposes)
     // Use break statements to exit loop for speed
-    
+
     // Check length zero special case
     if(!CheckAccum(accum, len, hdGoal-2))
-    while(1)   
-    { 
+    while(1)
+    {
       // advance the first bit further away from the FCS field by 1 bit
-      len++; 
-      accum = RollBy1(accum); 
-      
+      len++;
+      accum = RollBy1(accum);
+
       // Check to see if this one bit causes HD violation
-      if(CheckAccum(accum, len, hdGoal-2))            { break; } 
+      if(CheckAccum(accum, len, hdGoal-2))            { break; }
       // add in other bits to see if they cause a failure
       // Check bit position zero before recursing
       else if(CheckAccum(accum^ cPoly, 0, hdGoal-3))  { break; }
@@ -585,22 +585,22 @@ Length_t CRCpoly::FindHD(Count_t hdGoal)
       else if(FindHDRecurse(accum, len, hdGoal-3))    { break; }
     } // end while
 
-    // found the first error that exceeds HD; roll back to good len 
+    // found the first error that exceeds HD; roll back to good len
     Undetected->SetBitPosn(hdGoal-1, len);
   }
 
   // Record the final length of what we found
-  HDArray->SetLen(hdGoal,len);     
-  Undetected->SetLen(len+1);  
- 
+  HDArray->SetLen(hdGoal,len);
+  Undetected->SetLen(len+1);
+
   // zero happens if the very first bit exceeds HD threshold
   std::cout << "# 0x" << hex << Poly() << dec << "  HD=" << hdGoal;
   if(len == 0)  // Impossible to meet this HD
   { std::cout << "  NONE  ";
   } else  // have found a length that supports this HD
-  { std::cout << "  len=" << len << "  "; 
+  { std::cout << "  len=" << len << "  ";
   }
-  
+
   // Print the example showing next longer dataword violates HD
   std::cout << "Example: Len=" << len+1 << " ";
 
@@ -615,7 +615,7 @@ void CRCpoly::PolyHD(const Poly_t polyx, Count_t startHD, Count_t maxHD)
 {
    // All CRCs have HD=2 at infinite length, so clamp starting HD at 3
    if( startHD < 3 )  { startHD = 3;}
-   
+
    // All CRCs violate HD= # active bits in polynomial+1  at length=1
    //   So clamp max HD at that number +1 to show the "NONE" entry
    if( maxHD < startHD)           { maxHD = maxNumWeights; }
@@ -626,19 +626,19 @@ void CRCpoly::PolyHD(const Poly_t polyx, Count_t startHD, Count_t maxHD)
    std::cerr << " startHD=" << startHD << " maxHD=" << maxHD << endl;
 
    // Find HD for requested HD range
-   for (Count_t currentHD = startHD; 
+   for (Count_t currentHD = startHD;
         (currentHD <= maxHD) && (currentHD <= maxNumWeights);
 		currentHD++
 	    )
    { FindHD(currentHD);
-   } 
-   
+   }
+
    // Print summary findings as last item
    std::cout << *HDArray << endl;
 }
 
 //////////////////////////// Main //////////////////////////////////////////////
-
+#ifndef BUILD_SUMX
 int main(int argc, char **argv)
 {
   Poly_t p=0;             // Working CRC polynomial
@@ -649,31 +649,31 @@ int main(int argc, char **argv)
   std::istringstream cmd; // command line argument stream
   Flag_t failure = 0;     // command line parsing failure if 1
 
-#ifndef OPTZ  
+#ifndef OPTZ
   std::cerr << "Recompile with -DOPTZ for fast version" << endl;;
-#endif  
-  
+#endif
+
   switch (argc)
   { //  CMD:   ./hdlen   <polyfile.txt
     case 1: // no command line inputs; full HD from stdin
        useStdin = 1;
     break;
 
-    //  CMD:   ./hdlen 0x82608edb      
+    //  CMD:   ./hdlen 0x82608edb
     case 2: // poly as only command line input
        useStdin = 0;
        cmd.clear(); cmd.str(argv[1]); if(!(cmd >> hex >> p )) {failure =1;}
     break;
 
 
-    //  CMD:   ./hdlen 5 7  <polyfile.txt     
+    //  CMD:   ./hdlen 5 7  <polyfile.txt
     case 3: // minHD and maxHD as command line inputs
        useStdin = 1;
        cmd.clear(); cmd.str(argv[1]); if(!(cmd >> dec >> startHD )) {failure =1;}
        cmd.clear(); cmd.str(argv[2]); if(!(cmd >> dec >> maxHD   )) {failure =1;}
     break;
 
-    //  CMD:   ./hdlen 0x82608edb 5 7      
+    //  CMD:   ./hdlen 0x82608edb 5 7
     case 4: // poly, minHD and maxHD as command line inputs
        useStdin = 0;
        cmd.clear(); cmd.str(argv[1]); if(!(cmd >> hex >> p       )) {failure =1;}
@@ -683,26 +683,27 @@ int main(int argc, char **argv)
 
     default: // illegal number of command line parameters
        failure = 1;
-    break;      
+    break;
   } // end of switch
 
   if(failure)
-  { std::cerr << "Usage: " << argv[0]  
+  { std::cerr << "Usage: " << argv[0]
             << " [poly] | [StartHD MaxHD] | [poly StartHD MaxHD]" << endl;
   } else
-  do //  do ... while to ensure always process at least one poly if available 
-  { 
+  do //  do ... while to ensure always process at least one poly if available
+  {
     // Get next polynomial to analyze
     if(useStdin)
-    { std::cin >> hex >> p >> dec;  
+    { std::cin >> hex >> p >> dec;
       if (std::cin.fail()) { break; }
     }
 
     // do complete computation for one polynomial
     CRCpoly * Poly = new CRCpoly(p);
-    Poly->PolyHD(p, startHD, maxHD);  
+    Poly->PolyHD(p, startHD, maxHD);
     delete Poly;
   } while ( (!feof(stdin)) && useStdin);   // end while
-  
+
   return(failure);
 }
+#endif

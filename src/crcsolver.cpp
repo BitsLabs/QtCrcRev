@@ -24,6 +24,7 @@
 #include <QMessageBox>
 #include <QByteArray>
 #include <QDir>
+#include <QElapsedTimer>
 #include "crcgen.h"
 #include "crcdbl.h"
 #include "crc_utils.h"
@@ -164,13 +165,19 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       return;
     }
 
-    quint64 crc1        = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
-    quint64 crc2        = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
-    int     crcbytes    = (width + 7) / 8;
-    int     len         = data1.size() - crcbytes;
-    quint64 total       = mye - mys;
-    int     curprogress = 0;
-    int     preprogress = 0;
+    quint64       crc1        = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
+    quint64       crc2        = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
+    int           crcbytes    = (width + 7) / 8;
+    int           len         = data1.size() - crcbytes;
+    quint64       total       = mye - mys;
+    double        curprogress = 0.0;
+    double        preprogress = 0.0;
+    quint64       elapsedms   = 0;
+    quint64       durationms  = 0;
+    quint64       leftms      = 0;
+    QElapsedTimer elapsedtimer;
+    elapsedtimer.start();
+    emit          updateStatusBarMessage(tr("Searching ..."), 0);
 
     for (quint64 poly = mys; poly <= mye; poly++)
     {
@@ -196,12 +203,25 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
 
 
       quint64 calculated = poly - mys;
-      curprogress = int((calculated * 100.0) / total);
+      curprogress = (calculated * 1.0f) / (total * 1.0f);
 
-      if (  ((curprogress - preprogress) >= 1.0)
+      if (  ((curprogress - preprogress) * 100.0 >= 0.01)
          && (id == 0))
       {
-        emit progressBarUpdated(curprogress);
+        elapsedms  = elapsedtimer.elapsed();
+        durationms = elapsedms / curprogress;
+        QString elapsedsec   = utils::secondsToDhms(elapsedms / 1000);
+        QString totalsec     = utils::secondsToDhms(durationms / 1000);
+        QString remainingsec = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        /*INDENT_DISABLE*/
+        QString msg = QString("Searched %1%, Elapsed time: %2, Total time: %3, Remaining time: %4")
+                        .arg(curprogress*100, 6, 'f', 2, ' ')
+                        .arg(elapsedsec)
+                        .arg(totalsec)
+                        .arg(remainingsec);
+        /*INDENT_ENABLE*/
+
+        emit updateStatusBarMessage(msg, 0);
         preprogress = curprogress;
       }
 

@@ -121,6 +121,7 @@ signals:
   void crcSearchAllParametersDone(int tag);
   void crcSearchPolyNewPoly(model_t model);
   void crcSearchAllParametersNewModel(model_t model);
+  void updateStatusBarMessage(QString msg, int timeout);
 
 public slots:
   void on_startCrcCalculation(const QString     &filename,

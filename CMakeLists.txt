@@ -75,7 +75,7 @@ else()
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Debug)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 message(STATUS "Build platform is ${BUILD_PLATFORM}")
 message(STATUS "CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
@@ -96,6 +96,7 @@ configure_file(
 
 # enable custom build preprocessor
 add_definitions(-DBUILD_SUMX)
+add_definitions(-DOPTZ)
 add_definitions(-DDEBUG_LEVEL=spdlog::level::trace)
 if(WIN32)
     add_definitions(-D_CRT_SECURE_NO_WARNINGS)
@@ -108,7 +109,7 @@ pkg_check_modules(SPDLOG REQUIRED spdlog>=1.2.0)
 include_directories(${SPDLOG_INCLUDEDIR})
 
 #Find boost
-find_package(Boost 1.68.0 REQUIRED)
+find_package(Boost 1.67.0 REQUIRED)
 INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIRS})
 if(Boost_FOUND)
     add_definitions(-DUSE_BOOST_128BIT)
@@ -127,6 +128,7 @@ set(CMAKE_AUTORCC ON)
 qt5_wrap_ui(UIS_HDRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.ui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.ui
 )
 
 # Add the include directories for the Qt 5 Widgets module to
@@ -164,6 +166,8 @@ set(SRC_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resource.qrc
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/hdlen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.cpp
 )
 
 # collect all header files
@@ -182,6 +186,7 @@ set(HEADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/error_code.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.h
 )
 
 # foss project codes

@@ -3,6 +3,7 @@
 
 #include <QRegExp>
 #include <QRegExpValidator>
+#include "crcsolver.h"
 namespace constants {
 const char             kDataTypeAsciiStringStr[]        = "ASCII String";
 const char             kDataTypeHexEncodedDataStr[]     = "Hex Encoded";

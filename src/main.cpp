@@ -162,10 +162,12 @@ initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>> &algorithms)
 }
 }
 
-Q_DECLARE_METATYPE(boost::multiprecision::uint128_t);
-Q_DECLARE_METATYPE(std::size_t);
-Q_DECLARE_METATYPE(Qt::HANDLE);
-Q_DECLARE_METATYPE(model_t);
+/*INDENT_DISABLE*/
+Q_DECLARE_METATYPE(boost::multiprecision::uint128_t)
+Q_DECLARE_METATYPE(std::size_t)
+Q_DECLARE_METATYPE(Qt::HANDLE)
+Q_DECLARE_METATYPE(model_t)
+/*INDENT_ENABLE*/
 
 
 int
@@ -178,6 +180,7 @@ main(int argc, char *argv[])
   QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
   QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
   QCoreApplication::setAttribute(Qt::AA_NativeWindows, true);
+  QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
 
   qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
   qRegisterMetaType<std::size_t>("std::size_t");
