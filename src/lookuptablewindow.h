@@ -20,11 +20,8 @@
 #ifndef LOOKUPTABLEWINDOW_H
 #define LOOKUPTABLEWINDOW_H
 #include <QtGlobal>
-#if QT_VERSION >= 0x050000
-#include <QtWidgets/QWidget>
-#else  // if QT_VERSION >= 0x050000
-#include <QtGui/QWidget>
-#endif // if QT_VERSION >= 0x050000
+#include <QDialog>
+
 
 #include "crcsolver.h"
 #include  <QClipboard>
@@ -33,18 +30,15 @@ namespace Ui {
 class LookupTableWindow;
 }
 
-class LookupTableWindow : public QWidget
+class CrcLookupTableDialog : public QDialog
 {
   Q_OBJECT
 public:
-  explicit LookupTableWindow(QWidget *parent = 0);
-  ~LookupTableWindow();
+  explicit CrcLookupTableDialog(QWidget *parent = 0);
+  ~CrcLookupTableDialog();
   void updateCRCModelInfor(const CrcParams &crcmodel);
   void refresh();
   void updateLutStr(const QString &lutstr, const QString &rlutstr);
-
-protected:
-  void changeEvent(QEvent *e);
 
 private slots:
   void on_CRCLookuptableButton_toggled(bool checked);
@@ -57,7 +51,7 @@ private:
   CrcParams  m_crcModel;
   QString    m_crclutStr;
   QString    m_rcrclutStr;
-  QClipboard *m_clipboard;
+  //QClipboard *m_clipboard;
 };
 
 

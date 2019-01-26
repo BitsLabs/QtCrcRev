@@ -44,7 +44,7 @@
 #include <QMutex>
 #include <QLabel>
 #include <stdint.h>
-#include "lookuptablewindow.h"
+#include "crclookuptabledialog.h"
 #include "workinprogressdialog.h"
 #include "crcsolver.h"
 #include "crcworker.h"
@@ -142,7 +142,7 @@ public slots:
 private slots:
   void on_crcResetPushButton_clicked();
   void on_crcCalculatePushButton_clicked();
-  void on_crcShowLutBtn_clicked();
+  void on_crcShowLookupTablePushButton_clicked();
   void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
   void on_crcInputFromFileRadioButton_toggled(bool checked);
   void on_polyNormalRepRadioButton_clicked(bool checked);
@@ -176,7 +176,6 @@ private slots:
   void on_hexViewCheckBox_toggled(bool checked);
   void on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &arg1);
   void on_crcFinderSearchNowPushButton_clicked();
-  void on_crcFinderHelpPushButton_clicked();
   void on_crcFinderSaveResultsPushButton_clicked();
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
@@ -207,12 +206,12 @@ signals:
 
 private:
   // all the ui gadgets
-  Ui::MainWindow       *ui;
-  LookupTableWindow    *m_lookuptableWindow;
-  WorkInProgressDialog *m_wipDialog;
-  QProgressBar         *m_progressBar;
-  QClipboard *m_clipboard;
-  QLabel     *m_statusLabel;
+  Ui::MainWindow *ui;
+  // LookupTableWindow    *m_lookuptableWindow;
+  // WorkInProgressDialog *m_wipDialog;
+  QProgressBar *m_progressBar;
+  QClipboard   *m_clipboard;
+  // QLabel     *m_statusLabel;
 
   // crc solver
   CrcSolver          *m_crcCalculatorSolver;

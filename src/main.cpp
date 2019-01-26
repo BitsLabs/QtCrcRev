@@ -179,7 +179,6 @@ main(int argc, char *argv[])
   QCoreApplication::setOrganizationDomain(PRODUCT_COMPANY_DOMAIN);
   QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
   QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
-  QCoreApplication::setAttribute(Qt::AA_NativeWindows, true);
   QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
 
   qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
@@ -188,17 +187,11 @@ main(int argc, char *argv[])
   qRegisterMetaType<model_t>("model_t");
 
 
-  /* read all xml files in current /models folder */
+
   std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
   initAllCrcAlgorithms(algorithms);
-  // GUI application starts here...
   MainWindow mainwindow;
-
   mainwindow.updatePredefinedAlgorithms(algorithms);
-
-  LOG_TRACE("mainwindow show ...");
   mainwindow.show();
-
-  LOG_TRACE("start the application ...");
   return application.exec();
 }

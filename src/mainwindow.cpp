@@ -69,8 +69,8 @@ MainWindow::MainWindow(QWidget *parent)
   m_clipboard = QApplication::clipboard();
 
   // create progressBar gadgets
-  m_lookuptableWindow = new LookupTableWindow;
-  m_wipDialog         = new WorkInProgressDialog;
+  // m_lookuptableWindow = new LookupTableWindow;
+  // m_wipDialog         = new WorkInProgressDialog;
 
   // adjust the margions
   ui->stackedWidget->layout()->setContentsMargins(0, 0, 0, 0);
@@ -95,8 +95,8 @@ MainWindow::MainWindow(QWidget *parent)
   m_progressBar->setTextVisible(false);
   m_progressBar->setRange(0, 100);
   ui->statusBar->addPermanentWidget(m_progressBar, 1);
-  m_statusLabel = new (std::nothrow) QLabel();
-  ui->statusBar->addWidget(m_statusLabel);
+  // m_statusLabel = new (std::nothrow) QLabel();
+  // ui->statusBar->addWidget(m_statusLabel);
 
   // setup hex input filter
   ui->paramPolynomialValueLineEdit->setValidator(&constants::kHex128Validator);
@@ -131,8 +131,8 @@ MainWindow::MainWindow(QWidget *parent)
 
   registerDataType();
   setupTooltips();
-  createActions();
-  createMenus();
+  // createActions();
+  // createMenus();
   setupToolButtons();
 
   // update supportted data types
@@ -256,17 +256,37 @@ MainWindow::~MainWindow()
     m_crcCalculatorSolver = nullptr;
   }
 
+  while (!m_crcSearchThreadList.isEmpty())
+  {
+    QThread *t = m_crcSearchThreadList.takeFirst();
+
+    if (t)
+    {
+      if (t->isRunning())
+      {
+        emit stopCrcSearchPoly();
+        QThread::usleep(5);
+        t->wait();
+      }
+
+      delete t;
+    }
+  }
+
+  while (!m_crcSearchSolverList.isEmpty())
+  {
+    delete m_crcSearchSolverList.takeFirst();
+  }
+
   delete ui;
-  delete m_lookuptableWindow;
-  delete m_wipDialog;
+  // delete m_lookuptableWindow;
+  // delete m_wipDialog;
 }
 
 
 void
 MainWindow::changeEvent(QEvent *e)
 {
-  QMainWindow::changeEvent(e);
-
   switch (e->type())
   {
     case QEvent::LanguageChange:
@@ -276,6 +296,8 @@ MainWindow::changeEvent(QEvent *e)
     default:
       break;
   }
+
+  QMainWindow::changeEvent(e);
 }
 
 
@@ -307,7 +329,6 @@ MainWindow::closeEvent(QCloseEvent *event)
 {
   writeSettings();
   event->accept();
-  QApplication::quit();
 
   if (m_hexDumpQByteArrayThread.isRunning())
   {
@@ -327,6 +348,8 @@ MainWindow::closeEvent(QCloseEvent *event)
     m_crcCalculateThread.quit();
     m_crcCalculateThread.wait();
   }
+
+  QApplication::quit();
 }
 
 
@@ -337,13 +360,14 @@ MainWindow::eventFilter(QObject *obj, QEvent *ev)
   {
     if (ev->type() == QEvent::FocusOut)
     {
+      // do nothing currently
     }
     else if (ev->type() == QEvent::FocusIn)
     {
+      // do nothing currently
     }
   }
-  else if (  (obj == ui->crcInputFilePathLineEdit)
-          || (obj == ui->openFilePushButton))
+  else if (obj == ui->crcInputFilePathLineEdit)
   {
     if (ev->type() == QEvent::FocusIn)
     {
@@ -1336,7 +1360,7 @@ MainWindow::on_crcCalculatePushButton_clicked()
 
 
 void
-MainWindow::on_crcShowLutBtn_clicked()
+MainWindow::on_crcShowLookupTablePushButton_clicked()
 {
   if (crcWidthInputIsValid())
   {
@@ -1356,28 +1380,44 @@ MainWindow::on_crcShowLutBtn_clicked()
      || !crcInitInputIsValid()
      || !crcFinalXorInputIsValid())
   {
-    if (m_lookuptableWindow->isVisible())
-    {
-      m_lookuptableWindow->hide();
-    }
-
     return;
   }
 
-  m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
-  m_lookuptableWindow->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(),
-                                    m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
-  m_lookuptableWindow->updateCRCModelInfor(m_crcCalculator.getAlgorithmParameters());
-  m_lookuptableWindow->repaint();
+  CrcLookupTableDialog *lut = new CrcLookupTableDialog(this);
+  lut->setAttribute(Qt::WA_DeleteOnClose,true);
+  //connect(lut, &CrcLookupTableDialog::destroyed, lut, &CrcLookupTableDialog::deleteLater);
 
-  if (  m_lookuptableWindow->isMinimized()
-     || m_lookuptableWindow->isMaximized())
+  if (lut)
   {
-    m_lookuptableWindow->showNormal();
+    if (lut->isMinimized() == true)
+    {
+      lut->showNormal();
+    }
+    else
+    {
+      lut->show();
+    }
+
+    lut->raise();
+    lut->activateWindow();
   }
 
-  m_lookuptableWindow->show();
-  m_lookuptableWindow->repaint();
+  return;
+
+  m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
+  // m_lookuptableWindow->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(),
+  // m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
+  // m_lookuptableWindow->updateCRCModelInfor(m_crcCalculator.getAlgorithmParameters());
+  // m_lookuptableWindow->repaint();
+
+  // if (  m_lookuptableWindow->isMinimized()
+  // || m_lookuptableWindow->isMaximized())
+  // {
+  // m_lookuptableWindow->showNormal();
+  // }
+
+  // m_lookuptableWindow->show();
+// m_lookuptableWindow->repaint();
 }
 
 
@@ -1388,7 +1428,7 @@ MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
   {
     ui->crcParamGrpBox->setEnabled(false);
     ui->algorithmsComboBox->setEnabled(true);
-    ui->crcShowLutBtn->setEnabled(true);
+    ui->crcShowLookupTablePushButton->setEnabled(true);
     ui->crcCheckValueLabel->setEnabled(true);
     ui->crcResultFld->clear();
     int index = ui->algorithmsComboBox->currentIndex();
@@ -1721,7 +1761,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     }
 
 
-    int tag = (total << 8) | i;
+    int  tag = (total << 8) | i;
     emit startCrcSearchPoly(data1, data2, width, polystart, polyend, refin, refout, tag);
     m_crcIsSearching = true;
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
@@ -1780,10 +1820,10 @@ void
 MainWindow::on_crcmodelInfoCTabChanged(const CrcParams &crcmodel)
 {
   m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
-  m_lookuptableWindow->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(),
-                                    m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
-  m_lookuptableWindow->updateCRCModelInfor(crcmodel);
-  m_lookuptableWindow->repaint();
+  // m_lookuptableWindow->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(),
+  // m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
+  // m_lookuptableWindow->updateCRCModelInfor(crcmodel);
+  // m_lookuptableWindow->repaint();
 }
 
 
@@ -2392,6 +2432,22 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 void
 MainWindow::on_crcFinderSearchNowPushButton_clicked()
 {
+  WorkInProgressDialog *wip_dialog = new WorkInProgressDialog(this);
+
+  if (wip_dialog->isMinimized() == true)
+  {
+    wip_dialog->showNormal();
+  }
+  else
+  {
+    wip_dialog->show();
+  }
+
+  wip_dialog->raise();
+  wip_dialog->activateWindow();
+
+  return;
+
   // validate the width input
   if (m_crcIsSearching)
   {
@@ -2640,12 +2696,6 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       return;
     }
   }
-}
-
-
-void
-MainWindow::on_crcFinderHelpPushButton_clicked()
-{
 }
 
 

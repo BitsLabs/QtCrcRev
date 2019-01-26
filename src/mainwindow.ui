@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -746,7 +746,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="1" column="5">
-                <widget class="QPushButton" name="crcShowLutBtn">
+                <widget class="QPushButton" name="crcShowLookupTablePushButton">
                  <property name="text">
                   <string>Show Lookup Table</string>
                  </property>
@@ -1769,13 +1769,73 @@ QGroupBox::title {
   </action>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
+ <tabstops>
+  <tabstop>crcCalculatorToolButton</tabstop>
+  <tabstop>btnEncry</tabstop>
+  <tabstop>btnUtils</tabstop>
+  <tabstop>tabs</tabstop>
+  <tabstop>predefinedAlgorithmsRadioButton</tabstop>
+  <tabstop>algorithmsComboBox</tabstop>
+  <tabstop>customAlgorithmRadioButton</tabstop>
+  <tabstop>paramWidthValueLineEdit</tabstop>
+  <tabstop>paramPolynomialValueLineEdit</tabstop>
+  <tabstop>polyNormalRepRadioButton</tabstop>
+  <tabstop>polyReversedRepRadioButton</tabstop>
+  <tabstop>polyReciprocalRepRadioButton</tabstop>
+  <tabstop>polyKoopmanRepRadioButton</tabstop>
+  <tabstop>paramInitValueLineEdit</tabstop>
+  <tabstop>directInitRadioButton</tabstop>
+  <tabstop>nondirectInitRadioButton</tabstop>
+  <tabstop>paramFinalXorValueLineEdit</tabstop>
+  <tabstop>paramCheckValueLineEdit</tabstop>
+  <tabstop>paramInputReflectedCheckBox</tabstop>
+  <tabstop>paramResultReflectedCheckBox</tabstop>
+  <tabstop>crcInputFromFileRadioButton</tabstop>
+  <tabstop>crcInputFilePathLineEdit</tabstop>
+  <tabstop>openFilePushButton</tabstop>
+  <tabstop>crcDirectInputRadioButton</tabstop>
+  <tabstop>crcInputDataTypeComboBox</tabstop>
+  <tabstop>hexViewCheckBox</tabstop>
+  <tabstop>directInputPlainTextEdit</tabstop>
+  <tabstop>crcResultFld</tabstop>
+  <tabstop>crcCpToClpBtn</tabstop>
+  <tabstop>crcExpToFileBtn</tabstop>
+  <tabstop>crcShowLookupTablePushButton</tabstop>
+  <tabstop>crcGenerateSourceCodePushButton</tabstop>
+  <tabstop>crcResetPushButton</tabstop>
+  <tabstop>crcCalculatePushButton</tabstop>
+  <tabstop>crcFinderSearchPolyRadioButton</tabstop>
+  <tabstop>crcFinderSearchAllRadioButton</tabstop>
+  <tabstop>crcFinderInputData1PlainTextEdit</tabstop>
+  <tabstop>crcFinderInputData2PlainTextEdit</tabstop>
+  <tabstop>crcFinderInputData3PlainTextEdit</tabstop>
+  <tabstop>crcFinderWidthValueComboBox</tabstop>
+  <tabstop>crcFinderPolyStartValueLineEdit</tabstop>
+  <tabstop>crcFinderPolyEndValueLineEdit</tabstop>
+  <tabstop>crcFinderInitValueLineEdit</tabstop>
+  <tabstop>crcFinderFinalXorValueLineEdit</tabstop>
+  <tabstop>crcFinderInputReflectedCheckBox</tabstop>
+  <tabstop>crcFinderResultReflectedCheckBox</tabstop>
+  <tabstop>crcFinderSearchNowPushButton</tabstop>
+  <tabstop>crcFinderResultsComboBox</tabstop>
+  <tabstop>crcFinderResultsWidthValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsPolyValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsInitValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsXorValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsReflectInputValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsReflectResultValueLineEdit</tabstop>
+  <tabstop>crcFinderResultsCheckValueLineEdit</tabstop>
+  <tabstop>crcFinderSaveResultsPushButton</tabstop>
+  <tabstop>tabWidget</tabstop>
+  <tabstop>tabWidget_2</tabstop>
+ </tabstops>
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcInputGrp"/>
  </buttongroups>
 </ui>

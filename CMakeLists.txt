@@ -75,7 +75,7 @@ else()
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+    set(CMAKE_BUILD_TYPE Debug)
 endif()
 message(STATUS "Build platform is ${BUILD_PLATFORM}")
 message(STATUS "CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
@@ -127,7 +127,7 @@ set(CMAKE_AUTORCC ON)
 # generate ui forms into header files
 qt5_wrap_ui(UIS_HDRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.ui
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.ui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.ui
 )
 
@@ -160,7 +160,7 @@ set(SRC_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.cpp
@@ -175,7 +175,7 @@ set(HEADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalculator.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/lookuptablewindow.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.h

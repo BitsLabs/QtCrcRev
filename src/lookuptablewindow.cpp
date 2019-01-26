@@ -22,48 +22,32 @@
 #include <QFileDialog>
 #include <QMessageBox>
 
-LookupTableWindow::LookupTableWindow(QWidget *parent)
-  : QWidget(parent)
+CrcLookupTableDialog::CrcLookupTableDialog(QWidget *parent)
+  : QDialog(parent)
   , ui(new Ui::LookupTableWindow)
 {
-  ui->setupUi(dynamic_cast<QWidget *>(this));
+  ui->setupUi(this);
+  setAttribute(Qt::WA_DeleteOnClose, true);
 
-  m_clipboard = QApplication::clipboard();
+  // m_clipboard = QApplication::clipboard();
 
   // set the textedit font as monotype font
-  ui->CRCLoopupTablePlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  ui->CRCLookuptableButton->setChecked(true);
-  ui->CRCLoopupTablePlainTextEdit->setReadOnly(true);
+  //ui->CRCLoopupTablePlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  //ui->CRCLookuptableButton->setChecked(true);
+  //ui->CRCLoopupTablePlainTextEdit->setReadOnly(true);
   m_crclutStr.clear();
   m_rcrclutStr.clear();
 }
 
 
-LookupTableWindow::~LookupTableWindow()
+CrcLookupTableDialog::~CrcLookupTableDialog()
 {
   delete ui;
 }
 
 
 void
-LookupTableWindow::changeEvent(QEvent *e)
-{
-  QWidget::changeEvent(e);
-
-  switch (e->type())
-  {
-    case QEvent::LanguageChange:
-      ui->retranslateUi(dynamic_cast<QWidget *>(this));
-      break;
-
-    default:
-      break;
-  }
-}
-
-
-void
-LookupTableWindow::updateCRCModelInfor(const CrcParams &crcmodel)
+CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &crcmodel)
 {
   ui->CRCWidthLableValue->setText(QString::number(crcmodel.width, 10));
   ui->CRCPolynomLabelValue->setText(QString("0x") + QString::number(crcmodel.poly, 16).toUpper());
@@ -95,7 +79,7 @@ LookupTableWindow::updateCRCModelInfor(const CrcParams &crcmodel)
 
 
 void
-LookupTableWindow::updateLutStr(const QString &lutstr, const QString &rlutstr)
+CrcLookupTableDialog::updateLutStr(const QString &lutstr, const QString &rlutstr)
 {
   m_crclutStr  = lutstr;
   m_rcrclutStr = rlutstr;
@@ -114,7 +98,7 @@ LookupTableWindow::updateLutStr(const QString &lutstr, const QString &rlutstr)
 
 
 void
-LookupTableWindow::on_CRCLookuptableButton_toggled(bool checked)
+CrcLookupTableDialog::on_CRCLookuptableButton_toggled(bool checked)
 {
   if (checked)
   {
@@ -126,7 +110,7 @@ LookupTableWindow::on_CRCLookuptableButton_toggled(bool checked)
 
 
 void
-LookupTableWindow::on_crcSlicingBy8LookupTableRadioButton_toggled(bool checked)
+CrcLookupTableDialog::on_crcSlicingBy8LookupTableRadioButton_toggled(bool checked)
 {
   if (checked)
   {
@@ -138,29 +122,35 @@ LookupTableWindow::on_crcSlicingBy8LookupTableRadioButton_toggled(bool checked)
 
 
 void
-LookupTableWindow::on_LookupTableCopyButton_clicked()
+CrcLookupTableDialog::on_LookupTableCopyButton_clicked()
 {
-  m_clipboard->setText(ui->CRCLoopupTablePlainTextEdit->toPlainText());
+  QClipboard *clipboard = QApplication::clipboard();
+
+  if (clipboard)
+  {
+    clipboard->setText(ui->CRCLoopupTablePlainTextEdit->toPlainText());
+  }
 }
 
 
 void
-LookupTableWindow::on_CRCLookupTableExportButton_clicked(bool checked)
+CrcLookupTableDialog::on_CRCLookupTableExportButton_clicked(bool checked)
 {
   (void)checked;
-  QString fileName = QFileDialog::getSaveFileName(
+  QString filename = QFileDialog::getSaveFileName(
     dynamic_cast<QWidget *>(this),
     tr("Save CRC Lookup Table As"),
     "lookuptable.txt",
     tr("Text files (*.txt);;All files (*.*)"));
 
-  if (fileName.isEmpty())
+  if (  filename.isEmpty()
+     || filename.isNull())
   {
     return;
   }
   else
   {
-    QFile file(fileName);
+    QFile file(filename);
 
     if (!file.open(QIODevice::WriteOnly))
     {
