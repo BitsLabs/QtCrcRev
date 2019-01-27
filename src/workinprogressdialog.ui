@@ -48,30 +48,30 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
       <item alignment="Qt::AlignLeft">
-       <widget class="QLabel" name="label_7">
+       <widget class="QLabel" name="wipOpNameLabel">
         <property name="text">
-         <string>Operation Name:</string>
+         <string>Working In Progress:</string>
         </property>
        </widget>
       </item>
       <item alignment="Qt::AlignLeft">
-       <widget class="QLabel" name="label_9">
+       <widget class="QLabel" name="wipExtraInfoLabel">
         <property name="text">
-         <string>Extra Info</string>
+         <string>Details:</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QProgressBar" name="progressBar">
+       <widget class="QProgressBar" name="wipProgressBar">
         <property name="value">
          <number>24</number>
         </property>
        </widget>
       </item>
       <item alignment="Qt::AlignLeft">
-       <widget class="QLabel" name="label_8">
+       <widget class="QLabel" name="wipPercentageLabel">
         <property name="text">
-         <string>Percentage</string>
+         <string>100%</string>
         </property>
        </widget>
       </item>
@@ -95,9 +95,9 @@
        </widget>
       </item>
       <item row="0" column="1">
-       <widget class="QLabel" name="label_4">
+       <widget class="QLabel" name="wipElapsedTimeLabel">
         <property name="text">
-         <string>TextLabel</string>
+         <string>00:00:00</string>
         </property>
        </widget>
       </item>
@@ -109,9 +109,9 @@
        </widget>
       </item>
       <item row="1" column="1">
-       <widget class="QLabel" name="label_5">
+       <widget class="QLabel" name="wipTotalTimeLabel">
         <property name="text">
-         <string>TextLabel</string>
+         <string>00:00:00</string>
         </property>
        </widget>
       </item>
@@ -123,9 +123,9 @@
        </widget>
       </item>
       <item row="2" column="1">
-       <widget class="QLabel" name="label_6">
+       <widget class="QLabel" name="wipRemainTimeLabel">
         <property name="text">
-         <string>TextLabel</string>
+         <string>00:00:00</string>
         </property>
        </widget>
       </item>
@@ -149,9 +149,9 @@
        </widget>
       </item>
       <item row="0" column="1">
-       <widget class="QPushButton" name="wipCancelPushButton">
+       <widget class="QPushButton" name="wipClosePushButton">
         <property name="text">
-         <string>&amp;Cancel</string>
+         <string>&amp;Close</string>
         </property>
        </widget>
       </item>

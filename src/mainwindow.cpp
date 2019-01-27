@@ -89,7 +89,7 @@ MainWindow::MainWindow(QWidget *parent)
   readSettings();
 
   m_progressBar = new (std::nothrow) QProgressBar();
-  m_progressBar->setVisible(false);
+  m_progressBar->hide();
   m_progressBar->setMaximumHeight(10);
   m_progressBar->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
   m_progressBar->setTextVisible(false);
@@ -1383,41 +1383,29 @@ MainWindow::on_crcShowLookupTablePushButton_clicked()
     return;
   }
 
-  CrcLookupTableDialog *lut = new CrcLookupTableDialog(this);
-  lut->setAttribute(Qt::WA_DeleteOnClose,true);
-  //connect(lut, &CrcLookupTableDialog::destroyed, lut, &CrcLookupTableDialog::deleteLater);
+  CrcLookupTableDialog *lut = new (std::nothrow) CrcLookupTableDialog(this);
 
-  if (lut)
+  if (!lut)
   {
-    if (lut->isMinimized() == true)
-    {
-      lut->showNormal();
-    }
-    else
-    {
-      lut->show();
-    }
-
-    lut->raise();
-    lut->activateWindow();
+    return;
   }
 
-  return;
-
+  lut->setAttribute(Qt::WA_DeleteOnClose, true);
   m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
-  // m_lookuptableWindow->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(),
-  // m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
-  // m_lookuptableWindow->updateCRCModelInfor(m_crcCalculator.getAlgorithmParameters());
-  // m_lookuptableWindow->repaint();
+  lut->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(), m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
+  lut->updateCRCModelInfor(m_crcCalculator.getAlgorithmParameters());
 
-  // if (  m_lookuptableWindow->isMinimized()
-  // || m_lookuptableWindow->isMaximized())
-  // {
-  // m_lookuptableWindow->showNormal();
-  // }
+  if (lut->isMinimized() == true)
+  {
+    lut->showNormal();
+  }
+  else
+  {
+    lut->show();
+  }
 
-  // m_lookuptableWindow->show();
-// m_lookuptableWindow->repaint();
+  lut->raise();
+  lut->activateWindow();
 }
 
 
@@ -1699,10 +1687,10 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
                                     const std::size_t flag)
 {
   //// enable the progress bar
-  m_progressBar->setVisible(false);
+  m_progressBar->hide();
   m_progressBar->setRange(0, 100);
   m_progressBar->setValue(0);
-  m_progressBar->setVisible(true);
+  m_progressBar->showNormal();
 
   m_crcCalculatorSolver->setupCrcModel(model);
   m_crcCalculatorSolver->moveToThread(&m_crcCalculateThread);
@@ -1721,7 +1709,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const bool       refin,
                                     const bool       refout)
 {
-  m_progressBar->setVisible(false);
+  m_progressBar->hide();
   int total = m_crcSearchSolverList.size();
 
 
@@ -1794,7 +1782,7 @@ MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result
   ui->crcCalculatePushButton->setEnabled(true);
   ui->directInputPlainTextEdit->setEnabled(true);
   ui->directInputPlainTextEdit->setReadOnly(false);
-  m_progressBar->setVisible(false);
+  m_progressBar->hide();
   ui->crcCalculatePushButton->setText("Calculate Now");
   m_crcIsCalculating = false;
 
@@ -2432,22 +2420,6 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 void
 MainWindow::on_crcFinderSearchNowPushButton_clicked()
 {
-  WorkInProgressDialog *wip_dialog = new WorkInProgressDialog(this);
-
-  if (wip_dialog->isMinimized() == true)
-  {
-    wip_dialog->showNormal();
-  }
-  else
-  {
-    wip_dialog->show();
-  }
-
-  wip_dialog->raise();
-  wip_dialog->activateWindow();
-
-  return;
-
   // validate the width input
   if (m_crcIsSearching)
   {
