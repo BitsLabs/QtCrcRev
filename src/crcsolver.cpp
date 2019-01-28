@@ -32,9 +32,6 @@
 #include "logger.h"
 
 CrcSolver::CrcSolver()
-  : m_stopCrcCalculation(false)
-  , m_stopCrcSearchPoly(false)
-  , m_stopCrcSearchAllParameters(false)
 {
   m_table_byte128.resize(256);
   m_table_word128.resize(16 * 256);
@@ -95,9 +92,6 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
                                   const std::size_t flag)
 {
   boost::multiprecision::uint128_t res = 0;
-
-  m_stopCrcCalculation = false;
-  LOG_TRACE("on_startCrcCalculation");
   std::size_t processed = 0;
 
   if (flag & constants::kFlagInputFromFile)
@@ -109,15 +103,7 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
     res = calculator(bytes, processed);
   }
 
-  emit crcCalculationDone(res, processed, m_stopCrcCalculation);
-  LOG_TRACE("emit crcCalculationDone");
-}
-
-
-void
-CrcSolver::on_stopCrcCalculation()
-{
-  m_stopCrcCalculation = true;
+  emit crcCalculationDone(res, processed, 0);
 }
 
 
@@ -136,7 +122,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
 
   if (m_id == id)
   {
-    m_stopCrcSearchPoly = false;
+    // m_stopCrcSearchPoly = false;
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
@@ -174,10 +160,14 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
     double        preprogress = 0.0;
     quint64       elapsedms   = 0;
     quint64       durationms  = 0;
-    quint64       leftms      = 0;
     QElapsedTimer elapsedtimer;
     elapsedtimer.start();
     emit          updateStatusBarMessage(tr("Searching ..."), 0);
+    QString       wipopname(tr("Searching for matched polynominals ..."));
+    QString       wipextrainfo(QString(tr("Reflect Input: %1, Reflect Output: %2")).arg(refin ? "True" : "False").arg(
+                                 refout ? "True" : "False"));
+    emit          updateWipGuiInfo(wipopname, wipextrainfo, 0.0, "00:00:00", "00:00:00", "00:00:00");
+    emit          updateStatusBarMessage(QString(tr("Searching for matched polynominal ...")), 0);
 
     for (quint64 poly = mys; poly <= mye; poly++)
     {
@@ -214,24 +204,22 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
         QString totalsec     = utils::secondsToDhms(durationms / 1000);
         QString remainingsec = utils::secondsToDhms((durationms - elapsedms) / 1000);
         /*INDENT_DISABLE*/
-        QString msg = QString("Searched %1%, Elapsed time: %2, Total time: %3, Remaining time: %4")
-                        .arg(curprogress*100, 6, 'f', 2, ' ')
-                        .arg(elapsedsec)
-                        .arg(totalsec)
-                        .arg(remainingsec);
+        QString statusmsg = QString("Searching for matched polynominal, %1% completed")
+                              .arg(curprogress * 100, 6, 'f', 2, ' ');
         /*INDENT_ENABLE*/
-
-        emit updateStatusBarMessage(msg, 0);
+        emit updateStatusBarMessage(statusmsg, 0);
+        emit updateWipGuiInfo(wipopname, wipextrainfo, curprogress *100, elapsedsec, remainingsec, totalsec);
         preprogress = curprogress;
       }
 
-      if (m_stopCrcSearchPoly)
+      if (QThread::currentThread()->isInterruptionRequested())
       {
         break;
       }
     }
 
     emit crcSearchPolyDone(tag);
+    emit updateStatusBarMessage(QString(tr("Seach for polynominal completed")), 0);
   }
 }
 
@@ -242,20 +230,6 @@ CrcSolver::on_startCrcSearchAllParams(const QByteArray &data1,
                                       const QByteArray &data3,
                                       const int        width)
 {
-}
-
-
-void
-CrcSolver::on_stopCrcSearchPoly()
-{
-  m_stopCrcSearchPoly = true;
-}
-
-
-void
-CrcSolver::on_stopCrcSearchAllParameters()
-{
-  m_stopCrcSearchAllParameters = true;
 }
 
 
@@ -687,7 +661,7 @@ CrcSolver::processHexFile64(const QString &filename)
     if (totalsize <= 256)
     {
       crc64 = ::crc_bitwise(&m_model, 0, NULL, 0);
-      QByteArray ba    = inputfile.readAll();// .replace("0x", "").replace("0X", "");
+      QByteArray ba    = inputfile.readAll(); // .replace("0x", "").replace("0X", "");
       QByteArray hexba = QByteArray::fromHex(ba);
       crc64 = ::crc_bitwise(&m_model, crc64, hexba.constData(), hexba.size());
     }
@@ -695,7 +669,7 @@ CrcSolver::processHexFile64(const QString &filename)
     {
       ::crc_table_bytewise(&m_model);
       crc64 = ::crc_bytewise(&m_model, 0, NULL, 0);
-      QByteArray ba    = inputfile.readAll();// .replace("0x", "").replace("0X", "");
+      QByteArray ba    = inputfile.readAll(); // .replace("0x", "").replace("0X", "");
       QByteArray hexba = QByteArray::fromHex(ba);
       crc64 = ::crc_bytewise(&m_model, crc64, hexba.constData(), hexba.size());
     }
@@ -825,7 +799,7 @@ CrcSolver::processRegularFile128(const QString &filename, const DataType datatyp
     ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
 
     while (  leftbytes
-          && !m_stopCrcCalculation)
+          && !(QThread::currentThread()->isInterruptionRequested()))
     {
       memset(buffer, 0, buffersize);
       int reads = inputfile.read(buffer, buffersize);
@@ -963,7 +937,7 @@ CrcSolver::processRegularFile64(const QString &filename, const DataType datatype
       processed = 0;
 
       while (  leftbytes
-            && !m_stopCrcCalculation)
+            && !(QThread::currentThread()->isInterruptionRequested()))
       {
         memset(buffer, 0, buffersize);
         int reads = inputfile.read(buffer, buffersize);

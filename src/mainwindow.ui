@@ -121,7 +121,7 @@
       <widget class="QWidget" name="pageCRC">
        <layout class="QGridLayout" name="gridLayout_7">
         <item row="0" column="0">
-         <widget class="QTabWidget" name="tabs">
+         <widget class="QTabWidget" name="crcTabs">
           <property name="styleSheet">
            <string notr="true"/>
           </property>
@@ -636,7 +636,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="0" column="7" alignment="Qt::AlignTop">
-                <widget class="QPushButton" name="openFilePushButton">
+                <widget class="QPushButton" name="crcCalcOpenFilePushButton">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -739,14 +739,14 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="1" column="3">
-                <widget class="QPushButton" name="crcExpToFileBtn">
+                <widget class="QPushButton" name="crcCalcExportToFilePushButton">
                  <property name="text">
                   <string>Save Result</string>
                  </property>
                 </widget>
                </item>
                <item row="1" column="5">
-                <widget class="QPushButton" name="crcShowLookupTablePushButton">
+                <widget class="QPushButton" name="crcCalcShowLookupTablePushButton">
                  <property name="text">
                   <string>Show Lookup Table</string>
                  </property>
@@ -884,22 +884,16 @@ QGroupBox::title {
                 </widget>
                </item>
                <item>
-                <spacer name="horizontalSpacer_3">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item>
                 <widget class="QPushButton" name="crcCalculatePushButton">
                  <property name="text">
                   <string>Calculate</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="crcCalcShowStatusPushButton">
+                 <property name="text">
+                  <string>Show Status</string>
                  </property>
                 </widget>
                </item>
@@ -1447,9 +1441,23 @@ QGroupBox::title {
                   </spacer>
                  </item>
                  <item>
+                  <widget class="QPushButton" name="crcFinderResetInputPushButton">
+                   <property name="text">
+                    <string>Reset</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <widget class="QPushButton" name="crcFinderSearchNowPushButton">
                    <property name="text">
                     <string>Search Now!</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderShowStatusPushButton">
+                   <property name="text">
+                    <string>Show Status</string>
                    </property>
                   </widget>
                  </item>
@@ -1773,7 +1781,7 @@ QGroupBox::title {
   <tabstop>crcCalculatorToolButton</tabstop>
   <tabstop>btnEncry</tabstop>
   <tabstop>btnUtils</tabstop>
-  <tabstop>tabs</tabstop>
+  <tabstop>crcTabs</tabstop>
   <tabstop>predefinedAlgorithmsRadioButton</tabstop>
   <tabstop>algorithmsComboBox</tabstop>
   <tabstop>customAlgorithmRadioButton</tabstop>
@@ -1792,15 +1800,15 @@ QGroupBox::title {
   <tabstop>paramResultReflectedCheckBox</tabstop>
   <tabstop>crcInputFromFileRadioButton</tabstop>
   <tabstop>crcInputFilePathLineEdit</tabstop>
-  <tabstop>openFilePushButton</tabstop>
+  <tabstop>crcCalcOpenFilePushButton</tabstop>
   <tabstop>crcDirectInputRadioButton</tabstop>
   <tabstop>crcInputDataTypeComboBox</tabstop>
   <tabstop>hexViewCheckBox</tabstop>
   <tabstop>directInputPlainTextEdit</tabstop>
   <tabstop>crcResultFld</tabstop>
   <tabstop>crcCpToClpBtn</tabstop>
-  <tabstop>crcExpToFileBtn</tabstop>
-  <tabstop>crcShowLookupTablePushButton</tabstop>
+  <tabstop>crcCalcExportToFilePushButton</tabstop>
+  <tabstop>crcCalcShowLookupTablePushButton</tabstop>
   <tabstop>crcGenerateSourceCodePushButton</tabstop>
   <tabstop>crcResetPushButton</tabstop>
   <tabstop>crcCalculatePushButton</tabstop>
@@ -1833,9 +1841,9 @@ QGroupBox::title {
  <connections/>
  <buttongroups>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="buttonGroup"/>
   <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
  </buttongroups>
 </ui>

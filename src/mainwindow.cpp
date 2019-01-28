@@ -83,20 +83,11 @@ MainWindow::MainWindow(QWidget *parent)
   ui->stackedWidget->setCurrentIndex(0);
 
   // enable the calculator as entrance tab
-  ui->tabs->setCurrentIndex(0);
+  ui->crcTabs->setCurrentIndex(0);
+  ui->statusBar->showMessage(tr("Ready to calculate CRC"));
 
   // restore previous settings
   readSettings();
-
-  m_progressBar = new (std::nothrow) QProgressBar();
-  m_progressBar->hide();
-  m_progressBar->setMaximumHeight(10);
-  m_progressBar->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-  m_progressBar->setTextVisible(false);
-  m_progressBar->setRange(0, 100);
-  ui->statusBar->addPermanentWidget(m_progressBar, 1);
-  // m_statusLabel = new (std::nothrow) QLabel();
-  // ui->statusBar->addWidget(m_statusLabel);
 
   // setup hex input filter
   ui->paramPolynomialValueLineEdit->setValidator(&constants::kHex128Validator);
@@ -186,11 +177,6 @@ MainWindow::MainWindow(QWidget *parent)
             m_crcCalculatorSolver,
             &CrcSolver::on_startCrcCalculation,
             Qt::UniqueConnection);
-    connect(this,
-            &MainWindow::stopCrcCalculation,
-            m_crcCalculatorSolver,
-            &CrcSolver::on_stopCrcCalculation,
-            Qt::UniqueConnection);
   }
   else
   {
@@ -264,9 +250,14 @@ MainWindow::~MainWindow()
     {
       if (t->isRunning())
       {
-        emit stopCrcSearchPoly();
-        QThread::usleep(5);
+        t->requestInterruption();
+        QThread::usleep(50);
+        t->quit();
         t->wait();
+      }
+      else
+      {
+        // LOG_INFO("Thread %p is not running", t);
       }
 
       delete t;
@@ -276,6 +267,26 @@ MainWindow::~MainWindow()
   while (!m_crcSearchSolverList.isEmpty())
   {
     delete m_crcSearchSolverList.takeFirst();
+  }
+
+  if (m_hexDumpQByteArrayThread.isRunning())
+  {
+    m_hexDumpQByteArrayThread.terminate();
+    m_hexDumpQByteArrayThread.wait();
+  }
+
+  if (m_formatInputDataThread.isRunning())
+  {
+    m_formatInputDataThread.terminate();
+    m_formatInputDataThread.wait();
+  }
+
+  if (m_crcCalculateThread.isRunning())
+  {
+    m_crcCalculateThread.requestInterruption();
+    QThread::usleep(50);
+    m_crcCalculateThread.quit();
+    m_crcCalculateThread.wait();
   }
 
   delete ui;
@@ -327,29 +338,28 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
 void
 MainWindow::closeEvent(QCloseEvent *event)
 {
+  if (  m_crcIsCalculating
+     || m_crcIsSearching)
+  {
+    QMessageBox::StandardButton resBtn =
+      QMessageBox::question(this,
+                            QCoreApplication::applicationName(),
+                            tr("The requested tasks are still running, are you sure to exit?\n"),
+                            QMessageBox::No | QMessageBox::Yes,
+                            QMessageBox::No);
+
+    if (resBtn != QMessageBox::Yes)
+    {
+      event->ignore();
+      return;
+    }
+    else
+    {
+      event->accept();
+    }
+  }
+
   writeSettings();
-  event->accept();
-
-  if (m_hexDumpQByteArrayThread.isRunning())
-  {
-    m_hexDumpQByteArrayThread.quit();
-    m_hexDumpQByteArrayThread.wait();
-  }
-
-  if (m_formatInputDataThread.isRunning())
-  {
-    m_formatInputDataThread.quit();
-    m_formatInputDataThread.wait();
-  }
-
-  if (m_crcCalculateThread.isRunning())
-  {
-    emit stopCrcCalculation();
-    m_crcCalculateThread.quit();
-    m_crcCalculateThread.wait();
-  }
-
-  QApplication::quit();
 }
 
 
@@ -450,7 +460,7 @@ MainWindow::on_updateStatusBarMessage(const QString &message, const int timeout)
 void
 MainWindow::on_progressUpdated(const int progress)
 {
-  m_progressBar->setValue(progress);
+  // m_progressBar->setValue(progress);
 }
 
 
@@ -613,7 +623,7 @@ MainWindow::on_aboutMenu()
 
 
 void
-MainWindow::on_openFilePushButton_clicked()
+MainWindow::on_crcCalcOpenFilePushButton_clicked()
 {
   ui->crcInputFromFileRadioButton->setChecked(true);
 
@@ -799,8 +809,8 @@ MainWindow::setupTooltips()
   ui->polyKoopmanRepRadioButton->setToolTip(TIPS_KOOPMAN_POLYNOMIAL);
   ui->polyKoopmanRepRadioButton->setToolTipDuration(TIPS_DURATION_MS);
 
-  ui->crcExpToFileBtn->setToolTip(tr("Export result to file"));
-  ui->crcExpToFileBtn->setToolTipDuration(TIPS_DURATION_MS);
+  ui->crcCalcExportToFilePushButton->setToolTip(tr("Export result to file"));
+  ui->crcCalcExportToFilePushButton->setToolTipDuration(TIPS_DURATION_MS);
 }
 
 
@@ -994,7 +1004,7 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
   {
     // enable the file input options
     ui->crcInputFilePathLineEdit->setEnabled(true);
-    ui->openFilePushButton->setEnabled(true);
+    ui->crcCalcOpenFilePushButton->setEnabled(true);
     ui->crcCalculatePushButton->setEnabled(true);
 
     // clear the input area
@@ -1075,7 +1085,7 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
 
 
 void
-MainWindow::on_crcExpToFileBtn_clicked(bool checked)
+MainWindow::on_crcCalcExportToFilePushButton_clicked(bool checked)
 {
   (void)checked;
 
@@ -1255,7 +1265,7 @@ MainWindow::on_crcCalculatePushButton_clicked()
   {
     if (m_crcCalculateThread.isRunning())
     {
-      emit stopCrcCalculation();
+      m_crcCalculateThread.requestInterruption();
     }
 
     return;
@@ -1360,7 +1370,7 @@ MainWindow::on_crcCalculatePushButton_clicked()
 
 
 void
-MainWindow::on_crcShowLookupTablePushButton_clicked()
+MainWindow::on_crcCalcShowLookupTablePushButton_clicked()
 {
   if (crcWidthInputIsValid())
   {
@@ -1416,7 +1426,7 @@ MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
   {
     ui->crcParamGrpBox->setEnabled(false);
     ui->algorithmsComboBox->setEnabled(true);
-    ui->crcShowLookupTablePushButton->setEnabled(true);
+    ui->crcCalcShowLookupTablePushButton->setEnabled(true);
     ui->crcCheckValueLabel->setEnabled(true);
     ui->crcResultFld->clear();
     int index = ui->algorithmsComboBox->currentIndex();
@@ -1590,7 +1600,7 @@ MainWindow::on_crcDirectInputRadioButton_toggled(bool checked)
   {
     // disable the file input options
     ui->crcInputFilePathLineEdit->setDisabled(true);
-    ui->openFilePushButton->setDisabled(true);
+    ui->crcCalcOpenFilePushButton->setDisabled(true);
     ui->crcCalculatePushButton->setEnabled(true);
 
     // clear the input area
@@ -1662,7 +1672,6 @@ MainWindow::pushHexDumpQByteArrayOnThread(const QByteArray &bytes)
 {
   if (m_hexDumpQByteArrayThread.isRunning())
   {
-    LOG_TRACE("m_hexDumpQByteArrayThread is running, return ...");
     return;
   }
 
@@ -1687,10 +1696,10 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
                                     const std::size_t flag)
 {
   //// enable the progress bar
-  m_progressBar->hide();
-  m_progressBar->setRange(0, 100);
-  m_progressBar->setValue(0);
-  m_progressBar->showNormal();
+  // m_progressBar->hide();
+  // m_progressBar->setRange(0, 100);
+  // m_progressBar->setValue(0);
+  // m_progressBar->showNormal();
 
   m_crcCalculatorSolver->setupCrcModel(model);
   m_crcCalculatorSolver->moveToThread(&m_crcCalculateThread);
@@ -1709,7 +1718,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const bool       refin,
                                     const bool       refout)
 {
-  m_progressBar->hide();
+  // m_progressBar->hide();
   int total = m_crcSearchSolverList.size();
 
 
@@ -1718,6 +1727,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     CrcSolver *solver = m_crcSearchSolverList[i];
     solver->setId(i);
     QThread   *t = m_crcSearchThreadList[i];
+    t->setObjectName(QString("polysearchthread%1").arg(i));
     solver->moveToThread(t);
     t->start();
     m_taskState |= (1 << i);
@@ -1740,19 +1750,30 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
             &MainWindow::on_crcFinderSearchAllNewModel,
             Qt::UniqueConnection);
 
-    connect(this, &MainWindow::stopCrcSearchPoly, solver, &CrcSolver::on_stopCrcSearchPoly);
+    connect(t, &QThread::finished, this, &MainWindow::polysearchthread_finished);
 
     if (i == 0)
     {
       // connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
       connect(solver, &CrcSolver::updateStatusBarMessage, this, &MainWindow::on_updateStatusBarMessage);
-    }
+      WorkInProgressDialog *wipdialog = new WorkInProgressDialog(this);
 
+      if (wipdialog)
+      {
+        wipdialog->setType(wipDialogType::kWIP_DIALOG_CRC_POLY_SEARCH);
+        wipdialog->setWindowTitle("Searching for matched polynominal");
+        wipdialog->setAttribute(Qt::WA_DeleteOnClose, true);
+        connect(solver, &CrcSolver::updateWipGuiInfo, wipdialog, &WorkInProgressDialog::on_updateGuiInfo);
+        wipdialog->showNormal();
+        wipdialog->raise();
+        wipdialog->activateWindow();
+      }
+    }
 
     int  tag = (total << 8) | i;
     emit startCrcSearchPoly(data1, data2, width, polystart, polyend, refin, refout, tag);
-    m_crcIsSearching = true;
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
+    m_crcIsSearching = true;
   }
 }
 
@@ -1782,7 +1803,7 @@ MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result
   ui->crcCalculatePushButton->setEnabled(true);
   ui->directInputPlainTextEdit->setEnabled(true);
   ui->directInputPlainTextEdit->setReadOnly(false);
-  m_progressBar->hide();
+  // m_progressBar->hide();
   ui->crcCalculatePushButton->setText("Calculate Now");
   m_crcIsCalculating = false;
 
@@ -2420,10 +2441,17 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 void
 MainWindow::on_crcFinderSearchNowPushButton_clicked()
 {
-  // validate the width input
-  if (m_crcIsSearching)
+  if (  m_crcIsSearching
+     && ui->crcFinderSearchNowPushButton->text().contains("stop", Qt::CaseInsensitive))
   {
-    emit stopCrcSearchPoly();
+    for (int i = 0; i < m_crcSearchThreadList.size(); i++)
+    {
+      if (m_crcSearchThreadList[i]->isRunning())
+      {
+        m_crcSearchThreadList[i]->requestInterruption();
+      }
+    }
+
     return;
   }
 
@@ -2488,6 +2516,15 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
                             QString(tr(
                                       "No enough data for seaching CRC Algorithms:\nTo search for polynominal, make sure both data strings have same data length AND have no less than %1 bytes")
                                       .arg(minbytes)));
+      return;
+    }
+
+    if (data1 == data2)
+    {
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr(
+                                      "Two sets of data contain same bytes, please input different data sets with same length.")));
       return;
     }
 
@@ -2713,24 +2750,31 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
 void
 MainWindow::on_crcFinderSearchPolyDone(int tag)
 {
-  int mid    = tag & 0xFF;
-  int totoal = tag >> 8;
+  int mid   = tag & 0xFF;
+  int total = tag >> 8;
 
-  m_taskState &= (~(1 << mid));
-
-  if (m_taskState == 0)
+  if (  (mid >= 0)
+     && (mid < total))
   {
-    m_crcIsSearching = false;
-    ui->crcFinderSearchNowPushButton->setText(tr("Search Now!"));
-    m_progressBar->reset();
-    // QMessageBox::information(this, QCoreApplication::applicationName(), tr("Search Completed!"));
-    QMessageBox msgBox;
-    QString     msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(m_crcFinderResult.size());
-    msgBox.setText(msg);
-    msgBox.exec();
-    m_progressBar->reset();
-    m_progressBar->hide();
+    m_crcSearchThreadList[mid]->quit();
+    m_crcSearchThreadList[mid]->wait();
+
+    m_taskState &= (~(1 << mid));
+
+    if (m_taskState == 0)
+    {
+      m_crcIsSearching = false;
+      ui->crcFinderSearchNowPushButton->setText(tr("Search Now!"));
+      QMessageBox msgBox;
+      QString     msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(m_crcFinderResult.size());
+      msgBox.setText(msg);
+      msgBox.exec();
+    }
+
+    return;
   }
+
+  LOG_ERROR("invalid tag: %x", tag);
 }
 
 
@@ -2750,7 +2794,97 @@ MainWindow::on_crcFinderSearchAllNewModel(model_t model)
 
 
 void
-MainWindow::on_tabs_currentChanged(int index)
+MainWindow::on_crcTabs_currentChanged(int index)
 {
-  ui->statusBar->clearMessage();
+  switch (index)
+  {
+    case 0:
+
+      if (m_crcIsCalculating)
+      {
+        ui->statusBar->showMessage(tr("Calculating ...."));
+      }
+      else
+      {
+        ui->statusBar->showMessage(tr("Ready to calculate CRC"));
+      }
+
+      break;
+
+    case 1:
+
+      if (m_crcIsSearching)
+      {
+        ui->statusBar->showMessage(tr("Search for CRC algorithms ..."));
+      }
+      else
+      {
+        ui->statusBar->showMessage(tr("Ready to search for CRC algorithm"));
+      }
+
+      break;
+
+    default:
+      ui->statusBar->showMessage(tr("Ready"));
+  }
+}
+
+
+void
+MainWindow::polysearchthread_finished()
+{
+  QObject *obj = QObject::sender();
+  QThread *t   = dynamic_cast<QThread *>(obj);
+
+  t->quit();
+  t->wait();
+}
+
+
+void
+MainWindow::on_crcCalcShowStatusPushButton_clicked()
+{
+}
+
+
+void
+MainWindow::on_crcFinderShowStatusPushButton_clicked()
+{
+  CrcSolver *solver = m_crcSearchSolverList[0];
+  QThread   *thread = m_crcSearchThreadList[0];
+
+  if (  thread
+     && thread->isRunning()
+     && solver
+     && m_crcIsSearching)
+  {
+    WorkInProgressDialog *wipdialog = new (std::nothrow) WorkInProgressDialog(this);
+
+    if (wipdialog)
+    {
+      wipdialog->setAttribute(Qt::WA_DeleteOnClose);
+      wipdialog->setWindowTitle("Searching for matched polynominal");
+
+
+      connect(solver, &CrcSolver::updateWipGuiInfo, wipdialog, &WorkInProgressDialog::on_updateGuiInfo);
+
+      wipdialog->on_updateGuiInfo("Searching for matched polynonimal ...",
+                                  "waitting for update",
+                                  0.0,
+                                  "00:00:00",
+                                  "00:00:00",
+                                  "00:00:00");
+
+      wipdialog->showNormal();
+      wipdialog->raise();
+      wipdialog->activateWindow();
+    }
+  }
+  else
+  {
+    QMessageBox::information(this,
+                             QCoreApplication::applicationName(),
+                             tr("There is no searching task running currently."));
+    return;
+  }
 }

@@ -26,7 +26,7 @@ CalTab::validateParams()
 
 
 void
-MainWindow::on_openFilePushButton_clicked()
+MainWindow::on_crcCalcOpenFilePushButton_clicked()
 {
   ui->crcInputFromFileRadioButton->setChecked(true);
   ui->crcContFmtBinaryBtn->setDisabled(false);
@@ -163,8 +163,8 @@ MainWindow::setupTooltips()
   ui->polyKoopmanRepRadioButton->setToolTip(TIPS_KOOPMAN_POLYNOMIAL);
   ui->polyKoopmanRepRadioButton->setToolTipDuration(TIPS_DURATION_MS);
 
-  ui->crcExpToFileBtn->setToolTip(tr("Export result to file"));
-  ui->crcExpToFileBtn->setToolTipDuration(TIPS_DURATION_MS);
+  ui->crcCalcExportToFilePushButton->setToolTip(tr("Export result to file"));
+  ui->crcCalcExportToFilePushButton->setToolTipDuration(TIPS_DURATION_MS);
 }
 
 

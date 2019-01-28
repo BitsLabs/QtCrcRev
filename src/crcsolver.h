@@ -98,11 +98,7 @@ public:
 private:
   QString m_modelName;
   model_t m_model;
-  bool    m_stopCrcCalculation;
-  bool    m_stopCrcSearchPoly;
-  bool    m_stopCrcSearchAllParameters;
   int     m_id;
-  QMutex  m_mutex;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
   // boost::multiprecision::uint128_t m_table_word128[][256];
@@ -122,13 +118,18 @@ signals:
   void crcSearchPolyNewPoly(model_t model);
   void crcSearchAllParametersNewModel(model_t model);
   void updateStatusBarMessage(QString msg, int timeout);
+  void updateWipGuiInfo(const QString &op,
+                        const QString &extra,
+                        const double  percentage,
+                        const QString &elapsed,
+                        const QString &remain,
+                        const QString &total);
 
 public slots:
   void on_startCrcCalculation(const QString     &filename,
                               const DataType    type,
                               const QByteArray  &bytes,
                               const std::size_t flag);
-  void on_stopCrcCalculation();
   void on_startCrcSearchPoly(const QByteArray &data1,
                              const QByteArray &data2,
                              const int        width,
@@ -141,8 +142,6 @@ public slots:
                                   const QByteArray &data2,
                                   const QByteArray &data3,
                                   const int        width);
-  void on_stopCrcSearchPoly();
-  void on_stopCrcSearchAllParameters();
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);

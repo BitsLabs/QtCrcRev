@@ -6,6 +6,12 @@
 namespace Ui {
 class WorkInProgressDialog;
 }
+enum class wipDialogType
+{
+  kWIP_DIALOG_CRC_CALCULATER,
+  kWIP_DIALOG_CRC_POLY_SEARCH
+};
+
 
 class WorkInProgressDialog : public QDialog
 {
@@ -13,6 +19,9 @@ class WorkInProgressDialog : public QDialog
 public:
   explicit WorkInProgressDialog(QWidget *parent = 0);
   ~WorkInProgressDialog();
+  wipDialogType type() const;
+  void          setType(const wipDialogType &type);
+
 public slots:
   void on_updateGuiInfo(const QString &op,
                         const QString &extra,
@@ -25,10 +34,11 @@ private slots:
   void on_wipBackgroundPushButton_clicked();
   void on_wipClosePushButton_clicked();
   void on_wipPausePushButton_clicked();
-  void on_wipHidePushButton_clicked();
+  void on_wipStopPushButton_clicked();
 
 private:
   Ui::WorkInProgressDialog *ui;
+  wipDialogType m_type;
 };
 
 

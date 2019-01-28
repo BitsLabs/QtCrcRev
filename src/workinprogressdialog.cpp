@@ -3,17 +3,17 @@
 #include "logger.h"
 
 WorkInProgressDialog::WorkInProgressDialog(QWidget *parent)
-  : QDialog(parent)
+  : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
   , ui(new Ui::WorkInProgressDialog)
 {
   ui->setupUi(this);
+  connect(ui->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
 }
 
 
 WorkInProgressDialog::~WorkInProgressDialog()
 {
   delete ui;
-  LOG_INFO("%s called", __FUNCTION__);
 }
 
 
@@ -28,7 +28,7 @@ WorkInProgressDialog::on_updateGuiInfo(const QString &op,
   ui->wipOpNameLabel->setText(op);
   ui->wipExtraInfoLabel->setText(extra);
   ui->wipProgressBar->setValue(static_cast<int>(percentage));
-  ui->wipPercentageLabel->setText(QString::number(percentage, 'f', 2));
+  ui->wipPercentageLabel->setText(QString::number(percentage, 'f', 2) + "%");
   ui->wipElapsedTimeLabel->setText(elapsed);
   ui->wipRemainTimeLabel->setText(remain);
   ui->wipTotalTimeLabel->setText(total);
@@ -53,7 +53,21 @@ WorkInProgressDialog::on_wipPausePushButton_clicked()
 }
 
 
+wipDialogType
+WorkInProgressDialog::type() const
+{
+  return m_type;
+}
+
+
 void
-WorkInProgressDialog::on_wipHidePushButton_clicked()
+WorkInProgressDialog::setType(const wipDialogType &type)
+{
+  m_type = type;
+}
+
+
+void
+WorkInProgressDialog::on_wipStopPushButton_clicked()
 {
 }

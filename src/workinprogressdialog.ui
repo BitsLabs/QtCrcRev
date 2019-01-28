@@ -39,7 +39,7 @@
   </property>
   <layout class="QGridLayout" name="gridLayout">
    <item row="0" column="0">
-    <widget class="QFrame" name="frame">
+    <widget class="QFrame" name="wipInfoFrame">
      <property name="frameShape">
       <enum>QFrame::StyledPanel</enum>
      </property>
@@ -79,7 +79,7 @@
     </widget>
    </item>
    <item row="1" column="0">
-    <widget class="QFrame" name="frame_2">
+    <widget class="QFrame" name="wipTimeFrame">
      <property name="frameShape">
       <enum>QFrame::StyledPanel</enum>
      </property>
@@ -133,7 +133,7 @@
     </widget>
    </item>
    <item row="2" column="0">
-    <widget class="QFrame" name="frame_3">
+    <widget class="QFrame" name="wipCmdFrame">
      <property name="frameShape">
       <enum>QFrame::StyledPanel</enum>
      </property>
@@ -146,13 +146,19 @@
         <property name="text">
          <string>&amp;Background</string>
         </property>
+        <attribute name="buttonGroup">
+         <string notr="true">buttonGroup</string>
+        </attribute>
        </widget>
       </item>
       <item row="0" column="1">
-       <widget class="QPushButton" name="wipClosePushButton">
+       <widget class="QPushButton" name="wipStopPushButton">
         <property name="text">
-         <string>&amp;Close</string>
+         <string>&amp;Stop</string>
         </property>
+        <attribute name="buttonGroup">
+         <string notr="true">buttonGroup</string>
+        </attribute>
        </widget>
       </item>
       <item row="1" column="0">
@@ -160,13 +166,19 @@
         <property name="text">
          <string>&amp;Pause</string>
         </property>
+        <attribute name="buttonGroup">
+         <string notr="true">buttonGroup</string>
+        </attribute>
        </widget>
       </item>
       <item row="1" column="1">
-       <widget class="QPushButton" name="wipHidePushButton">
+       <widget class="QPushButton" name="wipClosePushButton">
         <property name="text">
-         <string>&amp;Hide</string>
+         <string>&amp;Close</string>
         </property>
+        <attribute name="buttonGroup">
+         <string notr="true">buttonGroup</string>
+        </attribute>
        </widget>
       </item>
      </layout>
@@ -176,4 +188,7 @@
  </widget>
  <resources/>
  <connections/>
+ <buttongroups>
+  <buttongroup name="buttonGroup"/>
+ </buttongroups>
 </ui>

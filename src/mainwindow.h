@@ -138,11 +138,12 @@ public slots:
   void on_updateBytesProcessed(quint64 processed, quint64 total);
   void on_memoryAllocationFailure(std::size_t requestsize);
   void on_updateStatusBarMessage(const QString &message, const int timeout);
+  void polysearchthread_finished();
 
 private slots:
   void on_crcResetPushButton_clicked();
   void on_crcCalculatePushButton_clicked();
-  void on_crcShowLookupTablePushButton_clicked();
+  void on_crcCalcShowLookupTablePushButton_clicked();
   void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
   void on_crcInputFromFileRadioButton_toggled(bool checked);
   void on_polyNormalRepRadioButton_clicked(bool checked);
@@ -153,7 +154,7 @@ private slots:
   void on_customAlgorithmRadioButton_toggled(bool checked);
   void on_nondirectInitRadioButton_clicked(bool checked);
   void on_directInitRadioButton_clicked(bool checked);
-  void on_openFilePushButton_clicked();
+  void on_crcCalcOpenFilePushButton_clicked();
   void on_crcDirectInputRadioButton_toggled(bool checked);
   void on_hexDumpQByteArrayDone(const QString &text);
   void on_crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool cancelled);
@@ -163,7 +164,7 @@ private slots:
   void on_openFileMenu();
   void on_openRecentFileMenu();
   void on_aboutMenu();
-  void on_crcExpToFileBtn_clicked(bool checked);
+  void on_crcCalcExportToFilePushButton_clicked(bool checked);
   void on_crcCalculatorToolButton_clicked();
   void on_btnEncry_clicked();
   void on_btnUtils_clicked();
@@ -182,7 +183,11 @@ private slots:
   void on_crcFinderSearchPolyDone(int tag);
   void on_crcFinderSearchPolyNewPoly(model_t model);
   void on_crcFinderSearchAllNewModel(model_t model);
-  void on_tabs_currentChanged(int index);
+  void on_crcTabs_currentChanged(int index);
+
+  void on_crcCalcShowStatusPushButton_clicked();
+
+  void on_crcFinderShowStatusPushButton_clicked();
 
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
@@ -209,8 +214,8 @@ private:
   Ui::MainWindow *ui;
   // LookupTableWindow    *m_lookuptableWindow;
   // WorkInProgressDialog *m_wipDialog;
-  QProgressBar *m_progressBar;
-  QClipboard   *m_clipboard;
+  // QProgressBar *m_progressBar;
+  QClipboard *m_clipboard;
   // QLabel     *m_statusLabel;
 
   // crc solver
