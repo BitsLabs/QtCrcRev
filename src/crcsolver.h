@@ -51,7 +51,20 @@ struct CrcParams
   quint64 check_h;
   quint64 check;
   QString checkstr;
+  bool operator==(const CrcParams &c2) const
+  {
+    return (this->width == c2.width)
+           && (this->refin == c2.refin)
+           && (this->refout == c2.refout)
+           && (this->poly == c2.poly)
+           && (this->poly_h == c2.poly_h)
+           && (this->init == c2.init)
+           && (this->init_h == c2.init_h)
+           && (this->xorout == c2.xorout)
+           && (this->xorout_h == c2.xorout_h);
+  }
 };
+Q_DECLARE_METATYPE(CrcParams)
 
 enum class DataType
 {
@@ -90,7 +103,7 @@ public:
   QString                          getSlicingBy8LookupTableStr() const;
   bool                             exportLookupTableToFile(const QString &filename);
   bool                             generateSourceCodeToFile(const QString &dirname, const QString &name);
-  void                             setupCrcModel(const CrcParams &model);
+  void                             setupCrcModel(const CrcParams &param);
 
   bool                             getId() const;
   void                             setId(int id);
@@ -115,8 +128,8 @@ signals:
   void memoryAllocationFailed(std::size_t requestsize);
   void crcSearchPolyDone(int tag);
   void crcSearchAllParametersDone(int tag);
-  void crcSearchPolyNewPoly(model_t model);
-  void crcSearchAllParametersNewModel(model_t model);
+  void crcSearchPolyNewPoly(CrcParams params);
+  void crcSearchAllParametersNewModel(CrcParams param);
   void updateStatusBarMessage(QString msg, int timeout);
   void updateWipGuiInfo(const QString &op,
                         const QString &extra,
@@ -195,6 +208,7 @@ private:
                          const int     width,
                          const bool    refin,
                          const bool    refout);
+  void generate_crc_table128();
 };
 
 

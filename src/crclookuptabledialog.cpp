@@ -43,16 +43,16 @@ CrcLookupTableDialog::~CrcLookupTableDialog()
 
 
 void
-CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &crcmodel)
+CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &param)
 {
-  ui->CRCWidthLableValue->setText(QString::number(crcmodel.width, 10));
-  ui->CRCPolynomLabelValue->setText(QString("0x") + QString::number(crcmodel.poly, 16).toUpper());
-  ui->CRCInitValueLabelValue->setText(QString("0x") + QString::number(crcmodel.init, 16).toUpper());
-  ui->CRCFinalXORValueLabelValue->setText(QString("0x") + QString::number(crcmodel.xorout, 16).toUpper());
-  ui->CRCNameLabel->setText(crcmodel.name);
-  ui->CRCCheckLabel->setText(QString("0x") + QString::number(crcmodel.check, 16).toUpper());
+  ui->CRCWidthLableValue->setText(QString::number(param.width, 10));
+  ui->CRCPolynomLabelValue->setText(QString("0x") + QString::number(param.poly, 16).toUpper());
+  ui->CRCInitValueLabelValue->setText(QString("0x") + QString::number(param.init, 16).toUpper());
+  ui->CRCFinalXORValueLabelValue->setText(QString("0x") + QString::number(param.xorout, 16).toUpper());
+  ui->CRCNameLabel->setText(param.name);
+  ui->CRCCheckLabel->setText(QString("0x") + QString::number(param.check, 16).toUpper());
 
-  if (crcmodel.refout)
+  if (param.refout)
   {
     ui->CRCReflectOutputLabelValue->setText("True");
   }
@@ -61,7 +61,7 @@ CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &crcmodel)
     ui->CRCReflectOutputLabelValue->setText("False");
   }
 
-  if (crcmodel.refin)
+  if (param.refin)
   {
     ui->CRCReflectInputLabelValue->setText("True");
     ui->crcSlicingBy8LookupTableRadioButton->setChecked(true);

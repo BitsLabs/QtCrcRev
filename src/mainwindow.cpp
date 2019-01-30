@@ -60,6 +60,7 @@ MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui(new Ui::MainWindow)
   , m_crcIsCalculating(false)
+  , m_crcIsSearching(false)
 {
   setWindowTitle(PRODUCT_PRODUCT_NAME);
   ui->setupUi(this);
@@ -73,12 +74,13 @@ MainWindow::MainWindow(QWidget *parent)
   // m_wipDialog         = new WorkInProgressDialog;
 
   // adjust the margions
-  ui->stackedWidget->layout()->setContentsMargins(0, 0, 0, 0);
-  ui->topframe->layout()->setContentsMargins(0, 0, 0, 0);
-  ui->crcCmdFrame->layout()->setContentsMargins(0, 0, 0, 0);
-  ui->crcCalculatorTab->layout()->setContentsMargins(0, 0, 0, 0);
-  ui->pageCRC->layout()->setContentsMargins(0, 0, 0, 0);
-
+#if 1
+  ui->stackedWidget->layout()->setContentsMargins(6, 6, 6, 6);
+  ui->topframe->layout()->setContentsMargins(2, 2, 2, 2);
+  ui->crcCmdFrame->layout()->setContentsMargins(2, 2, 2, 2);
+  ui->crcCalculatorTab->layout()->setContentsMargins(2, 2, 2, 2);
+  ui->pageCRC->layout()->setContentsMargins(2, 2, 2, 2);
+#endif
   // show the crc frame first
   ui->stackedWidget->setCurrentIndex(0);
 
@@ -189,7 +191,6 @@ MainWindow::MainWindow(QWidget *parent)
   ui->crcInputFilePathLineEdit->installEventFilter(this);
 
 
-  // crc finder tab setup
   // crc finder input filter
   ui->crcFinderPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
   ui->crcFinderPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
@@ -344,7 +345,7 @@ MainWindow::closeEvent(QCloseEvent *event)
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
                             QCoreApplication::applicationName(),
-                            tr("The requested tasks are still running, are you sure to exit?\n"),
+                            tr("There are still some tasks are running, do you really want to exit?\n"),
                             QMessageBox::No | QMessageBox::Yes,
                             QMessageBox::No);
 
@@ -1705,7 +1706,6 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
   m_crcCalculatorSolver->moveToThread(&m_crcCalculateThread);
   m_crcCalculateThread.start();
   emit startCrcCalculation(filename, filetype, data, flag);
-  LOG_TRACE("emit startCrcCalculation");
 }
 
 
@@ -1750,7 +1750,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
             &MainWindow::on_crcFinderSearchAllNewModel,
             Qt::UniqueConnection);
 
-    connect(t, &QThread::finished, this, &MainWindow::polysearchthread_finished);
+    connect(t, &QThread::finished, this, &MainWindow::polysearchthread_finished, Qt::UniqueConnection);
 
     if (i == 0)
     {
@@ -2083,6 +2083,18 @@ MainWindow::setInitRadioButtonChecked(bool direct)
   {
     ui->nondirectInitRadioButton->setChecked(true);
   }
+}
+
+
+void
+MainWindow::createCrcSearchThreads()
+{
+}
+
+
+void
+MainWindow::destroyCrcSearchThreads()
+{
 }
 
 
@@ -2726,6 +2738,10 @@ MainWindow::on_crcFinderSearchPolyRadioButton_toggled(bool checked)
     ui->crcFinderXorInitialValueLabel->setVisible(false);
     ui->crcFinderFinalXorValueLineEdit->setVisible(false);
     ui->crcFinderXorOutValueLabel->setVisible(false);
+    ui->crcFinderResultsInitValueLineEdit->hide();
+    ui->crcFinderResultsXorValueLineEdit->hide();
+    ui->crcFinderResultInitValueLabel->hide();
+    ui->crcFinderResultXoroutValueLabel->hide();
     m_crcFinder.setSearchPolyOnly(true);
   }
 }
@@ -2742,6 +2758,10 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
     ui->crcFinderXorInitialValueLabel->setVisible(true);
     ui->crcFinderFinalXorValueLineEdit->setVisible(true);
     ui->crcFinderXorOutValueLabel->setVisible(true);
+    ui->crcFinderResultsInitValueLineEdit->show();
+    ui->crcFinderResultsXorValueLineEdit->show();
+    ui->crcFinderResultInitValueLabel->show();
+    ui->crcFinderResultXoroutValueLabel->show();
     m_crcFinder.setSearchPolyOnly(false);
   }
 }
@@ -2779,17 +2799,28 @@ MainWindow::on_crcFinderSearchPolyDone(int tag)
 
 
 void
-MainWindow::on_crcFinderSearchPolyNewPoly(model_t model)
+MainWindow::on_crcFinderSearchPolyNewPoly(CrcParams param)
 {
-  LOG_INFO("%s: received signal poly: %jX,", __FUNCTION__, model.poly);
-  m_crcFinderResult.push_back(model);
+  LOG_INFO("%s: received signal poly: %llX,", __FUNCTION__, param.poly);
+
+  for (int i = 0; i < m_crcFinderResult.size(); i++)
+  {
+    if (param == m_crcFinderResult[i])
+    {
+      return;
+    }
+  }
+
+  m_crcFinderResult.push_back(param);
+  ui->crcFinderResultsComboBox->addItem(param.name);
+  ui->crcFinderResultsComboBox->setCurrentText(param.name);
 }
 
 
 void
-MainWindow::on_crcFinderSearchAllNewModel(model_t model)
+MainWindow::on_crcFinderSearchAllNewModel(CrcParams param)
 {
-  LOG_INFO("%s: received signal model.width: %d, model.poly: %lX", __FUNCTION__, model.width, model.poly);
+  LOG_INFO("%s: received signal model.width: %d, model.poly: %llX", __FUNCTION__, param.width, param.poly);
 }
 
 
@@ -2886,5 +2917,26 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
                              QCoreApplication::applicationName(),
                              tr("There is no searching task running currently."));
     return;
+  }
+}
+
+
+void
+MainWindow::on_crcFinderResultsComboBox_currentIndexChanged(const QString &arg1)
+{
+  for (int i = 0; i < m_crcFinderResult.size(); i++)
+  {
+    CrcParams param = m_crcFinderResult[i];
+
+    if (param.name.contains(arg1, Qt::CaseInsensitive))
+    {
+      ui->crcFinderResultsWidthValueLineEdit->setText(QString::number(param.width, 10));
+      ui->crcFinderResultsPolyValueLineEdit->setText(QString::number(param.poly, 16).toUpper());
+      ui->crcFinderResultsInitValueLineEdit->setText(QString::number(param.init, 16).toUpper());
+      ui->crcFinderResultsInitValueLineEdit->setText(QString::number(param.xorout, 16).toUpper());
+      ui->crcFinderResultsReflectInputValueLineEdit->setText(param.refin ? "True" : "False");
+      ui->crcFinderResultsReflectResultValueLineEdit->setText(param.refout ? "True" : "False");
+      return;
+    }
   }
 }

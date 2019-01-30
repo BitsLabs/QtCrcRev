@@ -1004,12 +1004,6 @@ secondsToDhms(quint64 duration)
   int hours = (int)(duration % 24);
   int days  = (int)(duration / 24);
 
-  if (  (hours == 0)
-     && (days == 0))
-  {
-    return res.sprintf("%02d:%02d", minutes, seconds);
-  }
-
   if (days == 0)
   {
     return res.sprintf("%02d:%02d:%02d", hours, minutes, seconds);

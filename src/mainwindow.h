@@ -129,6 +129,8 @@ private:
   QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
   void       setPolyRepRadioButtonChecked(PolyRep rep);
   void       setInitRadioButtonChecked(bool direct);
+  void       createCrcSearchThreads();
+  void       destroyCrcSearchThreads();
 
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
@@ -181,13 +183,15 @@ private slots:
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
   void on_crcFinderSearchPolyDone(int tag);
-  void on_crcFinderSearchPolyNewPoly(model_t model);
-  void on_crcFinderSearchAllNewModel(model_t model);
+  void on_crcFinderSearchPolyNewPoly(CrcParams param);
+  void on_crcFinderSearchAllNewModel(CrcParams param);
   void on_crcTabs_currentChanged(int index);
 
   void on_crcCalcShowStatusPushButton_clicked();
 
   void on_crcFinderShowStatusPushButton_clicked();
+
+  void on_crcFinderResultsComboBox_currentIndexChanged(const QString &arg1);
 
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
@@ -224,7 +228,7 @@ private:
   QThread            m_hexDumpQByteArrayThread;
   QThread            m_crcCalculateThread;
   QList<QThread *>   m_crcSearchThreadList;
-  QList<model_t>     m_crcFinderResult;
+  QList<CrcParams>   m_crcFinderResult;
   QList<CrcSolver *> m_crcSearchSolverList;
   quint32            m_taskState;
 

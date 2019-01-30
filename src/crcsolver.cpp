@@ -44,21 +44,21 @@ CrcSolver::~CrcSolver()
 
 
 void
-CrcSolver::setupCrcModel(const CrcParams &model)
+CrcSolver::setupCrcModel(const CrcParams &param)
 {
-  m_modelName       = model.name;
+  m_modelName       = param.name;
   m_model.name      = const_cast<char *>(m_modelName.toStdString().c_str());
-  m_model.width     = model.width;
-  m_model.poly      = model.poly;
-  m_model.poly_hi   = model.poly_h;
-  m_model.init      = model.init;
-  m_model.init_hi   = model.init_h;
-  m_model.ref       = model.refin;
-  m_model.rev       = model.refout;
-  m_model.xorout    = model.xorout;
-  m_model.xorout_hi = model.xorout_h;
-  m_model.check     = model.check;
-  m_model.check_hi  = model.check_h;
+  m_model.width     = param.width;
+  m_model.poly      = param.poly;
+  m_model.poly_hi   = param.poly_h;
+  m_model.init      = param.init;
+  m_model.init_hi   = param.init_h;
+  m_model.ref       = param.refin;
+  m_model.rev       = param.refout;
+  m_model.xorout    = param.xorout;
+  m_model.xorout_hi = param.xorout_h;
+  m_model.check     = param.check;
+  m_model.check_hi  = param.check_h;
   m_model.res       = 0;
   m_model.res_hi    = 0;
 }
@@ -162,12 +162,52 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
     quint64       durationms  = 0;
     QElapsedTimer elapsedtimer;
     elapsedtimer.start();
-    emit          updateStatusBarMessage(tr("Searching ..."), 0);
-    QString       wipopname(tr("Searching for matched polynominals ..."));
-    QString       wipextrainfo(QString(tr("Reflect Input: %1, Reflect Output: %2")).arg(refin ? "True" : "False").arg(
-                                 refout ? "True" : "False"));
-    emit          updateWipGuiInfo(wipopname, wipextrainfo, 0.0, "00:00:00", "00:00:00", "00:00:00");
-    emit          updateStatusBarMessage(QString(tr("Searching for matched polynominal ...")), 0);
+
+    QElapsedTimer refreshtimer;
+    refreshtimer.start();
+
+
+    emit    updateStatusBarMessage(tr("Searching ..."), 0);
+    QString wipopname(tr("Searching for matched polynominals ..."));
+    QString wipextrainfo(QString(tr("Reflect Input: %1, Reflect Output: %2")).arg(refin ? "True" : "False").arg(
+                           refout ? "True" : "False"));
+    emit    updateWipGuiInfo(wipopname, wipextrainfo, 0.0, "00:00:00", "00:00:00", "00:00:00");
+    emit    updateStatusBarMessage(QString(tr("Searching for matched polynominal ...")), 0);
+
+    // check predefined algorithms first
+    int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+
+    for (int j = 0; j < predefinednum; j++)
+    {
+      CrcParams param = constants::kPredefinedCrcAlgorithms[j];
+
+
+      if (param.width == width)
+      {
+        LOG_INFO("Try %s", param.name.toStdString().c_str());
+        setupCrcModel(param);
+        QByteArray  indata1 = QByteArray(data1.constData(), len);
+        std::size_t processed;
+        boost::multiprecision::uint128_t crcval1 = calculator(indata1, processed);
+        quint64     crc1hi, crc1lo;
+        utils::decompose128(crcval1, crc1hi, crc1lo);
+        QByteArray  indata2 = QByteArray(data2.constData(), len);
+        boost::multiprecision::uint128_t crcval2 = calculator(indata2, processed);
+        quint64     crc2hi, crc2lo;
+        utils::decompose128(crcval2, crc2hi, crc2lo);
+
+        if (  (crc1lo == crc1)
+           && (crc2lo == crc2))
+        {
+          emit crcSearchPolyNewPoly(param);
+        }
+      }
+    }
+
+
+    QString elapsedtimestr;
+    QString totaltimestr;
+    QString remaintimestr;
 
     for (quint64 poly = mys; poly <= mye; poly++)
     {
@@ -182,12 +222,22 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
         if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
         {
           LOG_INFO("find poly candidate as 0x%llX", poly);
-          model_t model;
-          model.width = width;
-          model.poly  = poly;
-          model.ref   = refin;
-          model.rev   = refout;
-          emit crcSearchPolyNewPoly(model);
+          CrcParams param;
+          param.width    = width;
+          param.poly_h   = 0;
+          param.poly     = poly;
+          param.refin    = refin;
+          param.refout   = refout;
+          param.init_h   = 0;
+          param.init     = 0;
+          param.xorout_h = 0;
+          param.xorout   = 0;
+          param.check_h  = 0;
+          param.check    = 0;
+          param.checkstr = "123456789";
+          param.name     =
+            QString("CRC-%1-%2").arg(width, 2, 10, QChar('0')).arg(poly, (width + 3) / 4, 16, QChar('0')).toUpper();
+          emit crcSearchPolyNewPoly(param);
         }
       }
 
@@ -195,21 +245,22 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       quint64 calculated = poly - mys;
       curprogress = (calculated * 1.0f) / (total * 1.0f);
 
-      if (  ((curprogress - preprogress) * 100.0 >= 0.01)
+      if (  (refreshtimer.elapsed() >= 1000)
          && (id == 0))
       {
-        elapsedms  = elapsedtimer.elapsed();
-        durationms = elapsedms / curprogress;
-        QString elapsedsec   = utils::secondsToDhms(elapsedms / 1000);
-        QString totalsec     = utils::secondsToDhms(durationms / 1000);
-        QString remainingsec = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        elapsedms      = elapsedtimer.elapsed();
+        durationms     = elapsedms / curprogress;
+        elapsedtimestr = utils::secondsToDhms(elapsedms / 1000);
+        totaltimestr   = utils::secondsToDhms(durationms / 1000);
+        remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
         /*INDENT_DISABLE*/
         QString statusmsg = QString("Searching for matched polynominal, %1% completed")
                               .arg(curprogress * 100, 6, 'f', 2, ' ');
         /*INDENT_ENABLE*/
         emit updateStatusBarMessage(statusmsg, 0);
-        emit updateWipGuiInfo(wipopname, wipextrainfo, curprogress *100, elapsedsec, remainingsec, totalsec);
+        emit updateWipGuiInfo(wipopname, wipextrainfo, curprogress *100, elapsedtimestr, remaintimestr, totaltimestr);
         preprogress = curprogress;
+        refreshtimer.restart();
       }
 
       if (QThread::currentThread()->isInterruptionRequested())
@@ -218,6 +269,8 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       }
     }
 
+    emit updateStatusBarMessage("Search for polynominal completed", 0);
+    emit updateWipGuiInfo(wipopname, wipextrainfo, 1.0 * 100, totaltimestr, "00:00:00", totaltimestr);
     emit crcSearchPolyDone(tag);
     emit updateStatusBarMessage(QString(tr("Seach for polynominal completed")), 0);
   }
@@ -1234,7 +1287,8 @@ CrcSolver::generateUint128bitLookuptable()
   boost::multiprecision::uint128_t crcmask;
   boost::multiprecision::uint128_t polynom;
 
-  crcmask    = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - m_model.width);
+
+  crcmask    = (((static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1)) - 1) << 1) | 1;
   crchighbit = static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1);
   polynom    = utils::compose128(m_model.poly_hi, m_model.poly);
 
@@ -1276,7 +1330,8 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
   boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
-  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+  boost::multiprecision::uint128_t crcmask =
+    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
 
   /* if requested, return the initial CRC */
   if (buf == NULL)
@@ -1334,6 +1389,30 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
     crc >>= shift;
     crc  &= crcmask;
   }
+  else if (model->width <= 8)
+  {
+    unsigned shift;
+
+    shift  = 8 - model->width;             /* 0..7 */
+    poly <<= shift;
+    crc  <<= shift;
+
+    while (len--)
+    {
+      crc ^= *buf++;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
+    }
+
+    crc >>= shift;
+    crc  &= crcmask;
+  }
   else
   {
     boost::multiprecision::uint128_t bitmask;
@@ -1372,10 +1451,12 @@ boost::multiprecision::uint128_t
 CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, size_t count)
 {
   boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
-  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+  boost::multiprecision::uint128_t crcmask =
+    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
+  boost::multiprecision::uint128_t xorout = utils::compose128(model->xorout_hi, model->xorout);
 
   /* pre-process the CRC */
-  crc ^= model->xorout;
+  crc ^= xorout;
 
   if (model->rev)
   {
@@ -1389,7 +1470,7 @@ CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, si
 
     while (count--)
     {
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
+      crc = ((crc & 1) == 1) ? (crc >> 1) ^ poly : crc >> 1;
     }
   }
   else
@@ -1398,7 +1479,7 @@ CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, si
 
     while (count--)
     {
-      crc = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc = ((crc & bitmask) == 1) ? (crc << 1) ^ poly : crc << 1;
     }
 
     crc &= crcmask;
@@ -1410,7 +1491,7 @@ CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, si
     crc = utils::reverse128(crc, model->width);
   }
 
-  return (crc ^ (utils::compose128(model->xorout_hi, model->xorout))) & crcmask;
+  return (crc ^ xorout) & crcmask;
 }
 
 
@@ -1446,7 +1527,9 @@ boost::multiprecision::uint128_t
 CrcSolver::crc_bytewise128(model_t *model, boost::multiprecision::uint128_t crc, void const *data, size_t len)
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
-  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+  boost::multiprecision::uint128_t crcmask =
+    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
+
 
   /* if requested, return the initial CRC */
   if (buf == NULL)
@@ -1558,8 +1641,8 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
   unsigned      little, top, shift;
-  unsigned      wordchars128 = 16;
-  unsigned      wordbits128  = 128;
+  unsigned      charofword128 = 16;
+  unsigned      bitofword128  = 128;
 
   /* if requested, return the initial CRC */
   if (buf == NULL)
@@ -1567,12 +1650,14 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
     return utils::compose128(model->init_hi, model->init);
   }
 
-  boost::multiprecision::uint128_t crcmask = static_cast<boost::multiprecision::uint128_t>(~0) >> (128 - model->width);
+  boost::multiprecision::uint128_t crcmask =
+    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
+
 
   /* prepare common constants */
   little = 1;
   little = *((unsigned char *)(&little));
-  top    = model->ref ? 0 : wordbits128 - (model->width > 8 ? model->width : 8);
+  top    = model->ref ? 0 : bitofword128 - (model->width > 8 ? model->width : 8);
   shift  = model->width <= 8 ? 8 - model->width : model->width - 8;
 
   /* pre-process the CRC */
@@ -1587,7 +1672,7 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
     crc &= crcmask;
 
     while (  len
-          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+          && ((ptrdiff_t)buf & (charofword128 - 1)))
     {
       crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
       len--;
@@ -1598,7 +1683,7 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
     crc <<= shift;
 
     while (  len
-          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+          && ((ptrdiff_t)buf & (charofword128 - 1)))
     {
       crc = m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
       len--;
@@ -1607,7 +1692,7 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
   else
   {
     while (  len
-          && ((ptrdiff_t)buf & (wordchars128 - 1)))
+          && ((ptrdiff_t)buf & (charofword128 - 1)))
     {
       crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
       len--;
@@ -1615,7 +1700,7 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
   }
 
   /* process as many word_t's as are available */
-  if (len >= wordchars128)
+  if (len >= charofword128)
   {
     crc <<= top;
 
@@ -1631,26 +1716,26 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
         crc ^= *(word_t const *)buf;
 
         /*INDENT_DISABLE*/
-        crc  =  m_table_word128[static_cast<int>((wordchars128 - 1 ) * 256 + ((crc >> 0  ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 2 ) * 256 + ((crc >> 8  ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 3 ) * 256 + ((crc >> 16 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 4 ) * 256 + ((crc >> 24 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 5 ) * 256 + ((crc >> 32 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 6 ) * 256 + ((crc >> 40 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 7 ) * 256 + ((crc >> 48 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 8 ) * 256 + ((crc >> 56 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 9 ) * 256 + ((crc >> 64 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 10) * 256 + ((crc >> 72 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 11) * 256 + ((crc >> 80 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 12) * 256 + ((crc >> 88 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 13) * 256 + ((crc >> 96 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 14) * 256 + ((crc >> 104) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 15) * 256 + ((crc >> 112) & 0xff))] ^
-                m_table_word128[static_cast<int>((wordchars128 - 16) * 256 + ((crc >> 120) & 0xff))];
-        buf += wordchars128;
-        len -= wordchars128;
+        crc  =  m_table_word128[static_cast<int>((charofword128 - 1 ) * 256 + ((crc >> 0  ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 2 ) * 256 + ((crc >> 8  ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 3 ) * 256 + ((crc >> 16 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 4 ) * 256 + ((crc >> 24 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 5 ) * 256 + ((crc >> 32 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 6 ) * 256 + ((crc >> 40 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 7 ) * 256 + ((crc >> 48 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 8 ) * 256 + ((crc >> 56 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 9 ) * 256 + ((crc >> 64 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 10) * 256 + ((crc >> 72 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 11) * 256 + ((crc >> 80 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 12) * 256 + ((crc >> 88 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 13) * 256 + ((crc >> 96 ) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 14) * 256 + ((crc >> 104) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 15) * 256 + ((crc >> 112) & 0xff))] ^
+                m_table_word128[static_cast<int>((charofword128 - 16) * 256 + ((crc >> 120) & 0xff))];
+        buf += charofword128;
+        len -= charofword128;
         /*INDENT_ENABLE*/
-      } while (len >= wordchars128);
+      } while (len >= charofword128);
 
       if (!model->ref)
       {
@@ -1685,9 +1770,9 @@ CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc,
                 m_table_word128[static_cast<int>(14 * 256 + ((crc >> 112)  & 0xff))] ^
                 m_table_word128[static_cast<int>(15 * 256 + ((crc >> 120)  & 0xff))];
         /*INDENT_ENABLE*/
-        buf += wordchars128;
-        len -= wordchars128;
-      } while (len >= wordchars128);
+        buf += charofword128;
+        len -= charofword128;
+      } while (len >= charofword128);
 
       if (model->ref)
       {
@@ -1944,4 +2029,48 @@ CrcSolver::homogeneousCrc(const char    *data,
   }
 
   return crcval;
+}
+
+
+void
+CrcSolver::generate_crc_table128()
+{
+  // make CRC lookup table used by table algorithms
+  boost::multiprecision::uint128_t crcmask =
+    (((static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1)) - 1) << 1) | 1;
+  boost::multiprecision::uint128_t polynom = utils::compose128(m_model.poly_hi, m_model.poly);
+  boost::multiprecision::uint128_t crchighbit = static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1);
+  int i, j;
+  boost::multiprecision::uint128_t bit, crc;
+
+  for (i = 0; i < 256; i++)
+  {
+    crc = (boost::multiprecision::uint128_t)i;
+
+    if (m_model.ref)
+    {
+      crc = utils::reflect128(crc, 8);
+    }
+
+    crc <<= m_model.width - 8;
+
+    for (j = 0; j < 8; j++)
+    {
+      bit   = crc & crchighbit;
+      crc <<= 1;
+
+      if (bit == 1)
+      {
+        crc ^= polynom;
+      }
+    }
+
+    if (m_model.ref)
+    {
+      crc = utils::reflect128(crc, m_model.width);
+    }
+
+    crc &= crcmask;
+    m_table_byte128[i] = crc;
+  }
 }
