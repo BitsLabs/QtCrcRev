@@ -64,7 +64,7 @@ struct CrcParams
            && (this->xorout_h == c2.xorout_h);
   }
 };
-Q_DECLARE_METATYPE(CrcParams)
+Q_DECLARE_METATYPE(CrcParams);
 
 enum class DataType
 {
@@ -72,13 +72,24 @@ enum class DataType
   kDATATYPE_REGULAR_ENCODED,
   kDATATYPE_UNKNOWN
 };
-Q_DECLARE_METATYPE(DataType) enum class PolyRep
+Q_DECLARE_METATYPE(DataType);
+
+enum class PolyRep
 {
   kPOLYREP_NORMAL,
   kPOLYREP_REVERSED,
   kPOLYREP_RECIPROCAL,
   kPOLYREP_KOOPMAN
 };
+
+enum class SolverState
+{
+  kSOLVER_STATE_NULL,
+  kSOLVER_STATE_READY,
+  kSOLVER_STATE_PAUSED,
+  kSOLVER_STATE_PLAYING
+};
+Q_DECLARE_METATYPE(SolverState);
 
 enum class CrcMethod
 {
@@ -111,7 +122,8 @@ public:
 private:
   QString m_modelName;
   model_t m_model;
-  int     m_id;
+  int     m_myId;
+  bool    m_pauseSearch;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
   // boost::multiprecision::uint128_t m_table_word128[][256];
@@ -131,19 +143,20 @@ signals:
   void crcSearchPolyNewPoly(CrcParams params);
   void crcSearchAllParametersNewModel(CrcParams param);
   void updateStatusBarMessage(QString msg, int timeout);
-  void updateWipGuiInfo(const QString &op,
-                        const QString &extra,
-                        const double  percentage,
-                        const QString &elapsed,
-                        const QString &remain,
-                        const QString &total);
+  void updateWipGuiInfo(const QString     &op,
+                        const QString     &extra,
+                        const double      percentage,
+                        const QString     &elapsed,
+                        const QString     &remain,
+                        const QString     &total,
+                        const SolverState runningstate);
 
 public slots:
   void on_startCrcCalculation(const QString     &filename,
                               const DataType    type,
                               const QByteArray  &bytes,
                               const std::size_t flag);
-  void on_startCrcSearchPoly(const QByteArray &data1,
+  void on_startCrcPolySearch(const QByteArray &data1,
                              const QByteArray &data2,
                              const int        width,
                              const quint64    polystart,
@@ -151,10 +164,11 @@ public slots:
                              const bool       refin,
                              const bool       refout,
                              const int        tag);
-  void on_startCrcSearchAllParams(const QByteArray &data1,
-                                  const QByteArray &data2,
-                                  const QByteArray &data3,
-                                  const int        width);
+  void on_startCrcParamsSearch(const QByteArray &data1,
+                               const QByteArray &data2,
+                               const QByteArray &data3,
+                               const int        width);
+  void on_pauseCrcSearch(bool paused);
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);

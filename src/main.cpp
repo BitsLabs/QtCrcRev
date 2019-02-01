@@ -80,6 +80,7 @@ registerMetaTypes()
   qRegisterMetaType<std::size_t>("std::size_t");
   qRegisterMetaType<Qt::HANDLE>("Qt::HANDLE");
   qRegisterMetaType<model_t>("model_t");
+  qRegisterMetaType<SolverState>("SolverState");
 }
 
 

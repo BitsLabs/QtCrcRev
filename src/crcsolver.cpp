@@ -67,14 +67,14 @@ CrcSolver::setupCrcModel(const CrcParams &param)
 bool
 CrcSolver::getId() const
 {
-  return m_id;
+  return m_myId;
 }
 
 
 void
 CrcSolver::setId(int id)
 {
-  m_id = id;
+  m_myId = id;
 }
 
 
@@ -108,7 +108,7 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
 
 
 void
-CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
+CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                                  const QByteArray &data2,
                                  const int        width,
                                  const quint64    polystart,
@@ -117,17 +117,19 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
                                  const bool       refout,
                                  const int        tag)
 {
-  int id    = tag & 0xFF;
-  int total = tag >> 8;
+  int id          = tag & 0xFF;
+  int total       = tag >> 8;
+  int interrupted = false;
 
-  if (m_id == id)
+  if (m_myId == id)
   {
     // m_stopCrcSearchPoly = false;
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
+
 #if 0
-    LOG_INFO(
+    LOG_TRACE(
       "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
       static_cast<void *>(QThread::currentThreadId()),
       id,
@@ -157,43 +159,63 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
     int           len         = data1.size() - crcbytes;
     quint64       total       = mye - mys;
     double        curprogress = 0.0;
-    double        preprogress = 0.0;
     quint64       elapsedms   = 0;
     quint64       durationms  = 0;
+    QString       elapsedtimestr;
+    QString       totaltimestr;
+    QString       remaintimestr;
     QElapsedTimer elapsedtimer;
-    elapsedtimer.start();
-
     QElapsedTimer refreshtimer;
+
+    elapsedtimer.start();
     refreshtimer.start();
 
+    emit    updateStatusBarMessage(tr("Searching for polynominals ..."), 0);
+    QString wipopname = QString(tr("Searching for polynominals ..."));
 
-    emit    updateStatusBarMessage(tr("Searching ..."), 0);
-    QString wipopname(tr("Searching for matched polynominals ..."));
-    QString wipextrainfo(QString(tr("Reflect Input: %1, Reflect Output: %2")).arg(refin ? "True" : "False").arg(
-                           refout ? "True" : "False"));
-    emit    updateWipGuiInfo(wipopname, wipextrainfo, 0.0, "00:00:00", "00:00:00", "00:00:00");
-    emit    updateStatusBarMessage(QString(tr("Searching for matched polynominal ...")), 0);
+    /*INDENT_DISABLE*/
+    QString wipextrainfo = QString(tr("Reflect Input: %1, Reflect Output: %2"))
+                             .arg(refin ? "True" : "False")
+                             .arg(refout ? "True" : "False");
+    /*INDENT_ENABLE*/
+
+    if (m_myId == 0)
+    {
+      emit updateWipGuiInfo(wipopname,
+                            wipextrainfo,
+                            0.0,
+                            "00:00:01",
+                            "00:00:01",
+                            "00:00:01",
+                            SolverState::kSOLVER_STATE_PLAYING);
+    }
 
     // check predefined algorithms first
     int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
 
     for (int j = 0; j < predefinednum; j++)
     {
+      QCoreApplication::processEvents();
       CrcParams param = constants::kPredefinedCrcAlgorithms[j];
 
-
-      if (param.width == width)
+      if (  (param.width == width)
+         && (m_myId == 0))
       {
-        LOG_INFO("Try %s", param.name.toStdString().c_str());
-        setupCrcModel(param);
-        QByteArray  indata1 = QByteArray(data1.constData(), len);
+        emit        updateStatusBarMessage(QString(tr("Checking predefined algorithm: %1").arg(param.name)), 0);
         std::size_t processed;
+
+        // need reset the model everything before a new crc calculation.
+        // the model information will be changed during the calculation process
+        setupCrcModel(param);
+        QByteArray indata1 = QByteArray(data1.constData(), len);
         boost::multiprecision::uint128_t crcval1 = calculator(indata1, processed);
-        quint64     crc1hi, crc1lo;
+        quint64    crc1hi, crc1lo;
         utils::decompose128(crcval1, crc1hi, crc1lo);
-        QByteArray  indata2 = QByteArray(data2.constData(), len);
+
+        setupCrcModel(param);
+        QByteArray indata2 = QByteArray(data2.constData(), len);
         boost::multiprecision::uint128_t crcval2 = calculator(indata2, processed);
-        quint64     crc2hi, crc2lo;
+        quint64    crc2hi, crc2lo;
         utils::decompose128(crcval2, crc2hi, crc2lo);
 
         if (  (crc1lo == crc1)
@@ -202,15 +224,79 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
           emit crcSearchPolyNewPoly(param);
         }
       }
+
+      // update the WorkInProgress Dialog GUI information now
+      QString wippredefinedinfo(tr("Checking prefined algorithm: %1 ...").arg(param.name));
+
+      curprogress = ((j + 1) * 1.0f) / (predefinednum * 1.0f);
+
+      if (  (refreshtimer.elapsed() >= 1000)
+         && (m_myId == 0))
+      {
+        elapsedms      = elapsedtimer.elapsed();
+        durationms     = elapsedms / curprogress;
+        elapsedtimestr = utils::secondsToDhms(elapsedms / 1000);
+        totaltimestr   = utils::secondsToDhms(durationms / 1000);
+        remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        /*INDENT_DISABLE*/
+        QString statusmsg = QString("Searching for prefined polynominal, %1% completed")
+                              .arg(curprogress * 100, 6, 'f', 2, ' ');
+        /*INDENT_ENABLE*/
+        emit updateStatusBarMessage(statusmsg, 0);
+        emit updateWipGuiInfo(wipopname,
+                              wippredefinedinfo,
+                              curprogress *100,
+                              elapsedtimestr,
+                              remaintimestr,
+                              totaltimestr,
+                              SolverState::kSOLVER_STATE_PLAYING);
+        refreshtimer.restart();
+      }
+
+      while (m_pauseSearch)
+      {
+        QThread::currentThread()->msleep(500);
+        QCoreApplication::processEvents();
+
+        if (QThread::currentThread()->isInterruptionRequested())
+        {
+          interrupted = true;
+          break;
+        }
+
+        if (m_myId == 0)
+        {
+          wipextrainfo = QString("This search process is paused now");
+          emit updateWipGuiInfo(wipopname,
+                                wipextrainfo,
+                                curprogress *100,
+                                elapsedtimestr,
+                                remaintimestr,
+                                totaltimestr,
+                                SolverState::kSOLVER_STATE_PAUSED);
+          emit updateStatusBarMessage(tr("The seach process is paused"), 0);
+        }
+      }
+
+      if (interrupted == true)
+      {
+        break;
+      }
+
+      if (QThread::currentThread()->isInterruptionRequested())
+      {
+        interrupted = true;
+        break;
+      }
     }
-
-
-    QString elapsedtimestr;
-    QString totaltimestr;
-    QString remaintimestr;
 
     for (quint64 poly = mys; poly <= mye; poly++)
     {
+      if (interrupted)
+      {
+        break;
+      }
+
       QCoreApplication::processEvents();
 
       if (poly & 0x01)
@@ -246,7 +332,7 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
       curprogress = (calculated * 1.0f) / (total * 1.0f);
 
       if (  (refreshtimer.elapsed() >= 1000)
-         && (id == 0))
+         && (m_myId == 0))
       {
         elapsedms      = elapsedtimer.elapsed();
         durationms     = elapsedms / curprogress;
@@ -254,35 +340,94 @@ CrcSolver::on_startCrcSearchPoly(const QByteArray &data1,
         totaltimestr   = utils::secondsToDhms(durationms / 1000);
         remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
         /*INDENT_DISABLE*/
-        QString statusmsg = QString("Searching for matched polynominal, %1% completed")
-                              .arg(curprogress * 100, 6, 'f', 2, ' ');
+        QString statusmsg = QString("Searching polynominal from 0x%1 to 0x%2, %3% completed")
+                              .arg(polystart,0,16)
+                              .arg(polyend,0,16)
+                              .arg(curprogress*100,0,'f',2);
+
+        wipextrainfo = QString(tr("Reflect Input: %1, Reflect Output: %2"))
+                        .arg(refin ? "True" : "False")
+                        .arg(refout ? "True" : "False");
         /*INDENT_ENABLE*/
         emit updateStatusBarMessage(statusmsg, 0);
-        emit updateWipGuiInfo(wipopname, wipextrainfo, curprogress *100, elapsedtimestr, remaintimestr, totaltimestr);
-        preprogress = curprogress;
+        emit updateWipGuiInfo(wipopname,
+                              wipextrainfo,
+                              curprogress *100,
+                              elapsedtimestr,
+                              remaintimestr,
+                              totaltimestr,
+                              SolverState::kSOLVER_STATE_PLAYING);
         refreshtimer.restart();
+      }
+
+      while (m_pauseSearch)
+      {
+        QThread::currentThread()->msleep(500);
+        QCoreApplication::processEvents();
+
+        if (QThread::currentThread()->isInterruptionRequested())
+        {
+          interrupted = true;
+          break;
+        }
+
+        if (m_myId == 0)
+        {
+          wipextrainfo = QString("The search process is paused now");
+          emit updateWipGuiInfo(wipopname,
+                                wipextrainfo,
+                                curprogress *100,
+                                elapsedtimestr,
+                                remaintimestr,
+                                totaltimestr,
+                                SolverState::kSOLVER_STATE_PAUSED);
+          emit updateStatusBarMessage(tr("The search process is paused"), 0);
+        }
+      }
+
+      if (interrupted == true)
+      {
+        break;
       }
 
       if (QThread::currentThread()->isInterruptionRequested())
       {
+        interrupted = true;
         break;
       }
     }
 
-    emit updateStatusBarMessage("Search for polynominal completed", 0);
-    emit updateWipGuiInfo(wipopname, wipextrainfo, 1.0 * 100, totaltimestr, "00:00:00", totaltimestr);
+    if (m_myId == 0)
+    {
+      emit updateStatusBarMessage(tr("Search for polynominal completed"), 0);
+      emit updateWipGuiInfo(wipopname,
+                            wipextrainfo,
+                            1.0 * 100,
+                            totaltimestr,
+                            "00:00:00",
+                            totaltimestr,
+                            SolverState::kSOLVER_STATE_READY);
+    }
+
     emit crcSearchPolyDone(tag);
-    emit updateStatusBarMessage(QString(tr("Seach for polynominal completed")), 0);
   }
 }
 
 
 void
-CrcSolver::on_startCrcSearchAllParams(const QByteArray &data1,
-                                      const QByteArray &data2,
-                                      const QByteArray &data3,
-                                      const int        width)
+CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
+                                   const QByteArray &data2,
+                                   const QByteArray &data3,
+                                   const int        width)
 {
+}
+
+
+void
+CrcSolver::on_pauseCrcSearch(bool paused)
+{
+  m_pauseSearch = paused;
+  LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
 }
 
 
@@ -1071,20 +1216,41 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
 
   if (inData.size() == 0)
   {
-    return static_cast<boost::multiprecision::uint128_t>(m_model.init) |
-           (static_cast<boost::multiprecision::uint128_t>(m_model.init_hi) << 64);
+    return utils::compose128(m_model.init_hi, m_model.init);
   }
 
+  quint64 crc = 0;
   ::process_model(&m_model);
 
   if (m_model.width <= 64)
   {
-    ::crc_table_wordwise(&m_model);
-    quint64 crc = ::crc_wordwise(&m_model, 0, NULL, 0);
-    crc = ::crc_wordwise(&m_model,
-                         crc,
-                         reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
-                         inData.size());
+    if (inData.size() <= 256)
+    {
+      crc = ::crc_bitwise(&m_model, 0, NULL, 0);
+      crc = ::crc_bitwise(&m_model,
+                          crc,
+                          reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
+                          inData.size());
+    }
+    else if (inData.size() <= 256 * 8)
+    {
+      ::crc_table_bytewise(&m_model);
+      crc = ::crc_bitwise(&m_model, 0, NULL, 0);
+      crc = ::crc_bytewise(&m_model,
+                           crc,
+                           reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
+                           inData.size());
+    }
+    else
+    {
+      ::crc_table_wordwise(&m_model);
+      crc = ::crc_wordwise(&m_model, 0, NULL, 0);
+      crc = ::crc_wordwise(&m_model,
+                           crc,
+                           reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
+                           inData.size());
+    }
+
     bytes = inData.size();
     return static_cast<boost::multiprecision::uint128_t>(crc);
   }
@@ -1969,19 +2135,54 @@ CrcSolver::calculateMyRange(const quint64 start,
                             quint64       &mys,
                             quint64       &mye)
 {
-  quint64 piece = (end - start + 1 + total - 1) / total;
+  quint64 piece    = (end - start + 1) / total;
+  int     reminder = (end - start + 1) % total;
+  quint64 pstart   = start;
+  quint64 pend     = pstart;
 
-  mys = start + id * piece;
-  mye = mys + piece - 1;
+  // LOG_TRACE("piece = %llu", piece);
 
-  if (mys > end)
+  for (int i = 0; i < total; i++)
   {
-    mys = 0;
-    mye = 0;
-  }
-  else if (mye > end)
-  {
-    mye = end;
+    // LOG_TRACE("id = %d, pstart = %llX", id, pstart);
+
+    if (pstart <= end)
+    {
+      pend = pstart + piece - 1;
+
+      if (reminder > 0)
+      {
+        pend     += 1;
+        reminder -= 1;
+      }
+
+      if (pend > end)
+      {
+        pend = end;
+      }
+
+      // LOG_TRACE("id = %d, pend = %llX", id, pend);
+
+      if (id == i)
+      {
+        mys = pstart;
+        mye = pend;
+        return;
+      }
+
+      pstart = pend + 1;
+    }
+    else
+    {
+      pstart = end + 1;
+
+      if (id == i)
+      {
+        mys = 0;
+        mye = 0;
+        return;
+      }
+    }
   }
 }
 

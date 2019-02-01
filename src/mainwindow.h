@@ -186,12 +186,12 @@ private slots:
   void on_crcFinderSearchPolyNewPoly(CrcParams param);
   void on_crcFinderSearchAllNewModel(CrcParams param);
   void on_crcTabs_currentChanged(int index);
-
   void on_crcCalcShowStatusPushButton_clicked();
-
   void on_crcFinderShowStatusPushButton_clicked();
-
   void on_crcFinderResultsComboBox_currentIndexChanged(const QString &arg1);
+  void crcWipStopPushButtonClicked();
+  void crcWipPausePushButtonClicked(bool paused);
+  void crcWipBackgroundPushButtonClicked();
 
 signals:
   void startHexDumpQBytesArray(const QByteArray &inData);
@@ -211,7 +211,8 @@ signals:
                                const QByteArray &data2,
                                const QByteArray &data3,
                                const int        width);
-  void stopCrcSearchPoly();
+  void stopCrcPolySearch();
+  void pauseCrcPolySearch(bool pause);
 
 private:
   // all the ui gadgets
@@ -253,8 +254,10 @@ private:
   // different tabs and state...
   CrcCalculator m_crcCalculator;
   CrcFinder     m_crcFinder;
-  bool m_crcIsCalculating;
-  bool m_crcIsSearching;
+  bool        m_crcIsCalculating;
+  bool        m_crcIsSearching;
+  SolverState m_crcSearchSolverState;
+  SolverState m_crcCalcSolverState;
 };
 
 
