@@ -119,11 +119,14 @@ public:
   bool                             getId() const;
   void                             setId(int id);
 
+  SolverState                      getState() const;
+  void                             setState(const SolverState &state);
+
 private:
-  QString m_modelName;
-  model_t m_model;
-  int     m_myId;
-  bool    m_pauseSearch;
+  QString     m_modelName;
+  model_t     m_model;
+  int         m_myId;
+  SolverState m_state;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
   // boost::multiprecision::uint128_t m_table_word128[][256];

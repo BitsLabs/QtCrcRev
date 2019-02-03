@@ -67,12 +67,12 @@ WorkInProgressDialog::on_wipPausePushButton_clicked()
 {
   if (!m_paused)
   {
-    ui->wipPausePushButton->setText(tr("Resume"));
+// ui->wipPausePushButton->setText(tr("Resume"));
     m_paused = true;
   }
   else
   {
-    ui->wipPausePushButton->setText(tr("Pause"));
+    // ui->wipPausePushButton->setText(tr("Pause"));
     m_paused = false;
   }
 

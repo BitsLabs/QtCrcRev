@@ -60,5 +60,5 @@ Logger::Logger()
 #endif
   m_fileLogger->set_level(DEBUG_LEVEL);
   m_fileLogger->flush_on(DEBUG_LEVEL);
-  m_fileLogger->set_pattern("[%H:%M:%S:%e][%L]%v");
+  m_fileLogger->set_pattern("[%H:%M:%S:%f][%L]%v");
 }

@@ -30,8 +30,8 @@
 #include "crc_utils.h"
 #include "constants.h"
 #include "logger.h"
-
 CrcSolver::CrcSolver()
+  : m_state(SolverState::kSOLVER_STATE_READY)
 {
   m_table_byte128.resize(256);
   m_table_word128.resize(16 * 256);
@@ -75,6 +75,20 @@ void
 CrcSolver::setId(int id)
 {
   m_myId = id;
+}
+
+
+SolverState
+CrcSolver::getState() const
+{
+  return m_state;
+}
+
+
+void
+CrcSolver::setState(const SolverState &state)
+{
+  m_state = state;
 }
 
 
@@ -124,6 +138,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
   if (m_myId == id)
   {
     // m_stopCrcSearchPoly = false;
+
+    m_state = SolverState::kSOLVER_STATE_PLAYING;
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
@@ -143,6 +159,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     {
       LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
       emit crcSearchPolyDone(tag);
+      m_state = SolverState::kSOLVER_STATE_READY;
       return;
     }
 
@@ -150,6 +167,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
        || !mye)
     {
       emit crcSearchPolyDone(tag);
+      m_state = SolverState::kSOLVER_STATE_READY;
+
       return;
     }
 
@@ -253,20 +272,23 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
         refreshtimer.restart();
       }
 
-      while (m_pauseSearch)
+      while (m_state == SolverState::kSOLVER_STATE_PAUSED)
       {
         QThread::currentThread()->msleep(500);
         QCoreApplication::processEvents();
 
+        // this allow us to stop the process during pause state
         if (QThread::currentThread()->isInterruptionRequested())
         {
+          // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
           interrupted = true;
+          m_state     = SolverState::kSOLVER_STATE_READY;
           break;
         }
 
         if (m_myId == 0)
         {
-          wipextrainfo = QString("This search process is paused now");
+          wipextrainfo = QString("The search process is paused");
           emit updateWipGuiInfo(wipopname,
                                 wipextrainfo,
                                 curprogress *100,
@@ -274,25 +296,32 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                                 remaintimestr,
                                 totaltimestr,
                                 SolverState::kSOLVER_STATE_PAUSED);
-          emit updateStatusBarMessage(tr("The seach process is paused"), 0);
+          emit updateStatusBarMessage(tr("The search process is paused"), 0);
         }
       }
 
-      if (interrupted == true)
+      // to handle the interrupt request received during pause state
+      if (  (interrupted == true)
+         || (m_state != SolverState::kSOLVER_STATE_PLAYING))
       {
         break;
       }
 
+      // this is to handle the stop request during regular search process
       if (QThread::currentThread()->isInterruptionRequested())
       {
         interrupted = true;
+        // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+        m_state = SolverState::kSOLVER_STATE_READY;
         break;
       }
     }
 
     for (quint64 poly = mys; poly <= mye; poly++)
     {
-      if (interrupted)
+      // if stop request received during checking predefined algorithms,no need to continue
+      if (  interrupted
+         || (m_state != SolverState::kSOLVER_STATE_PLAYING))
       {
         break;
       }
@@ -360,14 +389,17 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
         refreshtimer.restart();
       }
 
-      while (m_pauseSearch)
+      while (m_state == SolverState::kSOLVER_STATE_PAUSED)
       {
         QThread::currentThread()->msleep(500);
         QCoreApplication::processEvents();
 
+        // this is to handle the stop request during the pause state
         if (QThread::currentThread()->isInterruptionRequested())
         {
           interrupted = true;
+          // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+          m_state = SolverState::kSOLVER_STATE_READY;
           break;
         }
 
@@ -385,14 +417,18 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
         }
       }
 
+      // this is to handle the stop request received during pause state
       if (interrupted == true)
       {
         break;
       }
 
+      // this is to handle stop request during regular search process
       if (QThread::currentThread()->isInterruptionRequested())
       {
+        // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
         interrupted = true;
+        m_state     = SolverState::kSOLVER_STATE_READY;
         break;
       }
     }
@@ -410,6 +446,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     }
 
     emit crcSearchPolyDone(tag);
+    LOG_INFO("emit crcSearchPolyDone(%x)", tag);
+    m_state = SolverState::kSOLVER_STATE_READY;
   }
 }
 
@@ -426,7 +464,15 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
 void
 CrcSolver::on_pauseCrcSearch(bool paused)
 {
-  m_pauseSearch = paused;
+  if (paused)
+  {
+    m_state = SolverState::kSOLVER_STATE_PAUSED;
+  }
+  else
+  {
+    m_state = SolverState::kSOLVER_STATE_PLAYING;
+  }
+
   LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
 }
 

@@ -971,8 +971,8 @@ quint64
 extractCrcValue(char *data, const int len, const int width)
 {
   if (  data
-     && len
-     && width)
+     && (len > 1)
+     && (width > 1))
   {
     int crcbytes = (width + CHAR_BIT - 1) / CHAR_BIT;
 
