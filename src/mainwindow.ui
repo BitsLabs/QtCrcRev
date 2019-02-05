@@ -55,9 +55,9 @@
       </property>
       <layout class="QHBoxLayout" name="horizontalLayout">
        <item>
-        <widget class="QToolButton" name="crcCalculatorToolButton">
+        <widget class="QToolButton" name="crcToolButton">
          <property name="styleSheet">
-          <string notr="true">QToolButton#crcCalculatorToolButton
+          <string notr="true">QToolButton#crcToolButton
 {
 	margin:0px;
     	padding:0px;
@@ -72,9 +72,9 @@
         </widget>
        </item>
        <item>
-        <widget class="QToolButton" name="btnEncry">
+        <widget class="QToolButton" name="hashToolButton">
          <property name="styleSheet">
-          <string notr="true">QToolButton#btnEncry
+          <string notr="true">QToolButton#hashToolButton
 {
 	margin:0px;
 }</string>
@@ -85,9 +85,9 @@
         </widget>
        </item>
        <item>
-        <widget class="QToolButton" name="btnUtils">
+        <widget class="QToolButton" name="utilsToolButton">
          <property name="styleSheet">
-          <string notr="true">QToolButton#btnUtils
+          <string notr="true">QToolButton#utilsToolButton
 {
 	margin:0px;
 }</string>
@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>1</number>
+           <number>0</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -398,12 +398,12 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="5" column="0" alignment="Qt::AlignRight">
-                <widget class="QLabel" name="crcFinalXorValueLabel">
+                <widget class="QLabel" name="crcXorOutValueLabel">
                  <property name="text">
                   <string>XorOut Value[Hex]:</string>
                  </property>
                  <property name="buddy">
-                  <cstring>paramFinalXorValueLineEdit</cstring>
+                  <cstring>paramXorOutValueLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -438,7 +438,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="5" column="1" colspan="10">
-                <widget class="QLineEdit" name="paramFinalXorValueLineEdit"/>
+                <widget class="QLineEdit" name="paramXorOutValueLineEdit"/>
                </item>
                <item row="1" column="0">
                 <widget class="QLabel" name="crcPolynomLabel">
@@ -527,14 +527,14 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="7" column="1" alignment="Qt::AlignLeft">
-                <widget class="QCheckBox" name="paramInputReflectedCheckBox">
+                <widget class="QCheckBox" name="paramRefinCheckBox">
                  <property name="text">
                   <string>True</string>
                  </property>
                 </widget>
                </item>
                <item row="7" column="4" alignment="Qt::AlignLeft">
-                <widget class="QCheckBox" name="paramResultReflectedCheckBox">
+                <widget class="QCheckBox" name="paramRefoutCheckBox">
                  <property name="text">
                   <string>True</string>
                  </property>
@@ -1365,9 +1365,9 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="5" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderXorInitialValueLabel">
+                  <widget class="QLabel" name="crcFinderInitValueLabel">
                    <property name="text">
-                    <string>Xor Initial Value (Hex):</string>
+                    <string>Initial Value (Hex):</string>
                    </property>
                   </widget>
                  </item>
@@ -1386,7 +1386,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="5" column="3">
-                  <widget class="QLineEdit" name="crcFinderFinalXorValueLineEdit">
+                  <widget class="QLineEdit" name="crcFinderXorOutValueLineEdit">
                    <property name="inputMethodHints">
                     <set>Qt::ImhNone</set>
                    </property>
@@ -1403,7 +1403,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="6" column="1">
-                  <widget class="QCheckBox" name="crcFinderInputReflectedCheckBox">
+                  <widget class="QCheckBox" name="crcFinderRefinCheckBox">
                    <property name="text">
                     <string>True     </string>
                    </property>
@@ -1417,7 +1417,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="6" column="3">
-                  <widget class="QCheckBox" name="crcFinderResultReflectedCheckBox">
+                  <widget class="QCheckBox" name="crcFinderRefoutCheckBox">
                    <property name="text">
                     <string>True</string>
                    </property>
@@ -1512,7 +1512,7 @@ QGroupBox::title {
                <item>
                 <layout class="QGridLayout" name="gridLayout_8">
                  <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsPolyValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultPolyValueLineEdit"/>
                  </item>
                  <item row="0" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label">
@@ -1522,10 +1522,10 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="7" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsCheckValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultCheckValueLineEdit"/>
                  </item>
                  <item row="4" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderResultXoroutValueLabel">
+                  <widget class="QLabel" name="crcFinderResultXorOutValueLabel">
                    <property name="text">
                     <string>XorOut Value[Hex]: </string>
                    </property>
@@ -1539,7 +1539,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="6" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsReflectResultValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultRefoutValueLineEdit"/>
                  </item>
                  <item row="2" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label_3">
@@ -1549,7 +1549,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsInitValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultInitValueLineEdit"/>
                  </item>
                  <item row="5" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label_7">
@@ -1559,7 +1559,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsWidthValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultWidthValueLineEdit"/>
                  </item>
                  <item row="7" column="0">
                   <widget class="QLabel" name="label_6">
@@ -1579,13 +1579,13 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <widget class="QComboBox" name="crcFinderResultsComboBox"/>
+                  <widget class="QComboBox" name="crcFinderResultComboBox"/>
                  </item>
                  <item row="4" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsXorValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultXorOutValueLineEdit"/>
                  </item>
                  <item row="5" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultsReflectInputValueLineEdit"/>
+                  <widget class="QLineEdit" name="crcFinderResultRefinValueLineEdit"/>
                  </item>
                  <item row="1" column="0" alignment="Qt::AlignRight">
                   <widget class="QLabel" name="label_2">
@@ -1778,9 +1778,9 @@ QGroupBox::title {
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <tabstops>
-  <tabstop>crcCalculatorToolButton</tabstop>
-  <tabstop>btnEncry</tabstop>
-  <tabstop>btnUtils</tabstop>
+  <tabstop>crcToolButton</tabstop>
+  <tabstop>hashToolButton</tabstop>
+  <tabstop>utilsToolButton</tabstop>
   <tabstop>crcTabs</tabstop>
   <tabstop>predefinedAlgorithmsRadioButton</tabstop>
   <tabstop>algorithmsComboBox</tabstop>
@@ -1794,10 +1794,10 @@ QGroupBox::title {
   <tabstop>paramInitValueLineEdit</tabstop>
   <tabstop>directInitRadioButton</tabstop>
   <tabstop>nondirectInitRadioButton</tabstop>
-  <tabstop>paramFinalXorValueLineEdit</tabstop>
+  <tabstop>paramXorOutValueLineEdit</tabstop>
   <tabstop>paramCheckValueLineEdit</tabstop>
-  <tabstop>paramInputReflectedCheckBox</tabstop>
-  <tabstop>paramResultReflectedCheckBox</tabstop>
+  <tabstop>paramRefinCheckBox</tabstop>
+  <tabstop>paramRefoutCheckBox</tabstop>
   <tabstop>crcInputFromFileRadioButton</tabstop>
   <tabstop>crcInputFilePathLineEdit</tabstop>
   <tabstop>crcCalcOpenFilePushButton</tabstop>
@@ -1821,18 +1821,18 @@ QGroupBox::title {
   <tabstop>crcFinderPolyStartValueLineEdit</tabstop>
   <tabstop>crcFinderPolyEndValueLineEdit</tabstop>
   <tabstop>crcFinderInitValueLineEdit</tabstop>
-  <tabstop>crcFinderFinalXorValueLineEdit</tabstop>
-  <tabstop>crcFinderInputReflectedCheckBox</tabstop>
-  <tabstop>crcFinderResultReflectedCheckBox</tabstop>
+  <tabstop>crcFinderXorOutValueLineEdit</tabstop>
+  <tabstop>crcFinderRefinCheckBox</tabstop>
+  <tabstop>crcFinderRefoutCheckBox</tabstop>
   <tabstop>crcFinderSearchNowPushButton</tabstop>
-  <tabstop>crcFinderResultsComboBox</tabstop>
-  <tabstop>crcFinderResultsWidthValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsPolyValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsInitValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsXorValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsReflectInputValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsReflectResultValueLineEdit</tabstop>
-  <tabstop>crcFinderResultsCheckValueLineEdit</tabstop>
+  <tabstop>crcFinderResultComboBox</tabstop>
+  <tabstop>crcFinderResultWidthValueLineEdit</tabstop>
+  <tabstop>crcFinderResultPolyValueLineEdit</tabstop>
+  <tabstop>crcFinderResultInitValueLineEdit</tabstop>
+  <tabstop>crcFinderResultXorOutValueLineEdit</tabstop>
+  <tabstop>crcFinderResultRefinValueLineEdit</tabstop>
+  <tabstop>crcFinderResultRefoutValueLineEdit</tabstop>
+  <tabstop>crcFinderResultCheckValueLineEdit</tabstop>
   <tabstop>crcFinderSaveResultsPushButton</tabstop>
   <tabstop>tabWidget</tabstop>
   <tabstop>tabWidget_2</tabstop>
@@ -1841,9 +1841,9 @@ QGroupBox::title {
  <connections/>
  <buttongroups>
   <buttongroup name="crcAlgorithmsGrp"/>
-  <buttongroup name="crcPolyRepGrp"/>
   <buttongroup name="buttonGroup"/>
-  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="crcPolyRepGrp"/>
  </buttongroups>
 </ui>

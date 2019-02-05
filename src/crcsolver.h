@@ -87,7 +87,7 @@ enum class SolverState
   kSOLVER_STATE_NULL,
   kSOLVER_STATE_READY,
   kSOLVER_STATE_PAUSED,
-  kSOLVER_STATE_PLAYING
+  kSOLVER_STATE_WORKING
 };
 Q_DECLARE_METATYPE(SolverState);
 
@@ -141,10 +141,10 @@ signals:
   void crcDataUpdate(const QByteArray &data);
   void updateProcessedBytes(quint64 processed, quint64 totalbytes);
   void memoryAllocationFailed(std::size_t requestsize);
-  void crcSearchPolyDone(int tag);
-  void crcSearchAllParametersDone(int tag);
-  void crcSearchPolyNewPoly(CrcParams params);
-  void crcSearchAllParametersNewModel(CrcParams param);
+  void crcFinderSearchCompleted(int tag);
+  void crcFinderSearchParamsDone(int tag);
+  void crcFinderSearchPolyNewPoly(CrcParams params);
+  void crcFinderSearchParamsNewParam(CrcParams param);
   void updateStatusBarMessage(QString msg, int timeout);
   void updateWipGuiInfo(const QString     &op,
                         const QString     &extra,
@@ -170,7 +170,14 @@ public slots:
   void on_startCrcParamsSearch(const QByteArray &data1,
                                const QByteArray &data2,
                                const QByteArray &data3,
-                               const int        width);
+                               const int        width,
+                               const quint64    polystart,
+                               const quint64    polyend,
+                               const quint64    init,
+                               const quint64    xorout,
+                               const bool       refin,
+                               const bool       refout,
+                               const int        tag);
   void on_pauseCrcSearch(bool paused);
 
 private:

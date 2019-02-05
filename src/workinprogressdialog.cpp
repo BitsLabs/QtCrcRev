@@ -42,7 +42,7 @@ WorkInProgressDialog::on_updateGuiInfo(const QString     &op,
     ui->wipPausePushButton->setText(tr("Resume"));
     m_paused = true;
   }
-  else if (runningstate == SolverState::kSOLVER_STATE_PLAYING)
+  else if (runningstate == SolverState::kSOLVER_STATE_WORKING)
   {
     ui->wipPausePushButton->setText(tr("Pause"));
     m_paused = false;

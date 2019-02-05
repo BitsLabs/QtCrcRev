@@ -106,7 +106,7 @@ CrcCalculator::setParamInitString(const QString &initstr, bool isdirect)
     }
 
     updateAllInitialsValue(initvalue, isdirect);
-    m_activeInitValue    = initvalue;
+    m_activeInitValue   = initvalue;
     m_activeInitStr      = istr;
     m_activeInitIsDirect = isdirect;
     m_inputParams.init   = static_cast<quint64>(m_directInitValue & (~Q_UINT64_C(0)));
@@ -121,7 +121,7 @@ CrcCalculator::setParamInitString(const QString &initstr, bool isdirect)
 
 
 ErrorCode
-CrcCalculator::setParamXoroutString(const QString &xorstr)
+CrcCalculator::setParamXorOutString(const QString &xorstr)
 {
   QString xstr = normalizeHexString(xorstr, true);
   bool    ok   = false;
@@ -275,7 +275,7 @@ CrcCalculator::setAlgorithmParameters(const CrcParams &params)
   m_activePolyValue = utils::compose128(params.poly_h, params.poly);
   m_activePolyRep   = PolyRep::kPOLYREP_NORMAL;
   updateAllPolynominalsValue(m_activePolyValue, PolyRep::kPOLYREP_NORMAL);
-  m_activeInitValue    = utils::compose128(params.init_h, params.init);
+  m_activeInitValue   = utils::compose128(params.init_h, params.init);
   m_activeInitIsDirect = true;
   updateAllInitialsValue(m_activeInitValue, true);
 
@@ -414,15 +414,12 @@ CrcCalculator::updateAllInitialsValue(boost::multiprecision::uint128_t &init, bo
   if (isdirect)
   {
     m_directInitValue    = init;
-    m_nondirectInitValue =
-      utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
+    m_nondirectInitValue = utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
   }
   else
   {
     m_nondirectInitValue = init;
-    m_directInitValue    = utils::NondirectInit2DirectInit128(m_normalPolyValue,
-                                                              m_nondirectInitValue,
-                                                              m_inputParams.width);
+    m_directInitValue    = utils::NondirectInit2DirectInit128(m_normalPolyValue, m_nondirectInitValue, m_inputParams.width);
   }
 }
 
@@ -577,7 +574,7 @@ CrcCalculator::getParamInitString(const bool isdirect) const
 
 
 QString
-CrcCalculator::getParamXoroutString() const
+CrcCalculator::getParamXorOutString() const
 {
   return utils::uint128ToHexString(m_xoroutValue, m_widthValue);
 }
@@ -680,7 +677,7 @@ CrcCalculator::getParamInitValue(const bool direct) const
 
 
 boost::multiprecision::uint128_t
-CrcCalculator::getParamXoroutValue() const
+CrcCalculator::getParamXorOutValue() const
 {
   return m_xoroutValue;
 }

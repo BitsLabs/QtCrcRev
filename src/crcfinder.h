@@ -45,7 +45,7 @@ public:
   ErrorCode  validatePolyStartStr(const QString& str, const int width);
   ErrorCode  validatePolyEndStr(const QString& str, const int width);
   ErrorCode  validateInitStr(const QString& str, const int width);
-  ErrorCode  validateXoroutStr(const QString& str, const int width);
+  ErrorCode  validateXorOutStr(const QString& str, const int width);
 
 private:
   std::vector<CrcParams> m_results;

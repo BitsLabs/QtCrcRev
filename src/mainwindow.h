@@ -99,7 +99,9 @@ private:
                                  const quint64    polystart,
                                  const quint64    polyend,
                                  const quint64    init,
-                                 const quint64    xorout);
+                                 const quint64    xorout,
+                                 const bool       refin,
+                                 const bool       refout);
 
   void       createActions();
   void       createMenus();
@@ -111,7 +113,7 @@ private:
   bool       crcCalcWidthInputIsValid();
   bool       crcCalcPolyInputIsValid();
   bool       crcCalcInitInputIsValid();
-  bool       crcCalcXorInputIsValid();
+  bool       crcCalcXorOutInputIsValid();
   bool       crcCalcValidateCheckValue();
   bool       crcCalcValidateInputFilename();
   void       rePosition();
@@ -151,9 +153,12 @@ private:
                        bool       refin,
                        bool       refout);
   void clearCrcFinderResultFields();
-  bool crcFinderValidatInputData(QByteArray &data, int width, const QString &seq = "");
-  bool crcFinderValidataWidthStr(const QString &widthstr);
+  bool crcFinderValidateInputData(QByteArray &data, int width, const int dataid);
+  bool crcFinderValidateWidthStr(const QString &widthstr);
   void crcFinderConfirmStopSearch();
+  bool crcFinderValidatePolyStr(const QString &polystr, bool start, int width);
+  bool crcFinderValidateInitFinalStr(const QString &str, bool init, int width);
+  bool crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, int width, int id1, int id2);
 
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
@@ -190,12 +195,12 @@ private slots:
   void on_openRecentFileMenu();
   void on_aboutMenu();
   void on_crcCalcExportToFilePushButton_clicked(bool checked);
-  void on_crcCalculatorToolButton_clicked();
-  void on_btnEncry_clicked();
-  void on_btnUtils_clicked();
+  void on_crcToolButton_clicked();
+  void on_hashToolButton_clicked();
+  void on_utilsToolButton_clicked();
   void on_crcInputDataTypeComboBox_currentIndexChanged(int index);
-  void on_paramInputReflectedCheckBox_toggled(bool checked);
-  void on_paramResultReflectedCheckBox_toggled(bool checked);
+  void on_paramRefinCheckBox_toggled(bool checked);
+  void on_paramRefoutCheckBox_toggled(bool checked);
   void on_crcGenerateSourceCodePushButton_clicked();
   void on_hexViewCheckBox_clicked(bool checked);
   void on_directInputPlainTextEdit_textChanged();
@@ -205,13 +210,14 @@ private slots:
   void on_crcFinderSaveResultsPushButton_clicked();
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
-  void on_crcFinderSearchPolyDone(int tag);
+  void on_crcFinderSearchCompleted(int tag);
+  void on_crcFinderSearchParamsDone(int tag);
   void on_crcFinderSearchPolyNewPoly(CrcParams param);
-  void on_crcFinderSearchAllNewModel(CrcParams param);
+  void on_crcFinderSearchParamsNewParam(CrcParams param);
   void on_crcTabs_currentChanged(int index);
   void on_crcCalcShowStatusPushButton_clicked();
   void on_crcFinderShowStatusPushButton_clicked();
-  void on_crcFinderResultsComboBox_currentIndexChanged(const QString &arg1);
+  void on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1);
   void crcWipStopPushButtonClicked();
   void crcWipPausePushButtonClicked(bool paused);
   void crcWipBackgroundPushButtonClicked();
@@ -230,10 +236,17 @@ signals:
                           const bool       refin,
                           const bool       refout,
                           const int        tag);
-  void startCrcSearchAllParams(const QByteArray &data1,
-                               const QByteArray &data2,
-                               const QByteArray &data3,
-                               const int        width);
+  void startCrcSearchParams(const QByteArray &data1,
+                            const QByteArray &data2,
+                            const QByteArray &data3,
+                            const int        width,
+                            const quint64    polystart,
+                            const quint64    polyend,
+                            const quint64    init,
+                            const quint64    xorout,
+                            const bool       refin,
+                            const bool       refout,
+                            const int        tag);
   void stopCrcPolySearch();
   void pauseCrcPolySearch(bool pause);
 
@@ -251,10 +264,10 @@ private:
   QThread            m_formatInputDataThread;
   QThread            m_hexDumpQByteArrayThread;
   QThread            m_crcCalculateThread;
-  QList<QThread *>   m_crcSearchThreadList;
+  QList<QThread *>   m_crcFinderThreadsList;
   QList<CrcParams>   m_crcFinderResult;
   QList<CrcSolver *> m_crcSearchSolverList;
-  quint32            m_taskState;
+  quint32            m_crcFinderSearchTasksStatus;
 
 
   // menus
@@ -279,10 +292,9 @@ private:
   CrcCalculator m_crcCalculator;
   CrcFinder     m_crcFinder;
   bool m_crcIsCalculating;
-  SolverState   m_crcSearchSolverState;
+  SolverState   m_crcFinderSolverState;
   SolverState   m_crcCalcSolverState;
-  QMutex        m_crcFinderMutex;
-  bool m_showCrcSearchResultDialog;
+  bool m_crcFinderShowResultsDialog;
 };
 
 

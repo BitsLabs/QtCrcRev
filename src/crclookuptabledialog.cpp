@@ -43,7 +43,7 @@ CrcLookupTableDialog::~CrcLookupTableDialog()
 
 
 void
-CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &param)
+CrcLookupTableDialog::updateCRCModelInfo(const CrcParams &param)
 {
   ui->CRCWidthLableValue->setText(QString::number(param.width, 10));
   ui->CRCPolynomLabelValue->setText(QString("0x") + QString::number(param.poly, 16).toUpper());
@@ -63,12 +63,12 @@ CrcLookupTableDialog::updateCRCModelInfor(const CrcParams &param)
 
   if (param.refin)
   {
-    ui->CRCReflectInputLabelValue->setText("True");
+    ui->CRCRefinLabelValue->setText("True");
     ui->crcSlicingBy8LookupTableRadioButton->setChecked(true);
   }
   else
   {
-    ui->CRCReflectInputLabelValue->setText("False");
+    ui->CRCRefinLabelValue->setText("False");
     ui->CRCLookuptableButton->setChecked(true);
   }
 }

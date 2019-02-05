@@ -139,7 +139,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
   {
     // m_stopCrcSearchPoly = false;
 
-    m_state = SolverState::kSOLVER_STATE_PLAYING;
+    m_state = SolverState::kSOLVER_STATE_WORKING;
     quint64 mys = 0;
     quint64 mye = 0;
     calculateMyRange(polystart, polyend, id, total, mys, mye);
@@ -158,7 +158,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     if (data1.size() != data2.size())
     {
       LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
-      emit crcSearchPolyDone(tag);
+      emit crcFinderSearchCompleted(tag);
       m_state = SolverState::kSOLVER_STATE_READY;
       return;
     }
@@ -166,7 +166,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     if (  !mys
        || !mye)
     {
-      emit crcSearchPolyDone(tag);
+      emit crcFinderSearchCompleted(tag);
       m_state = SolverState::kSOLVER_STATE_READY;
 
       return;
@@ -206,7 +206,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                             "00:00:01",
                             "00:00:01",
                             "00:00:01",
-                            SolverState::kSOLVER_STATE_PLAYING);
+                            SolverState::kSOLVER_STATE_WORKING);
     }
 
     // check predefined algorithms first
@@ -240,7 +240,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
         if (  (crc1lo == crc1)
            && (crc2lo == crc2))
         {
-          emit crcSearchPolyNewPoly(param);
+          emit crcFinderSearchPolyNewPoly(param);
         }
       }
 
@@ -268,7 +268,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                               elapsedtimestr,
                               remaintimestr,
                               totaltimestr,
-                              SolverState::kSOLVER_STATE_PLAYING);
+                              SolverState::kSOLVER_STATE_WORKING);
         refreshtimer.restart();
       }
 
@@ -302,7 +302,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
 
       // to handle the interrupt request received during pause state
       if (  (interrupted == true)
-         || (m_state != SolverState::kSOLVER_STATE_PLAYING))
+         || (m_state != SolverState::kSOLVER_STATE_WORKING))
       {
         break;
       }
@@ -321,7 +321,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     {
       // if stop request received during checking predefined algorithms,no need to continue
       if (  interrupted
-         || (m_state != SolverState::kSOLVER_STATE_PLAYING))
+         || (m_state != SolverState::kSOLVER_STATE_WORKING))
       {
         break;
       }
@@ -352,7 +352,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
           param.checkstr = "123456789";
           param.name     =
             QString("CRC-%1-%2").arg(width, 2, 10, QChar('0')).arg(poly, (width + 3) / 4, 16, QChar('0')).toUpper();
-          emit crcSearchPolyNewPoly(param);
+          emit crcFinderSearchPolyNewPoly(param);
         }
       }
 
@@ -385,7 +385,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                               elapsedtimestr,
                               remaintimestr,
                               totaltimestr,
-                              SolverState::kSOLVER_STATE_PLAYING);
+                              SolverState::kSOLVER_STATE_WORKING);
         refreshtimer.restart();
       }
 
@@ -445,8 +445,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                             SolverState::kSOLVER_STATE_READY);
     }
 
-    emit crcSearchPolyDone(tag);
-    LOG_INFO("emit crcSearchPolyDone(%x)", tag);
+    emit crcFinderSearchCompleted(tag);
+    // LOG_INFO("emit crcSearchPolyDone(%x)", tag);
     m_state = SolverState::kSOLVER_STATE_READY;
   }
 }
@@ -456,8 +456,350 @@ void
 CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
                                    const QByteArray &data2,
                                    const QByteArray &data3,
-                                   const int        width)
+                                   const int        width,
+                                   const quint64    polystart,
+                                   const quint64    polyend,
+                                   const quint64    init,
+                                   const quint64    xorout,
+                                   const bool       refin,
+                                   const bool       refout,
+                                   const int        tag)
 {
+  int id          = tag & 0xFF;
+  int total       = tag >> 8;
+  int interrupted = false;
+
+  if (m_myId == id)
+  {
+    // m_stopCrcSearchPoly = false;
+
+    m_state = SolverState::kSOLVER_STATE_WORKING;
+    quint64 mys = 0;
+    quint64 mye = 0;
+    calculateMyRange(polystart, polyend, id, total, mys, mye);
+
+#if 0
+    LOG_TRACE(
+      "received signal to start search for params on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
+      static_cast<void *>(QThread::currentThreadId()),
+      id,
+      total,
+      tag,
+      mys,
+      mye);
+#endif
+
+    if (data1.size() != data2.size())
+    {
+      LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
+      emit crcFinderSearchCompleted(tag);
+      m_state = SolverState::kSOLVER_STATE_READY;
+      return;
+    }
+
+    if (  !mys
+       || !mye)
+    {
+      emit crcFinderSearchCompleted(tag);
+      m_state = SolverState::kSOLVER_STATE_READY;
+
+      return;
+    }
+
+    quint64       crc1        = utils::extractCrcValue(const_cast<char *>(data1.data()), data1.size(), width);
+    quint64       crc2        = utils::extractCrcValue(const_cast<char *>(data2.data()), data2.size(), width);
+    quint64       crc3        = utils::extractCrcValue(const_cast<char *>(data3.data()), data3.size(), width);
+    int           crcbytes    = (width + 7) / 8;
+    int           len         = data1.size() - crcbytes;
+    int           len3        = data3.size() - crcbytes;
+    quint64       total       = mye - mys;
+    double        curprogress = 0.0;
+    quint64       elapsedms   = 0;
+    quint64       durationms  = 0;
+    QString       elapsedtimestr;
+    QString       totaltimestr;
+    QString       remaintimestr;
+    QElapsedTimer elapsedtimer;
+    QElapsedTimer refreshtimer;
+
+    elapsedtimer.start();
+    refreshtimer.start();
+
+    emit    updateStatusBarMessage(tr("Searching for CRC models ..."), 0);
+    QString wipopname = QString(tr("Searching for CRC models ..."));
+
+    /*INDENT_DISABLE*/
+    QString wipextrainfo = QString(tr("Reflect Input: %1, Reflect Output: %2"))
+                             .arg(refin ? "True" : "False")
+                             .arg(refout ? "True" : "False");
+    /*INDENT_ENABLE*/
+
+    if (m_myId == 0)
+    {
+      emit updateWipGuiInfo(wipopname,
+                            wipextrainfo,
+                            0.0,
+                            "00:00:01",
+                            "00:00:01",
+                            "00:00:01",
+                            SolverState::kSOLVER_STATE_WORKING);
+    }
+
+    // check predefined algorithms first
+    int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+
+    for (int j = 0; j < predefinednum; j++)
+    {
+      QCoreApplication::processEvents();
+      CrcParams param = constants::kPredefinedCrcAlgorithms[j];
+
+      if (  (param.width == width)
+         && (m_myId == 0))
+      {
+        emit        updateStatusBarMessage(QString(tr("Checking predefined algorithm: %1").arg(param.name)), 0);
+        std::size_t processed;
+
+        // need reset the model everything before a new crc calculation.
+        // the model information will be changed during the calculation process
+        setupCrcModel(param);
+        QByteArray indata1 = QByteArray(data1.constData(), len);
+        boost::multiprecision::uint128_t crcval1 = calculator(indata1, processed);
+        quint64    crc1hi, crc1lo;
+        utils::decompose128(crcval1, crc1hi, crc1lo);
+
+        setupCrcModel(param);
+        QByteArray indata2 = QByteArray(data2.constData(), len);
+        boost::multiprecision::uint128_t crcval2 = calculator(indata2, processed);
+        quint64    crc2hi, crc2lo;
+        utils::decompose128(crcval2, crc2hi, crc2lo);
+
+
+        setupCrcModel(param);
+        QByteArray indata3 = QByteArray(data3.constData(), len3);
+        boost::multiprecision::uint128_t crcval3 = calculator(indata3, processed);
+        quint64    crc3hi, crc3lo;
+        utils::decompose128(crcval3, crc3hi, crc3lo);
+
+        if (  (crc1lo == crc1)
+           && (crc2lo == crc2)
+           && (crc3lo == crc3))
+        {
+          emit crcFinderSearchParamsNewParam(param);
+        }
+      }
+
+      // update the WorkInProgress Dialog GUI information now
+      QString wippredefinedinfo(tr("Checking prefined algorithm: %1 ...").arg(param.name));
+
+      curprogress = ((j + 1) * 1.0f) / (predefinednum * 1.0f);
+
+      if (  (refreshtimer.elapsed() >= 1000)
+         && (m_myId == 0))
+      {
+        elapsedms      = elapsedtimer.elapsed();
+        durationms     = elapsedms / curprogress;
+        elapsedtimestr = utils::secondsToDhms(elapsedms / 1000);
+        totaltimestr   = utils::secondsToDhms(durationms / 1000);
+        remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        /*INDENT_DISABLE*/
+        QString statusmsg = QString("Searching for prefined polynominal, %1% completed")
+                              .arg(curprogress * 100, 6, 'f', 2, ' ');
+        /*INDENT_ENABLE*/
+        emit updateStatusBarMessage(statusmsg, 0);
+        emit updateWipGuiInfo(wipopname,
+                              wippredefinedinfo,
+                              curprogress *100,
+                              elapsedtimestr,
+                              remaintimestr,
+                              totaltimestr,
+                              SolverState::kSOLVER_STATE_WORKING);
+        refreshtimer.restart();
+      }
+
+      while (m_state == SolverState::kSOLVER_STATE_PAUSED)
+      {
+        QThread::currentThread()->msleep(500);
+        QCoreApplication::processEvents();
+
+        // this allow us to stop the process during pause state
+        if (QThread::currentThread()->isInterruptionRequested())
+        {
+          // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+          interrupted = true;
+          m_state     = SolverState::kSOLVER_STATE_READY;
+          break;
+        }
+
+        if (m_myId == 0)
+        {
+          wipextrainfo = QString("The search process is paused");
+          emit updateWipGuiInfo(wipopname,
+                                wipextrainfo,
+                                curprogress *100,
+                                elapsedtimestr,
+                                remaintimestr,
+                                totaltimestr,
+                                SolverState::kSOLVER_STATE_PAUSED);
+          emit updateStatusBarMessage(tr("The search process is paused"), 0);
+        }
+      }
+
+      // to handle the interrupt request received during pause state
+      if (  (interrupted == true)
+         || (m_state != SolverState::kSOLVER_STATE_WORKING))
+      {
+        break;
+      }
+
+      // this is to handle the stop request during regular search process
+      if (QThread::currentThread()->isInterruptionRequested())
+      {
+        interrupted = true;
+        // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+        m_state = SolverState::kSOLVER_STATE_READY;
+        break;
+      }
+    }
+
+    for (quint64 poly = mys; poly <= mye; poly++)
+    {
+      // if stop request received during checking predefined algorithms,no need to continue
+      if (  interrupted
+         || (m_state != SolverState::kSOLVER_STATE_WORKING))
+      {
+        break;
+      }
+
+      QCoreApplication::processEvents();
+
+      if (poly & 0x01)
+      {
+        quint64 tmpcrc1 = homogeneousCrc(data1.constData(), len, poly, width, refin, refout);
+        quint64 tmpcrc2 = homogeneousCrc(data2.constData(), len, poly, width, refin, refout);
+
+
+        if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
+        {
+          LOG_INFO("find poly candidate as 0x%llX", poly);
+          CrcParams param;
+          param.width    = width;
+          param.poly_h   = 0;
+          param.poly     = poly;
+          param.refin    = refin;
+          param.refout   = refout;
+          param.init_h   = 0;
+          param.init     = 0;
+          param.xorout_h = 0;
+          param.xorout   = 0;
+          param.check_h  = 0;
+          param.check    = 0;
+          param.checkstr = "123456789";
+          param.name     =
+            QString("CRC-%1-%2").arg(width, 2, 10, QChar('0')).arg(poly, (width + 3) / 4, 16, QChar('0')).toUpper();
+
+          // caculate the init and xor
+
+
+          // verify the params with all three data
+
+
+          // emit crcFinderSearchPolyNewPoly(param);
+        }
+      }
+
+
+      quint64 calculated = poly - mys;
+      curprogress = (calculated * 1.0f) / (total * 1.0f);
+
+      if (  (refreshtimer.elapsed() >= 1000)
+         && (m_myId == 0))
+      {
+        elapsedms      = elapsedtimer.elapsed();
+        durationms     = elapsedms / curprogress;
+        elapsedtimestr = utils::secondsToDhms(elapsedms / 1000);
+        totaltimestr   = utils::secondsToDhms(durationms / 1000);
+        remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        /*INDENT_DISABLE*/
+        QString statusmsg = QString("Searching polynominal from 0x%1 to 0x%2, %3% completed")
+                              .arg(polystart,0,16)
+                              .arg(polyend,0,16)
+                              .arg(curprogress*100,0,'f',2);
+
+        wipextrainfo = QString(tr("Reflect Input: %1, Reflect Output: %2"))
+                        .arg(refin ? "True" : "False")
+                        .arg(refout ? "True" : "False");
+        /*INDENT_ENABLE*/
+        emit updateStatusBarMessage(statusmsg, 0);
+        emit updateWipGuiInfo(wipopname,
+                              wipextrainfo,
+                              curprogress *100,
+                              elapsedtimestr,
+                              remaintimestr,
+                              totaltimestr,
+                              SolverState::kSOLVER_STATE_WORKING);
+        refreshtimer.restart();
+      }
+
+      while (m_state == SolverState::kSOLVER_STATE_PAUSED)
+      {
+        QThread::currentThread()->msleep(500);
+        QCoreApplication::processEvents();
+
+        // this is to handle the stop request during the pause state
+        if (QThread::currentThread()->isInterruptionRequested())
+        {
+          interrupted = true;
+          // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+          m_state = SolverState::kSOLVER_STATE_READY;
+          break;
+        }
+
+        if (m_myId == 0)
+        {
+          wipextrainfo = QString("The search process is paused now");
+          emit updateWipGuiInfo(wipopname,
+                                wipextrainfo,
+                                curprogress *100,
+                                elapsedtimestr,
+                                remaintimestr,
+                                totaltimestr,
+                                SolverState::kSOLVER_STATE_PAUSED);
+          emit updateStatusBarMessage(tr("The search process is paused"), 0);
+        }
+      }
+
+      // this is to handle the stop request received during pause state
+      if (interrupted == true)
+      {
+        break;
+      }
+
+      // this is to handle stop request during regular search process
+      if (QThread::currentThread()->isInterruptionRequested())
+      {
+        // LOG_INFO("tag %x isInterruptionRequested when state = %d", tag, m_state);
+        interrupted = true;
+        m_state     = SolverState::kSOLVER_STATE_READY;
+        break;
+      }
+    }
+
+    if (m_myId == 0)
+    {
+      emit updateStatusBarMessage(tr("Search for polynominal completed"), 0);
+      emit updateWipGuiInfo(wipopname,
+                            wipextrainfo,
+                            1.0 * 100,
+                            totaltimestr,
+                            "00:00:00",
+                            totaltimestr,
+                            SolverState::kSOLVER_STATE_READY);
+    }
+
+    emit crcFinderSearchCompleted(tag);
+    // LOG_INFO("emit crcSearchPolyDone(%x)", tag);
+    m_state = SolverState::kSOLVER_STATE_READY;
+  }
 }
 
 
@@ -470,10 +812,10 @@ CrcSolver::on_pauseCrcSearch(bool paused)
   }
   else
   {
-    m_state = SolverState::kSOLVER_STATE_PLAYING;
+    m_state = SolverState::kSOLVER_STATE_WORKING;
   }
 
-  LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
+  // LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
 }
 
 

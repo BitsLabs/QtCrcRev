@@ -77,11 +77,11 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_XOROUT_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Xorout value is out of range. It should match CRC width"));
+      errorstr = QString(QObject::tr("XorOut value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_CRC_XOR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:
-      errorstr = QString(QObject::tr("Xorout value string cannot be converted to hexadecimal"));
+      errorstr = QString(QObject::tr("XorOut value string cannot be converted to hexadecimal"));
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE:
@@ -101,7 +101,7 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_XOROUT_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Xorout value is out of range. It should match CRC width"));
+      errorstr = QString(QObject::tr("XorOut value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:

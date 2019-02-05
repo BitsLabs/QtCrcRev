@@ -285,7 +285,7 @@ CrcFinder::validateInitStr(const QString &str, const int width)
 
 
 ErrorCode
-CrcFinder::validateXoroutStr(const QString &str, const int width)
+CrcFinder::validateXorOutStr(const QString &str, const int width)
 {
   if (  (width <= 0)
      || (width > 64))

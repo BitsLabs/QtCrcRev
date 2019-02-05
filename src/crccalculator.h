@@ -25,15 +25,15 @@ public:
   void                                      getActiveParamPolyString(QString &polystr, PolyRep &rep) const;
   void                                      getActiveParamPolyValue(boost::multiprecision::uint128_t &polyval,
                                                                     PolyRep                          &rep) const;
-  ErrorCode setParamInitString(const QString &initstr, bool isdirect);
+  ErrorCode                                 setParamInitString(const QString &initstr, bool isdirect);
   boost::multiprecision::uint128_t          getParamInitValue(const bool direct) const;
   QString                                   getParamInitString(const bool direct) const;
   bool                                      isActiveParamInitDirect() const;
   void                                      setRefin(const bool refin);
   bool                                      isRefin() const;
-  ErrorCode setParamXoroutString(const QString &xorstr);
-  boost::multiprecision::uint128_t          getParamXoroutValue() const;
-  QString                                   getParamXoroutString() const;
+  ErrorCode                                 setParamXorOutString(const QString &xorstr);
+  boost::multiprecision::uint128_t          getParamXorOutValue() const;
+  QString                                   getParamXorOutString() const;
   void                                      setRefout(const bool refout);
   bool                                      isRefout() const;
   void                                      setParamCheckString(const QString &str);

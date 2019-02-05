@@ -90,7 +90,7 @@ QGroupBox::title {
          </spacer>
         </item>
         <item row="0" column="7" alignment="Qt::AlignLeft">
-         <widget class="QLabel" name="CRCReflectInputLabelValue">
+         <widget class="QLabel" name="CRCRefinLabelValue">
           <property name="text">
            <string>False</string>
           </property>

@@ -37,7 +37,7 @@ public:
   explicit CrcLookupTableDialog(QWidget *parent = 0);
   ~CrcLookupTableDialog();
 public slots:
-  void updateCRCModelInfor(const CrcParams &param);
+  void updateCRCModelInfo(const CrcParams &param);
   void updateLutStr(const QString &lutstr, const QString &rlutstr);
 
 private slots:
