@@ -117,7 +117,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   // set the textedit font as monotype font
   ui->directInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  ui->crcResultFld->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  //ui->crcResultFld->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
   ui->algorithmsComboBox->clear();
 
   // set the crc result lineedit to be readonly.
@@ -1915,7 +1915,10 @@ MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result
   m_crcCalculateThread.quit();
   m_crcCalculateThread.wait();
 
-  ui->crcResultFld->setText(utils::uint128ToHexString(result, m_crcCalculator.getParamWidthValue()));
+  quint64 hi, low;
+  utils::decompose128(result, hi, low);
+  QString resultstr = utils::uint128ToHexString(result, m_crcCalculator.getParamWidthValue());
+  ui->crcResultFld->setText(resultstr);
   ui->crcResultFld->setReadOnly(true);
 
   ui->crcCalculatePushButton->setEnabled(true);

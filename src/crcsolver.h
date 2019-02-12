@@ -105,7 +105,7 @@ class CrcSolver : public QObject
 public:
   CrcSolver();
   ~CrcSolver();
-  boost::multiprecision::uint128_t calculator(const QByteArray &inData, std::size_t &bytes);
+  boost::multiprecision::uint128_t calculator(const QByteArray &inData, std::size_t &processed);
   boost::multiprecision::uint128_t calculator(const QString &filename, const DataType type, std::size_t &bytes);
   boost::multiprecision::uint128_t calculateCheck();
   quint64                          *getLookupTable() const;
@@ -129,6 +129,11 @@ private:
   SolverState m_state;
   QVector<boost::multiprecision::uint128_t> m_table_byte128;
   QVector<boost::multiprecision::uint128_t> m_table_word128;
+  QVector<boost::multiprecision::uint128_t> m_table128;
+  quint64 m_table64[256];
+  int     m_tblIdxWidth;
+  int     m_sliceBy;
+  int     m_crcShift;
   // boost::multiprecision::uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
@@ -232,7 +237,11 @@ private:
                          const int     width,
                          const bool    refin,
                          const bool    refout);
-  void generate_crc_table128();
+  void                             generateCrcTable128();
+  void                             generateCrcTable64();
+  quint64                          crcTableDriven64(const QByteArray &data);
+  boost::multiprecision::uint128_t crcTableDriven128(const QByteArray &data);
+  quint64                          reflect64(quint64 data, const int width);
 };
 
 

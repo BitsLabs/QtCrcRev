@@ -35,6 +35,11 @@ CrcSolver::CrcSolver()
 {
   m_table_byte128.resize(256);
   m_table_word128.resize(16 * 256);
+
+  m_tblIdxWidth = 8;
+  m_sliceBy     = 1;
+  m_table128.resize(1 << m_tblIdxWidth);
+  memset(m_table64, 0, sizeof(m_table64));
 }
 
 
@@ -61,6 +66,17 @@ CrcSolver::setupCrcModel(const CrcParams &param)
   m_model.check_hi  = param.check_h;
   m_model.res       = 0;
   m_model.res_hi    = 0;
+
+  m_crcShift = param.width < 8 ? 8 - param.width : 0;
+
+  if (param.width <= 64)
+  {
+    generateCrcTable64();
+}
+  else if (param.width <= 128)
+  {
+    generateCrcTable128();
+  }
 }
 
 
@@ -1598,9 +1614,9 @@ CrcSolver::processRegularFile(const QString &filename, const DataType datatype, 
 
 
 boost::multiprecision::uint128_t
-CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
+CrcSolver::calculator(const QByteArray &inData, std::size_t &processed)
 {
-  bytes = 0;
+  processed = 0;
 
   if (inData.size() == 0)
   {
@@ -1608,20 +1624,26 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
   }
 
   quint64 crc = 0;
-  ::process_model(&m_model);
+
 
   if (m_model.width <= 64)
   {
     if (inData.size() <= 256)
     {
+#if 1
+      ::process_model(&m_model);
       crc = ::crc_bitwise(&m_model, 0, NULL, 0);
       crc = ::crc_bitwise(&m_model,
                           crc,
                           reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
                           inData.size());
+#else
+      crc = crcTableDriven64(inData);
+#endif
     }
     else if (inData.size() <= 256 * 8)
     {
+      ::process_model(&m_model);
       ::crc_table_bytewise(&m_model);
       crc = ::crc_bitwise(&m_model, 0, NULL, 0);
       crc = ::crc_bytewise(&m_model,
@@ -1631,6 +1653,7 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
     }
     else
     {
+      ::process_model(&m_model);
       ::crc_table_wordwise(&m_model);
       crc = ::crc_wordwise(&m_model, 0, NULL, 0);
       crc = ::crc_wordwise(&m_model,
@@ -1639,18 +1662,23 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &bytes)
                            inData.size());
     }
 
-    bytes = inData.size();
+    processed = inData.size();
     return static_cast<boost::multiprecision::uint128_t>(crc);
   }
   else if (m_model.width <= 128)
   {
+#if 0
     word_t crchi = 0;
     word_t crclo = 0;
     ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
     unsigned char const *buf = reinterpret_cast<unsigned char const *>(inData.constData());
     ::crc_bitwise_dbl(&m_model, &crchi, &crclo, buf, inData.size());
-    bytes = inData.size();
+    processed = inData.size();
     return utils::compose128(crchi, crclo);
+
+#else
+    return crcTableDriven128(inData);
+#endif
   }
   else
   {
@@ -2621,45 +2649,296 @@ CrcSolver::homogeneousCrc(const char    *data,
 }
 
 
+/*INDENT_DISABLE*/
+//"""
+//This function generates the CRC table used for the table_driven CRC
+//algorithm.  The Python version cannot handle tables of an index width
+//other than 8.  See the generated C code for tables with different sizes
+//instead.
+//"""
+//table_length = 1 << self.tbl_idx_width
+//tbl = [[0 for i in range(table_length)] for j in range(self.slice_by)]
+//for i in range(table_length):
+//    reg = i
+//    if self.reflect_in:
+//        reg = self.reflect(reg, self.tbl_idx_width)
+//    reg = reg << (self.width - self.tbl_idx_width + self.crc_shift)
+//    for dummy_j in range(self.tbl_idx_width):
+//        if reg & (self.msb_mask << self.crc_shift) != 0:
+//            reg = (reg << 1) ^ (self.poly << self.crc_shift)
+//        else:
+//            reg = (reg << 1)
+//    if self.reflect_in:
+//        reg = self.reflect(reg >> self.crc_shift, self.width) << self.crc_shift
+//    tbl[0][i] = (reg >> self.crc_shift) & self.mask
+
+//for j in range(1, self.slice_by):
+//    for i in range(table_length):
+//        tbl[j][i] = (tbl[j - 1][i] >> 8) ^ tbl[0][tbl[j - 1][i] & 0xff]
+//return tbl
+/*INDENT_ENABLE*/
+
 void
-CrcSolver::generate_crc_table128()
+CrcSolver::generateCrcTable128()
 {
   // make CRC lookup table used by table algorithms
-  boost::multiprecision::uint128_t crcmask =
-    (((static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t polynom = utils::compose128(m_model.poly_hi, m_model.poly);
-  boost::multiprecision::uint128_t crchighbit = static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1);
-  int i, j;
-  boost::multiprecision::uint128_t bit, crc;
+  int width = m_model.width;
+  boost::multiprecision::uint128_t msbmask = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1);
+  boost::multiprecision::uint128_t crcmask = ((msbmask - 1) << 1) | 0x01;
+  boost::multiprecision::uint128_t poly    = utils::compose128(m_model.poly_hi, m_model.poly);
+  boost::multiprecision::uint128_t reg;
 
-  for (i = 0; i < 256; i++)
+  for (int i = 0; i < (1 << m_tblIdxWidth); i++)
   {
-    crc = (boost::multiprecision::uint128_t)i;
+    reg = static_cast<boost::multiprecision::uint128_t>(i);
 
     if (m_model.ref)
     {
-      crc = utils::reflect128(crc, 8);
+      reg = utils::reflect128(reg, m_tblIdxWidth);
     }
 
-    crc <<= m_model.width - 8;
+    reg = reg << (m_model.width - m_tblIdxWidth + m_crcShift);
 
-    for (j = 0; j < 8; j++)
+    for (int j = 0; j < m_tblIdxWidth; j++)
     {
-      bit   = crc & crchighbit;
-      crc <<= 1;
-
-      if (bit == 1)
+      if ((reg & (msbmask << m_crcShift)) != 0)
       {
-        crc ^= polynom;
+        reg = (reg << 1) ^ (poly << m_crcShift);
+      }
+      else
+      {
+        reg = (reg << 1);
+      }
+    }
+
+    if (m_model.rev)
+    {
+      reg = utils::reflect128(reg >> m_crcShift, width) << m_crcShift;
+    }
+
+    m_table128[i] = (reg >> m_crcShift) & crcmask;
+
+#if 0
+    quint64 hi, low;
+    utils::decompose128(m_table128[i], hi, low);
+
+    if (  (i != 0)
+       && (i % 16 == 0))
+    {
+      fprintf(stderr, "\n");
+    }
+    fprintf(stderr, "0x%llx ", low);
+#endif
+  }
+
+#if 0
+  fprintf(stderr, "\n");
+#endif
+    }
+
+
+void
+CrcSolver::generateCrcTable64()
+{
+  memset(m_table64, 0, sizeof(m_table64));
+  int     width   = m_model.width;
+  quint64 msbmask = Q_UINT64_C(1) << (width - 1);
+  quint64 crcmask = ((msbmask - 1) << 1) | Q_UINT64_C(1);
+  quint64 poly    = m_model.poly;
+  int     tblsize = 1 << m_tblIdxWidth;
+
+  for (quint64 i = 0; i < tblsize; i++)
+  {
+    quint64 reg = i;
+
+    if (m_model.ref)
+    {
+      reg = reflect64(reg, m_tblIdxWidth);
+    }
+
+    reg = (reg << (m_model.width - m_tblIdxWidth + m_crcShift));
+
+    for (int j = 0; j < m_tblIdxWidth; j++)
+    {
+      if ((reg & (msbmask << m_crcShift)) != 0)
+      {
+        reg = (reg << 1) ^ (poly << m_crcShift);
+      }
+      else
+      {
+        reg = reg << 1;
       }
     }
 
     if (m_model.ref)
     {
-      crc = utils::reflect128(crc, m_model.width);
+      reg = reflect64(reg >> m_crcShift, width) << m_crcShift;
     }
 
-    crc &= crcmask;
-    m_table_byte128[i] = crc;
+    m_table64[i] = (reg >> m_crcShift) & crcmask;
+#if 0
+
+    if (  (i != 0)
+       && (i % 16 == 0))
+    {
+      fprintf(stderr, "\n");
+    }
+    fprintf(stderr, "0x%llx ", m_table64[i]);
+#endif
   }
+
+#if 0
+  fprintf(stderr, "\n\n\n");
+#endif
+}
+
+
+/*INDENT_DISABLE*/
+//"""
+//The Standard table_driven CRC algorithm.
+//"""
+//# pylint: disable = line-too-long
+
+//# If the input data is a string, convert to bytes.
+//if isinstance(in_data, str):
+//    in_data = bytearray(in_data, 'utf-8')
+
+//tbl = self.gen_table()
+
+//if not self.reflect_in:
+//    reg = self.direct_init << self.crc_shift
+//    for octet in in_data:
+//        tblidx = ((reg >> (self.width - self.tbl_idx_width + self.crc_shift)) ^ octet) & 0xff
+//        reg = ((reg << (self.tbl_idx_width - self.crc_shift)) ^ (tbl[0][tblidx] << self.crc_shift)) & (self.mask << self.crc_shift)
+//    reg = reg >> self.crc_shift
+//else:
+//    reg = self.reflect(self.direct_init, self.width)
+//    for octet in in_data:
+//        tblidx = (reg ^ octet) & 0xff
+//        reg = ((reg >> self.tbl_idx_width) ^ tbl[0][tblidx]) & self.mask
+//    reg = self.reflect(reg, self.width) & self.mask
+
+//if self.reflect_out:
+//    reg = self.reflect(reg, self.width)
+//return reg ^ self.xor_out
+/*INDENT_ENABLE*/
+
+quint64
+CrcSolver::crcTableDriven64(const QByteArray &data)
+{
+  quint64 init    = m_model.init;
+  quint64 xorout  = m_model.xorout;
+  int     width   = m_model.width;
+  quint64 msbmask = Q_UINT64_C(1) << (width - 1);
+  quint64 crcmask = ((msbmask - 1) << 1) | Q_UINT64_C(1);
+  quint64 reg     = 0;
+
+  if (!m_model.ref)
+  {
+    reg = init << m_crcShift;
+
+    for (int i = 0; i < data.size(); i++)
+    {
+      char octet  = data.at(i);
+      int  tblidx = ((reg >> (width - m_tblIdxWidth + m_crcShift)) ^ octet) & 0xff;
+      reg = ((reg << (m_tblIdxWidth - m_crcShift)) ^ (m_table64[tblidx] << m_crcShift)) & (crcmask << m_crcShift);
+    }
+
+    reg = reg >> m_crcShift;
+  }
+  else
+  {
+    reg = reflect64(init, width);
+
+    for (int i = 0; i < data.size(); i++)
+    {
+      char octet  = data.at(i);
+      int  tblidx = (reg ^ octet) & 0xFF;
+      reg = ((reg >> m_tblIdxWidth) ^ m_table64[tblidx]) & crcmask;
+    }
+
+    reg = reflect64(reg, width) & crcmask;
+  }
+
+  if (m_model.rev)
+  {
+    reg = reflect64(reg, width);
+  }
+
+  return reg ^ xorout;
+}
+
+
+boost::multiprecision::uint128_t
+CrcSolver::crcTableDriven128(const QByteArray &data)
+{
+  boost::multiprecision::uint128_t init   = utils::compose128(m_model.init_hi, m_model.init);
+  boost::multiprecision::uint128_t xorout = utils::compose128(m_model.xorout_hi, m_model.xorout);
+  int width = m_model.width;
+  boost::multiprecision::uint128_t msbmask = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1);
+  boost::multiprecision::uint128_t crcmask = ((msbmask - 1) << 1) | 1;
+  boost::multiprecision::uint128_t reg;
+
+  if (!m_model.ref)
+  {
+    reg = init << m_crcShift;
+
+    for (int i = 0; i < data.size(); i++)
+    {
+      char octet  = data.at(i);
+      int  tblidx = static_cast<int>(((reg >> (width - m_tblIdxWidth + m_crcShift)) ^ octet) & 0xFF);
+      reg = ((reg << (m_tblIdxWidth - m_crcShift)) ^ (m_table128[tblidx] << m_crcShift)) & (crcmask << m_crcShift);
+    }
+
+    reg = reg >> m_crcShift;
+  }
+  else
+  {
+    reg = utils::reflect128(init, width);
+
+    for (int i = 0; i < data.size(); i++)
+    {
+      char octet  = data.at(i);
+      int  tblidx = static_cast<int>((reg ^ octet) & 0xFF);
+      reg = ((reg >> m_tblIdxWidth) ^ m_table128[tblidx]) & crcmask;
+    }
+
+    reg = utils::reflect128(reg, width) & crcmask;
+  }
+
+  if (m_model.rev)
+  {
+    reg = utils::reflect128(reg, width);
+  }
+
+  return reg ^ xorout;
+    }
+
+
+/*INDENT_DISABLE*/
+//"""
+//reflect a data word, i.e. reverts the bit order.
+//"""
+//# pylint: disable=no-self-use
+
+//res = data & 0x01
+//for dummy_i in range(width - 1):
+//    data >>= 1
+//    res = (res << 1) | (data & 0x01)
+//return res
+/*INDENT_ENABLE*/
+
+
+quint64
+CrcSolver::reflect64(quint64 data, const int width)
+{
+  quint64 res = data & Q_UINT64_C(1);
+
+  for (int i = 0; i < width - 1; i++)
+  {
+    data >>= 1;
+    res    = (res << 1) | (data & Q_UINT64_C(1));
+  }
+
+  return res;
 }

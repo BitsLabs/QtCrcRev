@@ -12,11 +12,14 @@
 #define BITS128    (sizeof(quint64) * CHAR_BIT * 2)
 
 namespace utils {
-void bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n);
-void bitShiftRight128(quint64 &ph, quint64 &pl, const quint8 n);
-void reflectByte(quint8 &a);
-void reflect64(quint64 &a, const quint8 n);
-void reflect128(quint64 &ph, quint64 &pl, const quint8 n);
+void    bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n);
+void    bitShiftRight128(quint64 &ph, quint64 &pl, const quint8 n);
+void    reflectByte(quint8 &a);
+#if 1
+void    reflect64_internal(quint64 &a, const quint8 n);
+#endif
+quint64 reflect64(const quint64 a, const quint8 n);
+void    reflect128(quint64 &ph, quint64 &pl, const quint8 n);
 
 /**
  * https://en.wikipedia.org/wiki/Mathematics_of_cyclic_redundancy_checks

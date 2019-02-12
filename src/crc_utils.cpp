@@ -91,8 +91,9 @@ reflectByte(quint8 &a)
 }
 
 
+#if 1
 void
-reflect64(quint64 &a, const quint8 n)
+reflect64_internal(quint64 &a, const quint8 n)
 {
   if (  (n > BITS64)
      || (n == 0))
@@ -112,7 +113,7 @@ reflect64(quint64 &a, const quint8 n)
   r |= u;
   a  = r;
 }
-
+#endif
 
 void
 reflect128(quint64 &ph, quint64 &pl, const quint8 n)
@@ -126,7 +127,7 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
   if (  (n > 0)
      && (n <= BITS64))
   {
-    reflect64(pl, n);
+    pl = reflect64(pl, n);
     return;
   }
   else
@@ -171,7 +172,7 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
       // shift the untouched part in pl to the most right and reflect it
       // then shift it back to right and OR it with previous reflected part
       quint64 tl2 = tl >> left;
-      reflect64(tl2, BITS64 - left);
+      tl2   = reflect64(tl2, BITS64 - left);
       tl2 <<= left;
       tl    = (tl & (~0x0ull) >> (BITS64 - left)) | tl2;
       pl    = tl;
@@ -194,14 +195,14 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
 void
 polyNormal2Reversed64(quint64 &a, const quint8 w)
 {
-  reflect64(a, w);
+  a = reflect64(a, w);
 }
 
 
 void
 polyReversed2Normal64(quint64 &a, const quint8 w)
 {
-  reflect64(a, w);
+  a = reflect64(a, w);
 }
 
 
@@ -224,7 +225,7 @@ polyNormal2Reciprocal64(quint64 &a, const quint8 w)
 
   quint64 m = (~0ull) >> (BITS64 - w);
 
-  reflect64(a, w);
+  a = reflect64(a, w);
   a = (a << 1) | 0x01ull;
   a = (a) & m;
 }
@@ -242,8 +243,8 @@ polyReciprocal2Normal64(quint64 &a, const quint8 w)
 
   quint64 m = (~0ull) >> (BITS64 - w);
 
-  a = (a >> 1) | (0x01ull << (w - 1));
-  reflect64(a, w);
+  a  = (a >> 1) | (0x01ull << (w - 1));
+  a  = reflect64(a, w);
   a &= m;
 }
 
@@ -781,14 +782,17 @@ DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
 QString
 uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bits)
 {
-  quint64 ph      = static_cast<quint64>(data >> 64);
-  quint64 pl      = static_cast<quint64>(data & (static_cast<boost::multiprecision::uint128_t>(Q_UINT64_C(~0))));
-  int     nibbles = ((bits + 7) / 8) * 2;
+  quint64 ph, pl;
+
+  utils::decompose128(data, ph, pl);
+  int nibbles = ((bits + 7) / 8) * 2;
+  //fprintf(stderr, "uint128ToHexString ph: %llx, pl: %llx, bits: %d, nibbles: %d\n", ph, pl, bits, nibbles);
 
   if (ph)
   {
     // lsb 64bits characters
     QString     pltxt;
+    pltxt.clear();
     QTextStream plts(&pltxt);
     plts.setIntegerBase(16);
     plts.setFieldWidth(16);
@@ -812,13 +816,19 @@ uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bi
   else
   {
     // lsb 64bits characters
+#if 0
     QString     pltxt;
     QTextStream plts(&pltxt);
+    plts.reset();
     plts.setIntegerBase(16);
     plts.setFieldWidth(nibbles);
-    plts.setPadChar('0');
-    plts << pl;
+    plts.setPadChar(QChar('0'));
 
+    pltxt.clear();
+#endif
+    QString pltxt = QString("%1").arg(pl, nibbles, 16, QChar('0'));
+    // plts << pl;
+    //fprintf(stderr, "pltxt = %s\n", pltxt.toStdString().c_str());
     return pltxt.toUpper();
   }
 }
@@ -1010,5 +1020,15 @@ secondsToDhms(quint64 duration)
   }
 
   return res.sprintf("%dd%02d:%02d:%02d", days, hours, minutes, seconds);
+}
+
+
+quint64
+reflect64(const quint64 a, const quint8 n)
+{
+  quint64 res = a;
+
+  reflect64_internal(res, n);
+  return res;
 }
 }
