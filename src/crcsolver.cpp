@@ -72,7 +72,7 @@ CrcSolver::setupCrcModel(const CrcParams &param)
   if (param.width <= 64)
   {
     generateCrcTable64();
-}
+  }
   else if (param.width <= 128)
   {
     generateCrcTable128();
@@ -1198,7 +1198,7 @@ CrcSolver::processHexFile128(const QString &filename)
     word_t crc64    = 0;
     word_t crc64_h  = 0;
     boost::multiprecision::uint128_t crc128;
-    ::process_model(&m_model);
+    process_model128(&m_model);
 
     if (totalSize <= 256)
     {
@@ -1208,25 +1208,17 @@ CrcSolver::processHexFile128(const QString &filename)
       ::crc_bitwise_dbl(&m_model, &crc64_h, &crc64, reinterpret_cast<unsigned const char *>(ba.data()), ba.size());
       return utils::compose128(crc64_h, crc64);
     }
-    else if (totalSize <= 256 * 8)
-    {
-      crc_table_bytewise128(&m_model);
-      crc128 = crc_bytewise128(&m_model, 0, NULL, 0);
-      QByteArray ba = inputfile.readAll();
-      crc128 = crc_bytewise128(&m_model, crc128, ba.data(), ba.size());
-      return crc64;
-    }
     else
     {
       quint64 readbytes = 0;
-      crc_table_wordwise128(&m_model);
-      crc128 = crc_wordwise128(&m_model, 0, NULL, 0);
+      crc_table_bytewise128(&m_model);
+      crc128 = crc_bytewise128(&m_model, 0, NULL, 0);
 
       while (readbytes < totalSize)
       {
         QByteArray ba = inputfile.read(buffsize);
         readbytes += ba.size();
-        crc128     = crc_wordwise128(&m_model, crc128, ba.data(), ba.size());
+        crc128     = crc_bytewise128(&m_model, crc128, ba.data(), ba.size());
         int  progress = int((readbytes * 100.0) / totalSize);
         emit progressBarUpdated(progress);
       }
@@ -1397,8 +1389,9 @@ CrcSolver::processRegularFile128(const QString &filename, const DataType datatyp
     word_t  crclo       = 0;
 
     // start to calculate crc
-    ::process_model(&m_model);
-    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
+    process_model128(&m_model);
+    crc_table_bytewise128(&m_model);
+    crc128 = crc_bytewise128(&m_model, 0, NULL, 0);
 
     while (  leftbytes
           && !(QThread::currentThread()->isInterruptionRequested()))
@@ -1420,16 +1413,15 @@ CrcSolver::processRegularFile128(const QString &filename, const DataType datatyp
       if (datatype == DataType::kDATATYPE_HEX_ENCODED)
       {
         QByteArray hexba = QByteArray::fromHex(QByteArray(buffer, reads));
-        ::crc_bitwise_dbl(&m_model,
-                          &crchi,
-                          &crclo,
-                          reinterpret_cast<const unsigned char *>(hexba.constData()),
-                          hexba.size());
+        crc128 = crc_bytewise128(&m_model,
+                                 crc128,
+                                 reinterpret_cast<const unsigned char *>(hexba.constData()),
+                                 hexba.size());
         processed += hexba.size();
       }
       else
       {
-        ::crc_bitwise_dbl(&m_model, &crchi, &crclo, reinterpret_cast<const unsigned char *>(buffer), reads);
+        crc128     = crc_bytewise128(&m_model, crc128, reinterpret_cast<const unsigned char *>(buffer), reads);
         processed += reads;
       }
 
@@ -1448,7 +1440,7 @@ CrcSolver::processRegularFile128(const QString &filename, const DataType datatyp
     inputfile.close();
     delete buffer;
     buffer = nullptr;
-    return utils::compose128(crchi, crclo);
+    return crc128;
   }
   else
   {
@@ -1593,6 +1585,30 @@ CrcSolver::processRegularFile64(const QString &filename, const DataType datatype
 }
 
 
+void
+CrcSolver::process_model128(model_t *model)
+{
+  if (!model)
+  {
+    return;
+  }
+
+  if (model->ref)
+  {
+    reverse_dbl(&model->poly_hi, &model->poly, model->width);
+  }
+
+  if (model->rev)
+  {
+    reverse_dbl(&model->init_hi, &model->init, model->width);
+  }
+
+  model->init    ^= model->xorout;
+  model->init_hi ^= model->xorout_hi;
+  model->rev     ^= model->ref;
+}
+
+
 boost::multiprecision::uint128_t
 CrcSolver::processRegularFile(const QString &filename, const DataType datatype, std::size_t &processed)
 {
@@ -1625,60 +1641,16 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &processed)
 
   quint64 crc = 0;
 
-
   if (m_model.width <= 64)
   {
-    if (inData.size() <= 256)
-    {
-#if 1
-      ::process_model(&m_model);
-      crc = ::crc_bitwise(&m_model, 0, NULL, 0);
-      crc = ::crc_bitwise(&m_model,
-                          crc,
-                          reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
-                          inData.size());
-#else
-      crc = crcTableDriven64(inData);
-#endif
-    }
-    else if (inData.size() <= 256 * 8)
-    {
-      ::process_model(&m_model);
-      ::crc_table_bytewise(&m_model);
-      crc = ::crc_bitwise(&m_model, 0, NULL, 0);
-      crc = ::crc_bytewise(&m_model,
-                           crc,
-                           reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
-                           inData.size());
-    }
-    else
-    {
-      ::process_model(&m_model);
-      ::crc_table_wordwise(&m_model);
-      crc = ::crc_wordwise(&m_model, 0, NULL, 0);
-      crc = ::crc_wordwise(&m_model,
-                           crc,
-                           reinterpret_cast<const unsigned char *>(inData.toStdString().c_str()),
-                           inData.size());
-    }
-
     processed = inData.size();
+    crc       = crcTableDriven64(inData);
     return static_cast<boost::multiprecision::uint128_t>(crc);
   }
   else if (m_model.width <= 128)
   {
-#if 0
-    word_t crchi = 0;
-    word_t crclo = 0;
-    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, NULL, 0);
-    unsigned char const *buf = reinterpret_cast<unsigned char const *>(inData.constData());
-    ::crc_bitwise_dbl(&m_model, &crchi, &crclo, buf, inData.size());
     processed = inData.size();
-    return utils::compose128(crchi, crclo);
-
-#else
     return crcTableDriven128(inData);
-#endif
   }
   else
   {
@@ -1858,62 +1830,14 @@ CrcSolver::getSlicingBy8LookupTableStr() const
 }
 
 
-void
-CrcSolver::generateUint128bitLookuptable()
-{
-  // make CRC lookup table used by table algorithms
-  int i, j;
-  boost::multiprecision::uint128_t bit;
-  boost::multiprecision::uint128_t crc;
-  boost::multiprecision::uint128_t crchighbit;
-  boost::multiprecision::uint128_t crcmask;
-  boost::multiprecision::uint128_t polynom;
-
-
-  crcmask    = (((static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1)) - 1) << 1) | 1;
-  crchighbit = static_cast<boost::multiprecision::uint128_t>(1) << (m_model.width - 1);
-  polynom    = utils::compose128(m_model.poly_hi, m_model.poly);
-
-  for (i = 0; i < 256; i++)
-  {
-    crc = i;
-
-    if (m_model.ref)
-    {
-      crc = utils::reflect128(crc, 8);
-    }
-
-    crc <<= m_model.width - 8;
-
-    for (j = 0; j < 8; j++)
-    {
-      bit   = crc & crchighbit;
-      crc <<= 1;
-
-      if (bit)
-      {
-        crc ^= polynom;
-      }
-    }
-
-    if (m_model.ref)
-    {
-      crc = utils::reflect128(crc, m_model.width);
-    }
-
-    crc &= crcmask;
-    m_table_byte128[i] = crc;
-  }
-}
-
-
 boost::multiprecision::uint128_t
 CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, void const *data, size_t len)
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
   boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
-  boost::multiprecision::uint128_t crcmask =
-    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
+  boost::multiprecision::uint128_t msbmask = static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1);
+  boost::multiprecision::uint128_t crcmask = ((msbmask - 1) << 1) | 1;
+  boost::multiprecision::uint128_t xorout  = utils::compose128(model->xorout_hi, model->xorout);
 
   /* if requested, return the initial CRC */
   if (buf == NULL)
@@ -1922,7 +1846,7 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
   }
 
   /* pre-process the CRC */
-  crc ^= utils::compose128(model->xorout_hi, model->xorout);
+  crc ^= xorout;
 
   if (model->rev)
   {
@@ -1936,7 +1860,7 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
 
     while (len--)
     {
-      crc ^= (*(buf++));
+      crc ^= *buf++;
       crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
       crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
       crc  = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
@@ -1949,33 +1873,7 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
   }
   else if (model->width <= 8)
   {
-    unsigned shift;
-
-    shift  = 8 - model->width;            /* 0..7 */
-    poly <<= shift;
-    crc  <<= shift;
-
-    while (len--)
-    {
-      crc ^= (*(buf++));
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-    }
-
-    crc >>= shift;
-    crc  &= crcmask;
-  }
-  else if (model->width <= 8)
-  {
-    unsigned shift;
-
-    shift  = 8 - model->width;             /* 0..7 */
+    unsigned shift = 8 - model->width;            /* 0..7 */
     poly <<= shift;
     crc  <<= shift;
 
@@ -1997,23 +1895,19 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
   }
   else
   {
-    boost::multiprecision::uint128_t bitmask;
-    unsigned shift;
-
-    bitmask = static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1);
-    shift   = model->width - 8;           /* 1..WORDBITS-8 */
+    unsigned shift = model->width - 8;             /* 1..WORDBITS-8 */
 
     while (len--)
     {
-      crc ^= static_cast<boost::multiprecision::uint128_t>((*(buf++))) << shift;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
-      crc  = crc & bitmask ? (crc << 1) ^ poly : crc << 1;
+      crc ^= static_cast<boost::multiprecision::uint128_t>(*buf++) << shift;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
+      crc  = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
     }
 
     crc &= crcmask;
@@ -2025,61 +1919,18 @@ CrcSolver::crc_bitwise128(model_t *model, boost::multiprecision::uint128_t crc, 
     crc = utils::reverse128(crc, model->width);
   }
 
-  return (crc ^ (utils::compose128(model->xorout_hi, model->xorout))) & crcmask;
-}
-
-
-boost::multiprecision::uint128_t
-CrcSolver::crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, size_t count)
-{
-  boost::multiprecision::uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
-  boost::multiprecision::uint128_t crcmask =
-    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t xorout = utils::compose128(model->xorout_hi, model->xorout);
-
-  /* pre-process the CRC */
-  crc ^= xorout;
-
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  /* process count zeros */
-  if (model->ref)
-  {
-    crc &= crcmask;
-
-    while (count--)
-    {
-      crc = ((crc & 1) == 1) ? (crc >> 1) ^ poly : crc >> 1;
-    }
-  }
-  else
-  {
-    boost::multiprecision::uint128_t bitmask = static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1);
-
-    while (count--)
-    {
-      crc = ((crc & bitmask) == 1) ? (crc << 1) ^ poly : crc << 1;
-    }
-
-    crc &= crcmask;
-  }
-
-  /* post-process and return the CRC */
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  return (crc ^ xorout) & crcmask;
+  return crc ^ xorout;
 }
 
 
 void
 CrcSolver::crc_table_bytewise128(model_t *model)
 {
+  if (!model)
+  {
+    return;
+  }
+
   unsigned char k;
   boost::multiprecision::uint128_t crc;
 
@@ -2097,7 +1948,7 @@ CrcSolver::crc_table_bytewise128(model_t *model)
     if (  (model->width < 8)
        && !model->ref)
     {
-      crc <<= 8 - model->width;
+      crc <<= (8 - model->width);
     }
 
     m_table_byte128[k] = crc;
@@ -2109,15 +1960,17 @@ boost::multiprecision::uint128_t
 CrcSolver::crc_bytewise128(model_t *model, boost::multiprecision::uint128_t crc, void const *data, size_t len)
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
-  boost::multiprecision::uint128_t crcmask =
-    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
-
 
   /* if requested, return the initial CRC */
-  if (buf == NULL)
+  if (  (buf == NULL)
+     || (model == NULL))
   {
-    return model->init;
+    return utils::compose128(model->init_hi, model->init);
   }
+
+  int width = model->width;
+  boost::multiprecision::uint128_t msbmask = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1);
+  boost::multiprecision::uint128_t crcmask = ((msbmask - 1) << 1) | 1;
 
   /* pre-process the CRC */
   if (model->rev)
@@ -2155,235 +2008,6 @@ CrcSolver::crc_bytewise128(model_t *model, boost::multiprecision::uint128_t crc,
 
     shift = model->width - 8;             /* 1..WORDBITS-8 */
 
-    while (len--)
-    {
-      crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
-    }
-
-    crc &= crcmask;
-  }
-
-  /* post-process and return the CRC */
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  return crc;
-}
-
-
-void
-CrcSolver::crc_table_wordwise128(model_t *model)
-{
-  unsigned opp = 1;
-
-  opp = *((unsigned char *)(&opp)) ^ model->ref;
-  unsigned top = model->ref ? 0 : 128 - (model->width > 8 ? model->width : 8);
-  boost::multiprecision::uint128_t xorv = utils::compose128(model->xorout_hi, model->xorout);
-  crc_table_bytewise128(model);
-
-  if (  (model->width < 8)
-     && !model->ref)
-  {
-    xorv <<= 8 - model->width;
-  }
-
-  for (unsigned k = 0; k < 256; k++)
-  {
-    boost::multiprecision::uint128_t crc = m_table_byte128[k];
-    m_table_word128[0 * 256 + k] = opp ? utils::swap128(crc << top) : crc << top;
-
-    for (unsigned n = 1; n < 16; n++)
-    {
-      crc ^= xorv;
-
-      if (model->ref)
-      {
-        crc = (crc >> 8) ^ m_table_byte128[static_cast<int>(crc & 0xff)];
-      }
-      else if (model->width <= 8)
-      {
-        crc = m_table_byte128[static_cast<int>(crc)];
-      }
-      else
-      {
-        crc = (crc << 8) ^ m_table_byte128[static_cast<int>((crc >> (model->width - 8)) & 0xff)];
-      }
-
-      crc ^= xorv;
-      m_table_word128[n * 256 + k] = opp ? utils::swap128(crc << top) : crc << top;
-    }
-  }
-}
-
-
-boost::multiprecision::uint128_t
-CrcSolver::crc_wordwise128(model_t *model, boost::multiprecision::uint128_t crc, const void *data, size_t len)
-{
-  unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
-  unsigned      little, top, shift;
-  unsigned      charofword128 = 16;
-  unsigned      bitofword128  = 128;
-
-  /* if requested, return the initial CRC */
-  if (buf == NULL)
-  {
-    return utils::compose128(model->init_hi, model->init);
-  }
-
-  boost::multiprecision::uint128_t crcmask =
-    (((static_cast<boost::multiprecision::uint128_t>(1) << (model->width - 1)) - 1) << 1) | 1;
-
-
-  /* prepare common constants */
-  little = 1;
-  little = *((unsigned char *)(&little));
-  top    = model->ref ? 0 : bitofword128 - (model->width > 8 ? model->width : 8);
-  shift  = model->width <= 8 ? 8 - model->width : model->width - 8;
-
-  /* pre-process the CRC */
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  /* process the first few bytes up to a word_t boundary, if any */
-  if (model->ref)
-  {
-    crc &= crcmask;
-
-    while (  len
-          && ((ptrdiff_t)buf & (charofword128 - 1)))
-    {
-      crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
-      len--;
-    }
-  }
-  else if (model->width <= 8)
-  {
-    crc <<= shift;
-
-    while (  len
-          && ((ptrdiff_t)buf & (charofword128 - 1)))
-    {
-      crc = m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
-      len--;
-    }
-  }
-  else
-  {
-    while (  len
-          && ((ptrdiff_t)buf & (charofword128 - 1)))
-    {
-      crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
-      len--;
-    }
-  }
-
-  /* process as many word_t's as are available */
-  if (len >= charofword128)
-  {
-    crc <<= top;
-
-    if (little)
-    {
-      if (!model->ref)
-      {
-        crc = utils::swap128(crc);
-      }
-
-      do
-      {
-        crc ^= *(word_t const *)buf;
-
-        /*INDENT_DISABLE*/
-        crc  =  m_table_word128[static_cast<int>((charofword128 - 1 ) * 256 + ((crc >> 0  ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 2 ) * 256 + ((crc >> 8  ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 3 ) * 256 + ((crc >> 16 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 4 ) * 256 + ((crc >> 24 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 5 ) * 256 + ((crc >> 32 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 6 ) * 256 + ((crc >> 40 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 7 ) * 256 + ((crc >> 48 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 8 ) * 256 + ((crc >> 56 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 9 ) * 256 + ((crc >> 64 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 10) * 256 + ((crc >> 72 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 11) * 256 + ((crc >> 80 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 12) * 256 + ((crc >> 88 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 13) * 256 + ((crc >> 96 ) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 14) * 256 + ((crc >> 104) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 15) * 256 + ((crc >> 112) & 0xff))] ^
-                m_table_word128[static_cast<int>((charofword128 - 16) * 256 + ((crc >> 120) & 0xff))];
-        buf += charofword128;
-        len -= charofword128;
-        /*INDENT_ENABLE*/
-      } while (len >= charofword128);
-
-      if (!model->ref)
-      {
-        crc = utils::swap128(crc);
-      }
-    }
-    else
-    {
-      if (model->ref)
-      {
-        crc = utils::swap128(crc);
-      }
-
-      do
-      {
-        /*INDENT_DISABLE*/
-        crc ^= *(word_t const *)buf;
-        crc  =  m_table_word128[static_cast<int>(0  * 256 + ((crc >> 0  )  & 0xff))] ^
-                m_table_word128[static_cast<int>(1  * 256 + ((crc >> 8  )  & 0xff))] ^
-                m_table_word128[static_cast<int>(2  * 256 + ((crc >> 16 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(3  * 256 + ((crc >> 24 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(4  * 256 + ((crc >> 32 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(5  * 256 + ((crc >> 40 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(6  * 256 + ((crc >> 48 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(7  * 256 + ((crc >> 56 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(8  * 256 + ((crc >> 64 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(9  * 256 + ((crc >> 72 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(10 * 256 + ((crc >> 80 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(11 * 256 + ((crc >> 88 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(12 * 256 + ((crc >> 96 )  & 0xff))] ^
-                m_table_word128[static_cast<int>(13 * 256 + ((crc >> 104)  & 0xff))] ^
-                m_table_word128[static_cast<int>(14 * 256 + ((crc >> 112)  & 0xff))] ^
-                m_table_word128[static_cast<int>(15 * 256 + ((crc >> 120)  & 0xff))];
-        /*INDENT_ENABLE*/
-        buf += charofword128;
-        len -= charofword128;
-      } while (len >= charofword128);
-
-      if (model->ref)
-      {
-        crc = utils::swap128(crc);
-      }
-    }
-
-    crc >>= top;
-  }
-
-  /* process any remaining bytes after the last word_t */
-  if (model->ref)
-  {
-    while (len--)
-    {
-      crc = (crc >> 8) ^ m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
-    }
-  }
-  else if (model->width <= 8)
-  {
-    while (len--)
-    {
-      crc = m_table_byte128[static_cast<int>((crc ^ (*(buf++))) & 0xff)];
-    }
-
-    crc >>= shift;
-  }
-  else
-  {
     while (len--)
     {
       crc = (crc << 8) ^ m_table_byte128[static_cast<int>(((crc >> shift) ^ (*(buf++))) & 0xff)];
@@ -2734,7 +2358,7 @@ CrcSolver::generateCrcTable128()
 #if 0
   fprintf(stderr, "\n");
 #endif
-    }
+}
 
 
 void
@@ -2912,7 +2536,7 @@ CrcSolver::crcTableDriven128(const QByteArray &data)
   }
 
   return reg ^ xorout;
-    }
+}
 
 
 /*INDENT_DISABLE*/

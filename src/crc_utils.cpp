@@ -186,7 +186,7 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
 /**
  *
  * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]   Normal
- * [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
+ *   [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
  *
  * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1   Reverse
  * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse                0x8408
@@ -207,10 +207,10 @@ polyReversed2Normal64(quint64 &a, const quint8 w)
 
 
 /**
- * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]   Normal
- * [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
- * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1   Reverse
- * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse                0x8408
+ * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]     Normal
+ *   [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
+ * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1     Reverse
+ * [     8     |     4     |     0     |     8    ]       Nibbles of Reverse                0x8408
  *
  */
 void
@@ -543,17 +543,17 @@ poly2HexString(const quint64 &ph, const quint64 &pl)
 
 
 boost::multiprecision::uint128_t
-reflect128(const boost::multiprecision::uint128_t &crc, const quint8 bitnum)
+reflect128(boost::multiprecision::uint128_t data, quint8 width)
 {
   // reflects the lower 'bitnum' bits of 'crc'
-
+#if 0
   boost::multiprecision::uint128_t i      = 0;
   boost::multiprecision::uint128_t j      = 1;
   boost::multiprecision::uint128_t crcout = 0;
 
-  for (i = static_cast<boost::multiprecision::uint128_t>(1) << (bitnum - 1); i > 0; i >>= 1)
+  for (i = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1); i > 0; i >>= 1)
   {
-    if (crc & i)
+    if (data & i)
     {
       crcout |= j;
     }
@@ -562,6 +562,17 @@ reflect128(const boost::multiprecision::uint128_t &crc, const quint8 bitnum)
   }
 
   return crcout;
+
+#else
+  boost::multiprecision::uint128_t res = data & static_cast<boost::multiprecision::uint128_t>(1);
+
+  for (int i = 0; i < width - 1; i++)
+  {
+    data = (data >> 1);
+    res  = (res << 1) | (data & static_cast<boost::multiprecision::uint128_t>(1));
+  }
+  return res;
+#endif
 }
 
 
@@ -754,9 +765,10 @@ DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t o = i;
   boost::multiprecision::uint128_t h = static_cast<boost::multiprecision::uint128_t>(1) << (w - 1);
+  boost::multiprecision::uint128_t m = ((h - 1) << 1) | 1;
+  boost::multiprecision::uint128_t o = i;
+
 
   for (auto j = 0; j < w; j++)
   {
@@ -785,51 +797,19 @@ uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bi
   quint64 ph, pl;
 
   utils::decompose128(data, ph, pl);
-  int nibbles = ((bits + 7) / 8) * 2;
-  //fprintf(stderr, "uint128ToHexString ph: %llx, pl: %llx, bits: %d, nibbles: %d\n", ph, pl, bits, nibbles);
+  int nibbles = (bits + 3) / 4;
 
   if (ph)
   {
-    // lsb 64bits characters
-    QString     pltxt;
-    pltxt.clear();
-    QTextStream plts(&pltxt);
-    plts.setIntegerBase(16);
-    plts.setFieldWidth(16);
-    plts.setPadChar('0');
-    plts << pl;
-
-    // msb 64bits characters
-    QString     phtxt;
-    QTextStream phts(&phtxt);
-    phts.setIntegerBase(16);
-    phts.setPadChar('0');
-
-    if (nibbles - 16 > 0)
-    {
-      phts.setFieldWidth(nibbles - 16);
-    }
-
-    phts << ph;
-    return phtxt.toUpper() + pltxt.toUpper();
+    /*INDENT_DISABLE*/
+    return QString("%1").arg(ph, nibbles-16, 16, QChar('0')).toUpper() +
+           QString("%1").arg(pl, 16,    16, QChar('0')).toUpper();
+    /*INDENT_ENABLE*/
   }
   else
   {
     // lsb 64bits characters
-#if 0
-    QString     pltxt;
-    QTextStream plts(&pltxt);
-    plts.reset();
-    plts.setIntegerBase(16);
-    plts.setFieldWidth(nibbles);
-    plts.setPadChar(QChar('0'));
-
-    pltxt.clear();
-#endif
-    QString pltxt = QString("%1").arg(pl, nibbles, 16, QChar('0'));
-    // plts << pl;
-    //fprintf(stderr, "pltxt = %s\n", pltxt.toStdString().c_str());
-    return pltxt.toUpper();
+    return QString("%1").arg(pl, nibbles, 16, QChar('0')).toUpper();
   }
 }
 

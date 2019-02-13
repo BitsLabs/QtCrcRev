@@ -37,7 +37,7 @@ void                             polyNormal2Koopman128(quint64 &ph, quint64 &pl,
 void                             polyKoopman2Normal128(quint64 &ph, quint64 &pl, const quint8 w);
 void                             polyDirect2Indirect64(quint64 &a, const quint8 w);
 void                             polyIndirect2Direct64(quint64 &a, const quint8 w);
-boost::multiprecision::uint128_t reflect128(const boost::multiprecision::uint128_t &p, const quint8 w);
+boost::multiprecision::uint128_t reflect128(boost::multiprecision::uint128_t data, quint8 width);
 boost::multiprecision::uint128_t polyNormal2Reversed128(const boost::multiprecision::uint128_t &p, const quint8 w);
 boost::multiprecision::uint128_t polyReversed2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w);
 boost::multiprecision::uint128_t polyNormal2Reciprocal128(const boost::multiprecision::uint128_t &p, const quint8 w);

@@ -207,21 +207,15 @@ private:
 
   QString                          lookupTableStr(const quint64 *table, const qint32 length,
                                                   const quint8 crcwidth) const;
-  void                             generateUint128bitLookuptable();
+  void                             process_model128(model_t *model);
   boost::multiprecision::uint128_t crc_bitwise128(model_t                          *model,
                                                   boost::multiprecision::uint128_t crc,
                                                   void const                       *dat,
                                                   size_t                           len);
-  boost::multiprecision::uint128_t crc_zeros128(model_t *model, boost::multiprecision::uint128_t crc, size_t count);
   void                             crc_table_bytewise128(model_t *model);
   boost::multiprecision::uint128_t crc_bytewise128(model_t                          *model,
                                                    boost::multiprecision::uint128_t crc,
                                                    void const                       *dat,
-                                                   size_t                           len);
-  void                             crc_table_wordwise128(model_t *model);
-  boost::multiprecision::uint128_t crc_wordwise128(model_t                          *model,
-                                                   boost::multiprecision::uint128_t crc,
-                                                   void const                       *data,
                                                    size_t                           len);
   void    generateTestFile(FILE *tfile, char *name);
   QString generateModelSummary();
