@@ -8,6 +8,7 @@
 #include <QTextStream>
 
 namespace utils {
+using uint128_t = boost::multiprecision::uint128_t;  
 void
 bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n)
 {
@@ -499,17 +500,17 @@ hexString2Poly(const QString &polyStr, quint64 &ph, quint64 &pl)
 }
 
 
-boost::multiprecision::uint128_t
+uint128_t
 hexStringtoUint128(bool &ok, const QString &str)
 {
   quint64 ph = 0;
   quint64 pl = 0;
-  boost::multiprecision::uint128_t out;
+  uint128_t out;
 
   if (hexString2Poly(str, ph, pl))
   {
-    out = (static_cast<boost::multiprecision::uint128_t>(ph) << 64) |
-          (static_cast<boost::multiprecision::uint128_t>(pl));
+    out = (static_cast<uint128_t>(ph) << 64) |
+          (static_cast<uint128_t>(pl));
     ok = true;
   }
   else
@@ -542,16 +543,16 @@ poly2HexString(const quint64 &ph, const quint64 &pl)
 }
 
 
-boost::multiprecision::uint128_t
-reflect128(boost::multiprecision::uint128_t data, quint8 width)
+uint128_t
+reflect128(uint128_t data, quint8 width)
 {
   // reflects the lower 'bitnum' bits of 'crc'
 #if 0
-  boost::multiprecision::uint128_t i      = 0;
-  boost::multiprecision::uint128_t j      = 1;
-  boost::multiprecision::uint128_t crcout = 0;
+  uint128_t i      = 0;
+  uint128_t j      = 1;
+  uint128_t crcout = 0;
 
-  for (i = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1); i > 0; i >>= 1)
+  for (i = static_cast<uint128_t>(1) << (width - 1); i > 0; i >>= 1)
   {
     if (data & i)
     {
@@ -564,24 +565,24 @@ reflect128(boost::multiprecision::uint128_t data, quint8 width)
   return crcout;
 
 #else
-  boost::multiprecision::uint128_t res = data & static_cast<boost::multiprecision::uint128_t>(1);
+  uint128_t res = data & static_cast<uint128_t>(1);
 
   for (int i = 0; i < width - 1; i++)
   {
     data = (data >> 1);
-    res  = (res << 1) | (data & static_cast<boost::multiprecision::uint128_t>(1));
+    res  = (res << 1) | (data & static_cast<uint128_t>(1));
   }
   return res;
 #endif
 }
 
 
-boost::multiprecision::uint128_t
-polyNormal2Reversed128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyNormal2Reversed128(const uint128_t &p, const quint8 w)
 {
-  boost::multiprecision::uint128_t rpoly = 0;
-  boost::multiprecision::uint128_t right = 1;
-  boost::multiprecision::uint128_t left  = static_cast<boost::multiprecision::uint128_t>(1) << (w - 1);
+  uint128_t rpoly = 0;
+  uint128_t right = 1;
+  uint128_t left  = static_cast<uint128_t>(1) << (w - 1);
 
   for (int i = 0; i < w; i++)
   {
@@ -598,13 +599,13 @@ polyNormal2Reversed128(const boost::multiprecision::uint128_t &p, const quint8 w
 }
 
 
-boost::multiprecision::uint128_t
-polyReversed2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyReversed2Normal128(const uint128_t &p, const quint8 w)
 {
   Q_UNUSED(w);
-  boost::multiprecision::uint128_t npoly = 0;
+  uint128_t npoly = 0;
   quint8 order = 128;
-  boost::multiprecision::uint128_t highbit = static_cast<boost::multiprecision::uint128_t>(1) << (order - 1);
+  uint128_t highbit = static_cast<uint128_t>(1) << (order - 1);
 
   while ((p & highbit) == 0)
   {
@@ -612,7 +613,7 @@ polyReversed2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w
     highbit >>= 1;
   }
 
-  boost::multiprecision::uint128_t right = 1;
+  uint128_t right = 1;
 
   while (order != 0)
   {
@@ -630,8 +631,8 @@ polyReversed2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w
 }
 
 
-boost::multiprecision::uint128_t
-polyNormal2Reciprocal128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyNormal2Reciprocal128(const uint128_t &p, const quint8 w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -639,17 +640,17 @@ polyNormal2Reciprocal128(const boost::multiprecision::uint128_t &p, const quint8
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t o = p;
-  o = (o >> 1) | (static_cast<boost::multiprecision::uint128_t>(1) << (w - 1));
+  uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+  uint128_t o = p;
+  o = (o >> 1) | (static_cast<uint128_t>(1) << (w - 1));
   o = reflect128(o, w);
   o = o & m;
   return o;
 }
 
 
-boost::multiprecision::uint128_t
-polyReciprocal2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyReciprocal2Normal128(const uint128_t &p, const quint8 w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -657,17 +658,17 @@ polyReciprocal2Normal128(const boost::multiprecision::uint128_t &p, const quint8
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t o = p;
-  o  = (o >> 1) | (static_cast<boost::multiprecision::uint128_t>(1) << (w - 1));
+  uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+  uint128_t o = p;
+  o  = (o >> 1) | (static_cast<uint128_t>(1) << (w - 1));
   o  = reflect128(o, w);
   o &= m;
   return o;
 }
 
 
-boost::multiprecision::uint128_t
-polyNormal2Koopman128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyNormal2Koopman128(const uint128_t &p, const quint8 w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -675,15 +676,15 @@ polyNormal2Koopman128(const boost::multiprecision::uint128_t &p, const quint8 w)
     return 0;
   }
 
-  boost::multiprecision::uint128_t msb = (static_cast<boost::multiprecision::uint128_t>(1)) << (w - 1);
-  boost::multiprecision::uint128_t o   = (p >> 1) | msb;
+  uint128_t msb = (static_cast<uint128_t>(1)) << (w - 1);
+  uint128_t o   = (p >> 1) | msb;
 
   return o;
 }
 
 
-boost::multiprecision::uint128_t
-polyKoopman2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w)
+uint128_t
+polyKoopman2Normal128(const uint128_t &p, const quint8 w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -691,14 +692,14 @@ polyKoopman2Normal128(const boost::multiprecision::uint128_t &p, const quint8 w)
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+  uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
   return ((p << 1) | 1) & m;
 }
 
 
-boost::multiprecision::uint128_t
-NondirectInit2DirectInit128(const boost::multiprecision::uint128_t &poly,
-                            const boost::multiprecision::uint128_t &init,
+uint128_t
+NondirectInit2DirectInit128(const uint128_t &poly,
+                            const uint128_t &init,
                             const quint8                           &w)
 {
   if (  (w <= 0)
@@ -707,13 +708,13 @@ NondirectInit2DirectInit128(const boost::multiprecision::uint128_t &poly,
     return 0;
   }
 
-  boost::multiprecision::uint128_t m = (((static_cast<boost::multiprecision::uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-  boost::multiprecision::uint128_t h = (static_cast<boost::multiprecision::uint128_t>(1)) << (w - 1);
-  boost::multiprecision::uint128_t o = init;
+  uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+  uint128_t h = (static_cast<uint128_t>(1)) << (w - 1);
+  uint128_t o = init;
 
   for (auto i = 0; i < w; i++)
   {
-    boost::multiprecision::uint128_t bit = o & h;
+    uint128_t bit = o & h;
     o <<= 1;
 
     if (bit != 0)
@@ -754,9 +755,9 @@ NondirectInit2DirectInit128(const boost::multiprecision::uint128_t &poly,
  #
  # And the result is the CRC-32 indirect value: 0x46af6449
  */
-boost::multiprecision::uint128_t
-DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
-                            const boost::multiprecision::uint128_t &i,
+uint128_t
+DirectInit2NondirectInit128(const uint128_t &p,
+                            const uint128_t &i,
                             const quint8                           &w)
 {
   if (  (w <= 0)
@@ -765,14 +766,14 @@ DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
     return 0;
   }
 
-  boost::multiprecision::uint128_t h = static_cast<boost::multiprecision::uint128_t>(1) << (w - 1);
-  boost::multiprecision::uint128_t m = ((h - 1) << 1) | 1;
-  boost::multiprecision::uint128_t o = i;
+  uint128_t h = static_cast<uint128_t>(1) << (w - 1);
+  uint128_t m = ((h - 1) << 1) | 1;
+  uint128_t o = i;
 
 
   for (auto j = 0; j < w; j++)
   {
-    boost::multiprecision::uint128_t bit = o & 1;
+    uint128_t bit = o & 1;
 
     if (bit != 0)
     {
@@ -792,7 +793,7 @@ DirectInit2NondirectInit128(const boost::multiprecision::uint128_t &p,
 
 
 QString
-uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bits)
+uint128ToHexString(const uint128_t &data, const quint8 bits)
 {
   quint64 ph, pl;
 
@@ -814,10 +815,10 @@ uint128ToHexString(const boost::multiprecision::uint128_t &data, const quint8 bi
 }
 
 
-boost::multiprecision::uint128_t
-swap128(boost::multiprecision::uint128_t x)
+uint128_t
+swap128(uint128_t x)
 {
-  boost::multiprecision::uint128_t y;
+  uint128_t y;
   unsigned n = 15;
 
   y = x & 0xff;
@@ -833,23 +834,23 @@ swap128(boost::multiprecision::uint128_t x)
 }
 
 
-boost::multiprecision::uint128_t
+uint128_t
 compose128(quint64 msb, quint64 lsb)
 {
-  return (static_cast<boost::multiprecision::uint128_t>(msb) << 64) |
-         (static_cast<boost::multiprecision::uint128_t>(lsb));
+  return (static_cast<uint128_t>(msb) << 64) |
+         (static_cast<uint128_t>(lsb));
 }
 
 
-boost::multiprecision::uint128_t
-reverse128(const boost::multiprecision::uint128_t x, unsigned n)
+uint128_t
+reverse128(const uint128_t x, unsigned n)
 {
   return reflect128(x, n);
 }
 
 
 void
-decompose128(const boost::multiprecision::uint128_t &x, quint64 &msb, quint64 &lsb)
+decompose128(const uint128_t &x, quint64 &msb, quint64 &lsb)
 {
   msb = static_cast<quint64>(x >> 64);
   lsb = static_cast<quint64>(x & Q_UINT64_C(~0));

@@ -1,0 +1,10 @@
+/*
+ * =============================================================================
+ * NOTICE: THIS SOFTWARE IS CONFIDENTIAL AND PROPRIETARY PROPERTY OF
+ * Larixsoft, INC.
+ * (c) Copyright %YEAR% Larixsoft, Inc. All rights reserved.
+ *
+ * name: %FILENAME%
+ * date: %DATE%
+ * =============================================================================
+ */

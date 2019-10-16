@@ -1,0 +1,29 @@
+/*
+ * =============================================================================
+ * NOTICE: THIS SOFTWARE IS CONFIDENTIAL AND PROPRIETARY PROPERTY OF
+ * Larixsoft, INC.
+ * (c) Copyright %YEAR% Larixsoft, Inc. All rights reserved.
+ * -----------------------------------------------------------------------------
+ * Larixsoft, the Larixsoft logo are trademarks or registered trademarks of
+ * Larixsoft, Inc. in the United States and other countries. All other
+ * trademarks are the property of their respective owners.
+ *
+ * This software and the accompanying documentation are the confidential and
+ * proprietary products of Larixsoft, Inc. The use of them is governed by the
+ * terms and conditions of a separate written agreement entered into by you with
+ * Larixsoft, Inc. and/or an affiliate of Larixsoft, Inc.  The software and
+ * accompanying documentation may be covered by one or more U.S. or foreign
+ * patents and patent applications in addition to being protected by applicable
+ * trade secret and copyright laws.
+ * THE SOFTWARE MAY NOT BE COPIED, COMPILED, DECOMPILED,DISTRIBUTED, MODIFIED,
+ * OR TRANSFERRED WITHOUT THE EXPRESS PRIOR WRITTEN PERMISSION OF LARIXSOFT,INC.
+ *
+ * If you have questions regarding the use of this file, please contact
+ * Larixsoft at support@larixsoft.com
+ *
+ * Larixsoft, Inc.
+ *
+ * name: %FILENAME%
+ * date: %DATE%
+ * =============================================================================
+ */

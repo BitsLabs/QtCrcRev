@@ -1,3 +1,14 @@
+/*
+ * =============================================================================
+ * NOTICE: THIS SOFTWARE IS CONFIDENTIAL AND PROPRIETARY PROPERTY OF
+ * Larixsoft, INC.
+ * (c) Copyright 2019 Larixsoft, Inc. All rights reserved.
+ *
+ * name: crcworker.h
+ * date: 2019-10-11
+ * =============================================================================
+ */
+
 #ifndef CRCWORKER_H
 #define CRCWORKER_H
 
@@ -11,7 +22,7 @@ class CRCWorker : public QObject
 {
   Q_OBJECT
 public:
-  explicit CRCWorker(QObject *parent = 0);
+  explicit CRCWorker(QObject *parent = nullptr);
   QString    hexDump(const QByteArray &bytes);
   QByteArray formatInputData(const QString &data, const DataType type);
 

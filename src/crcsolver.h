@@ -105,9 +105,10 @@ class CrcSolver : public QObject
 public:
   CrcSolver();
   ~CrcSolver();
-  boost::multiprecision::uint128_t calculator(const QByteArray &inData, std::size_t &processed);
-  boost::multiprecision::uint128_t calculator(const QString &filename, const DataType type, std::size_t &bytes);
-  boost::multiprecision::uint128_t calculateCheck();
+  using uint128_t = boost::multiprecision::uint128_t;
+  uint128_t calculator(const QByteArray &inData, std::size_t &processed);
+  uint128_t calculator(const QString &filename, const DataType type, std::size_t &bytes);
+  uint128_t calculateCheck();
   quint64                          *getLookupTable() const;
   quint64                          *getReflectedLookupTable() const;
   QString                          getLookupTableStr() const;
@@ -127,17 +128,17 @@ private:
   model_t     m_model;
   int         m_myId;
   SolverState m_state;
-  QVector<boost::multiprecision::uint128_t> m_table_byte128;
-  QVector<boost::multiprecision::uint128_t> m_table_word128;
-  QVector<boost::multiprecision::uint128_t> m_table128;
+  QVector<uint128_t> m_table_byte128;
+  QVector<uint128_t> m_table_word128;
+  QVector<uint128_t> m_table128;
   quint64 m_table64[256];
   int     m_tblIdxWidth;
   int     m_sliceBy;
   int     m_crcShift;
-  // boost::multiprecision::uint128_t m_table_word128[][256];
+  // uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
-  void crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool reason);
+  void crcCalculationDone(const uint128_t &result, std::size_t processed, bool reason);
   void crcCodeGenerationDone();
   void openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
   void openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
@@ -187,18 +188,18 @@ public slots:
 
 private:
   const quint8                     *removeBOM(const quint8 *data, qint32 &size);
-  boost::multiprecision::uint128_t processAsciiFile(const QString &filename, const std::size_t flag);
-  boost::multiprecision::uint128_t processAsciiFile128(const QString &filename, const std::size_t flag);
+  uint128_t processAsciiFile(const QString &filename, const std::size_t flag);
+  uint128_t processAsciiFile128(const QString &filename, const std::size_t flag);
   quint64                          processAsciiFile64(const QString &filename, const std::size_t flag);
 
-  boost::multiprecision::uint128_t processHexFile(const QString &filename);
-  boost::multiprecision::uint128_t processHexFile128(const QString &filename);
+  uint128_t processHexFile(const QString &filename);
+  uint128_t processHexFile128(const QString &filename);
   quint64                          processHexFile64(const QString &filename);
 
-  boost::multiprecision::uint128_t processRegularFile(const QString  &filename,
+  uint128_t processRegularFile(const QString  &filename,
                                                       const DataType datatype,
                                                       std::size_t    &processed);
-  boost::multiprecision::uint128_t processRegularFile128(const QString  &filename,
+  uint128_t processRegularFile128(const QString  &filename,
                                                          const DataType datatype,
                                                          std::size_t    &processed);
   quint64 processRegularFile64(const QString  &filename,
@@ -208,13 +209,13 @@ private:
   QString                          lookupTableStr(const quint64 *table, const qint32 length,
                                                   const quint8 crcwidth) const;
   void                             process_model128(model_t *model);
-  boost::multiprecision::uint128_t crc_bitwise128(model_t                          *model,
-                                                  boost::multiprecision::uint128_t crc,
+  uint128_t crc_bitwise128(model_t                          *model,
+                                                  uint128_t crc,
                                                   void const                       *dat,
                                                   size_t                           len);
   void                             crc_table_bytewise128(model_t *model);
-  boost::multiprecision::uint128_t crc_bytewise128(model_t                          *model,
-                                                   boost::multiprecision::uint128_t crc,
+  uint128_t crc_bytewise128(model_t                          *model,
+                                                   uint128_t crc,
                                                    void const                       *dat,
                                                    size_t                           len);
   void    generateTestFile(FILE *tfile, char *name);
@@ -234,7 +235,7 @@ private:
   void                             generateCrcTable128();
   void                             generateCrcTable64();
   quint64                          crcTableDriven64(const QByteArray &data);
-  boost::multiprecision::uint128_t crcTableDriven128(const QByteArray &data);
+  uint128_t crcTableDriven128(const QByteArray &data);
   quint64                          reflect64(quint64 data, const int width);
 };
 
