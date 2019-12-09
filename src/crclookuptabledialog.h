@@ -17,14 +17,15 @@
  *=============================================================================
  */
 
-#ifndef LOOKUPTABLEWINDOW_H
-#define LOOKUPTABLEWINDOW_H
+#pragma once
+
 #include <QtGlobal>
 #include <QDialog>
 
 
 #include "crcsolver.h"
 #include  <QClipboard>
+#include "common_defs.h"
 
 namespace Ui {
 class LookupTableWindow;
@@ -34,8 +35,8 @@ class CrcLookupTableDialog : public QDialog
 {
   Q_OBJECT
 public:
-  explicit CrcLookupTableDialog(QWidget *parent = 0);
-  ~CrcLookupTableDialog();
+  explicit CrcLookupTableDialog(QWidget *parent = nullptr);
+  virtual ~CrcLookupTableDialog();
 public slots:
   void updateCRCModelInfo(const CrcParams &param);
   void updateLutStr(const QString &lutstr, const QString &rlutstr);
@@ -47,11 +48,9 @@ private slots:
   void on_CRCLookupTableExportButton_clicked(bool checked);
 
 private:
+  DISALLOW_COPY_AND_ASSIGN(CrcLookupTableDialog);
   Ui::LookupTableWindow *ui;
   CrcParams m_crcModel;
   QString   m_crclutStr;
   QString   m_rcrclutStr;
 };
-
-
-#endif /* LOOKUPTABLEWINDOW_H */

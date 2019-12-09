@@ -1,166 +1,166 @@
-#include "crcfinder.h"
+#include "crcfindertab.h"
 
-CrcFinder::CrcFinder()
+CrcFinderTab::CrcFinderTab()
 {
 }
 
 
 quint8
-CrcFinder::widthVal() const
+CrcFinderTab::widthVal() const
 {
   return m_widthVal;
 }
 
 
 void
-CrcFinder::setWidthVal(const quint8 &widthVal)
+CrcFinderTab::setWidthVal(const quint8 &widthVal)
 {
   m_widthVal = widthVal;
 }
 
 
 quint64
-CrcFinder::polyStartVal() const
+CrcFinderTab::polyStartVal() const
 {
   return m_polyStartVal;
 }
 
 
 void
-CrcFinder::setPolyStartVal(const quint64 &polyStartVal)
+CrcFinderTab::setPolyStartVal(const quint64 &polyStartVal)
 {
   m_polyStartVal = polyStartVal;
 }
 
 
 quint64
-CrcFinder::polyEndVal() const
+CrcFinderTab::polyEndVal() const
 {
   return m_polyEndVal;
 }
 
 
 void
-CrcFinder::setPolyEndVal(const quint64 &polyEndVal)
+CrcFinderTab::setPolyEndVal(const quint64 &polyEndVal)
 {
   m_polyEndVal = polyEndVal;
 }
 
 
 quint64
-CrcFinder::initVal() const
+CrcFinderTab::initVal() const
 {
   return m_initVal;
 }
 
 
 void
-CrcFinder::setInitVal(const quint64 &initVal)
+CrcFinderTab::setInitVal(const quint64 &initVal)
 {
   m_initVal = initVal;
 }
 
 
 quint64
-CrcFinder::xorVal() const
+CrcFinderTab::xorVal() const
 {
   return m_xorVal;
 }
 
 
 void
-CrcFinder::setXorVal(const quint64 &xorVal)
+CrcFinderTab::setXorVal(const quint64 &xorVal)
 {
   m_xorVal = xorVal;
 }
 
 
 QByteArray
-CrcFinder::data1Val() const
+CrcFinderTab::data1Val() const
 {
-  return m_data1Val;
+  return m_data1Bytes;
 }
 
 
 void
-CrcFinder::setData1Val(const QByteArray &data1Val)
+CrcFinderTab::setData1Val(const QByteArray &data1Val)
 {
-  m_data1Val = data1Val;
+  m_data1Bytes = data1Val;
 }
 
 
 QByteArray
-CrcFinder::data2Val() const
+CrcFinderTab::data2Val() const
 {
-  return m_data2Val;
+  return m_data2Bytes;
 }
 
 
 void
-CrcFinder::setData2Val(const QByteArray &data2Val)
+CrcFinderTab::setData2Val(const QByteArray &data2Val)
 {
-  m_data2Val = data2Val;
+  m_data2Bytes = data2Val;
 }
 
 
 QByteArray
-CrcFinder::data3Val() const
+CrcFinderTab::data3Val() const
 {
-  return m_data3Val;
+  return m_data3Bytes;
 }
 
 
 void
-CrcFinder::setData3Val(const QByteArray &data3Val)
+CrcFinderTab::setData3Val(const QByteArray &data3Val)
 {
-  m_data3Val = data3Val;
+  m_data3Bytes = data3Val;
 }
 
 
 bool
-CrcFinder::reflectInVal() const
+CrcFinderTab::reflectInVal() const
 {
   return m_reflectInVal;
 }
 
 
 void
-CrcFinder::setReflectInVal(bool reflectInVal)
+CrcFinderTab::setReflectInVal(bool reflectInVal)
 {
   m_reflectInVal = reflectInVal;
 }
 
 
 bool
-CrcFinder::reflectOutVal() const
+CrcFinderTab::reflectOutVal() const
 {
   return m_reflectOutVal;
 }
 
 
 void
-CrcFinder::setReflectOutVal(bool reflectOutVal)
+CrcFinderTab::setReflectOutVal(bool reflectOutVal)
 {
   m_reflectOutVal = reflectOutVal;
 }
 
 
 bool
-CrcFinder::searchPolyOnly() const
+CrcFinderTab::searchPolyOnly() const
 {
   return m_searchPolyOnly;
 }
 
 
 void
-CrcFinder::setSearchPolyOnly(bool searchPolyOnly)
+CrcFinderTab::setSearchPolyOnly(bool searchPolyOnly)
 {
   m_searchPolyOnly = searchPolyOnly;
 }
 
 
 ErrorCode
-CrcFinder::validateWidthStr(const QString &widthstr)
+CrcFinderTab::validateWidthStr(const QString &widthstr)
 {
   if (widthstr.isEmpty())
   {
@@ -189,7 +189,7 @@ CrcFinder::validateWidthStr(const QString &widthstr)
 
 
 ErrorCode
-CrcFinder::validatePolyStartStr(const QString &str, const int width)
+CrcFinderTab::validateStartPolyStr(const QString &str, const int width)
 {
   if (  (width <= 0)
      || (width > 64))
@@ -221,7 +221,7 @@ CrcFinder::validatePolyStartStr(const QString &str, const int width)
 
 
 ErrorCode
-CrcFinder::validatePolyEndStr(const QString &str, const int width)
+CrcFinderTab::validateEndPolyStr(const QString &str, const int width)
 {
   if (  (width <= 0)
      || (width > 64))
@@ -253,7 +253,7 @@ CrcFinder::validatePolyEndStr(const QString &str, const int width)
 
 
 ErrorCode
-CrcFinder::validateInitStr(const QString &str, const int width)
+CrcFinderTab::validateInitStr(const QString &str, const int width)
 {
   if (  (width <= 0)
      || (width > 64))
@@ -285,7 +285,7 @@ CrcFinder::validateInitStr(const QString &str, const int width)
 
 
 ErrorCode
-CrcFinder::validateXorOutStr(const QString &str, const int width)
+CrcFinderTab::validateXorOutStr(const QString &str, const int width)
 {
   if (  (width <= 0)
      || (width > 64))

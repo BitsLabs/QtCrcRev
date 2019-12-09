@@ -59,7 +59,7 @@ execute_process(
 )
 
 # use C++11 syntax
-set (CMAKE_CXX_STANDARD 11)
+set (CMAKE_CXX_STANDARD 17)
 #set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # get the build info
@@ -156,14 +156,14 @@ add_definitions(-DLOG_LEVEL=spdlog::level::debug)
 
 # collect all source files
 set(SRC_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalculator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalctab.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfindertab.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/resource.qrc
     ${CMAKE_CURRENT_SOURCE_DIR}/src/hdlen.cpp
@@ -172,13 +172,13 @@ set(SRC_FILES
 
 # collect all header files
 set(HEADER_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalculator.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalctab.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfinder.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfindertab.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/stylesheet.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/tooltips.h
@@ -187,6 +187,7 @@ set(HEADER_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/error_code.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/common_defs.h
 )
 
 # foss project codes

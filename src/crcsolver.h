@@ -17,8 +17,8 @@
  *=============================================================================
  */
 
-#ifndef CRCSOLVER_H
-#define CRCSOLVER_H
+#pragma once
+
 
 #include <QString>
 #include <QtCore/qglobal.h>
@@ -64,6 +64,8 @@ struct CrcParams
            && (this->xorout_h == c2.xorout_h);
   }
 };
+
+
 Q_DECLARE_METATYPE(CrcParams);
 
 enum class DataType
@@ -72,23 +74,30 @@ enum class DataType
   kDATATYPE_REGULAR_ENCODED,
   kDATATYPE_UNKNOWN
 };
+
+
 Q_DECLARE_METATYPE(DataType);
 
-enum class PolyRep
+enum class PolyRepr
 {
-  kPOLYREP_NORMAL,
-  kPOLYREP_REVERSED,
-  kPOLYREP_RECIPROCAL,
-  kPOLYREP_KOOPMAN
+  kPOLY_REPR_NORMAL,
+  kPOLY_REPR_REVERSED,
+  kPOLY_REPR_RECIPROCAL,
+  kPOLY_REPR_KOOPMAN,
+  kPOLY_REPR_UNKNOWN
 };
+
 
 enum class SolverState
 {
   kSOLVER_STATE_NULL,
   kSOLVER_STATE_READY,
   kSOLVER_STATE_PAUSED,
-  kSOLVER_STATE_WORKING
+  kSOLVER_STATE_WORKING,
+  kSOLVER_STATE_UNKNOWN
 };
+
+
 Q_DECLARE_METATYPE(SolverState);
 
 enum class CrcMethod
@@ -106,35 +115,35 @@ public:
   CrcSolver();
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
-  uint128_t calculator(const QByteArray &inData, std::size_t &processed);
-  uint128_t calculator(const QString &filename, const DataType type, std::size_t &bytes);
-  uint128_t calculateCheck();
-  quint64                          *getLookupTable() const;
-  quint64                          *getReflectedLookupTable() const;
-  QString                          getLookupTableStr() const;
-  QString                          getSlicingBy8LookupTableStr() const;
-  bool                             exportLookupTableToFile(const QString &filename);
-  bool                             generateSourceCodeToFile(const QString &dirname, const QString &name);
-  void                             setupCrcModel(const CrcParams &param);
+  uint128_t   calculator(const QByteArray &inData, std::size_t &processed);
+  uint128_t   calculator(const QString &filename, const DataType type, std::size_t &bytes);
+  uint128_t   calculateCheck();
+  quint64     *getLookupTable() const;
+  quint64     *getReflectedLookupTable() const;
+  QString     getLookupTableStr() const;
+  QString     getSlicingBy8LookupTableStr() const;
+  bool        exportLookupTableToFile(const QString &filename);
+  bool        generateSourceCodeToFile(const QString &dirname, const QString &name);
+  void        setupCrcModel(const CrcParams &param);
 
-  bool                             getId() const;
-  void                             setId(int id);
+  bool        getId() const;
+  void        setId(int id);
 
-  SolverState                      getState() const;
-  void                             setState(const SolverState &state);
+  SolverState getState() const;
+  void        setState(const SolverState &state);
 
 private:
-  QString     m_modelName;
-  model_t     m_model;
-  int         m_myId;
-  SolverState m_state;
+  QString            m_modelName;
+  model_t            m_model;
+  int                m_myId;
+  SolverState        m_state;
   QVector<uint128_t> m_table_byte128;
   QVector<uint128_t> m_table_word128;
   QVector<uint128_t> m_table128;
-  quint64 m_table64[256];
-  int     m_tblIdxWidth;
-  int     m_sliceBy;
-  int     m_crcShift;
+  quint64            m_table64[256];
+  int                m_tblIdxWidth;
+  int                m_sliceBy;
+  int                m_crcShift;
   // uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
@@ -145,7 +154,7 @@ signals:
   void progressBarUpdated(int progress);
   void testsignale();
   void crcDataUpdate(const QByteArray &data);
-  void updateProcessedBytes(quint64 processed, quint64 totalbytes);
+  void updateProcessedBytes(qint64 processed, qint64 totalbytes);
   void memoryAllocationFailed(std::size_t requestsize);
   void crcFinderSearchCompleted(int tag);
   void crcFinderSearchParamsDone(int tag);
@@ -187,57 +196,41 @@ public slots:
   void on_pauseCrcSearch(bool paused);
 
 private:
-  const quint8                     *removeBOM(const quint8 *data, qint32 &size);
-  uint128_t processAsciiFile(const QString &filename, const std::size_t flag);
-  uint128_t processAsciiFile128(const QString &filename, const std::size_t flag);
-  quint64                          processAsciiFile64(const QString &filename, const std::size_t flag);
+  const quint8*removeBOM(const quint8 *data, qint32 &size);
+  uint128_t   calcCRC4AsciiFile(const QString &filename, const std::size_t flag);
+  uint128_t   calcCRC4AsciiFile128(const QString &filename, const std::size_t flag);
+  quint64     calcCRC4AsciiFile64(const QString &filename, const std::size_t flag);
 
-  uint128_t processHexFile(const QString &filename);
-  uint128_t processHexFile128(const QString &filename);
-  quint64                          processHexFile64(const QString &filename);
+  uint128_t   calcCRC4HexFile(const QString &filename);
+  uint128_t   calcCRC4HexFile128(const QString &filename);
+  quint64     calcCRC4HexFile64(const QString &filename);
 
-  uint128_t processRegularFile(const QString  &filename,
-                                                      const DataType datatype,
-                                                      std::size_t    &processed);
-  uint128_t processRegularFile128(const QString  &filename,
-                                                         const DataType datatype,
-                                                         std::size_t    &processed);
-  quint64 processRegularFile64(const QString  &filename,
-                               const DataType datatype,
-                               std::size_t    &processed);
+  uint128_t   calcCRC4RegularFile(const QString &filename, const DataType datatype, std::size_t &processedBytes);
+  uint128_t   calcCRC4RegularFile128(const QString &filename, const DataType datatype, std::size_t &processedBytes);
+  quint64     calcCRC4RegularFile64(const QString &filename, const DataType datatype, std::size_t &processed);
 
-  QString                          lookupTableStr(const quint64 *table, const qint32 length,
-                                                  const quint8 crcwidth) const;
-  void                             process_model128(model_t *model);
-  uint128_t crc_bitwise128(model_t                          *model,
-                                                  uint128_t crc,
-                                                  void const                       *dat,
-                                                  size_t                           len);
-  void                             crc_table_bytewise128(model_t *model);
-  uint128_t crc_bytewise128(model_t                          *model,
-                                                   uint128_t crc,
-                                                   void const                       *dat,
-                                                   size_t                           len);
-  void    generateTestFile(FILE *tfile, char *name);
-  QString generateModelSummary();
-  void    calculateMyRange(const quint64 start,
-                           const quint64 end,
-                           const int     id,
-                           const int     total,
-                           quint64       &mys,
-                           quint64       &mye);
+  QString     lookupTableStr(const quint64 *table, const qint32 length, const quint8 crcwidth) const;
+  void        process_model128(model_t *model);
+  uint128_t   crc_bitwise128(model_t *model, uint128_t crc, void const *dat, size_t len);
+  void        crc_table_bytewise128(model_t *model);
+  uint128_t   crc_bytewise128(model_t *model, uint128_t crc, void const *dat, size_t len);
+  void        generateTestFile(FILE *tfile, char *name);
+  QString     generateModelSummary();
+  void        calculateMyRange(const quint64 start,
+                               const quint64 end,
+                               const int     id,
+                               const int     total,
+                               quint64       &mys,
+                               quint64       &mye);
   quint64 homogeneousCrc(const char    *data,
                          const int     len,
                          const quint64 poly,
                          const int     width,
                          const bool    refin,
                          const bool    refout);
-  void                             generateCrcTable128();
-  void                             generateCrcTable64();
-  quint64                          crcTableDriven64(const QByteArray &data);
+  void      generateCrcTable128();
+  void      generateCrcTable64();
+  quint64   crcTableDriven64(const QByteArray &data);
   uint128_t crcTableDriven128(const QByteArray &data);
-  quint64                          reflect64(quint64 data, const int width);
+  quint64   reflect64(quint64 data, const int width);
 };
-
-
-#endif

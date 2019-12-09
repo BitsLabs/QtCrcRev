@@ -48,7 +48,7 @@
 // Global variable definitions (declared in header file with 'extern')
 // ----------------------------------------------------------------------------
 QSettings g_appSettings(PRODUCT_COMPANY_NAME_SHORT, PRODUCT_PRODUCT_NAME);
-
+using uint128_t = boost::multiprecision::uint128_t;
 namespace {
 }
 
@@ -117,7 +117,7 @@ MainWindow::MainWindow(QWidget *parent)
 
   // set the textedit font as monotype font
   ui->directInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  //ui->crcResultFld->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  // ui->crcResultFld->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
   ui->algorithmsComboBox->clear();
 
   // set the crc result lineedit to be readonly.
@@ -323,9 +323,9 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
   }
 
   ui->algorithmsComboBox->clear();
-  m_crcCalculator.setAlgorithmsMap(algorithsmmap);
+  m_crc_calc_tab.setAlgorithmsMap(algorithsmmap);
 
-  for (auto item : m_crcCalculator.getAlgorithms())
+  for (auto item : m_crc_calc_tab.getAlgorithms())
   {
     ui->algorithmsComboBox->addItem(item.name);
   }
@@ -446,7 +446,7 @@ MainWindow::on_testsignale()
 void
 MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray &data)
 {
-  m_crcCalculator.setInputData(QString(data), m_crcCalculator.getCurrentInputDataType());
+  m_crc_calc_tab.setInputData(QString(data), m_crc_calc_tab.getCurrentInputDataType());
   pushHexDumpQByteArrayOnThread(data);
   ui->hexViewCheckBox->setChecked(true);
   ui->directInputPlainTextEdit->setReadOnly(true);
@@ -503,7 +503,7 @@ MainWindow::on_openFileMenu()
 
   if (!fileName.isEmpty())
   {
-    m_crcCalculator.setInputFileName(fileName);
+    m_crc_calc_tab.setInputFileName(fileName);
     ui->crcInputFromFileRadioButton->setChecked(true);
     ui->crcInputFilePathLineEdit->setText(fileName);
     setCurrentFile(fileName);
@@ -562,7 +562,7 @@ MainWindow::createMenus()
 void
 MainWindow::setCurrentFile(const QString &filename)
 {
-  m_crcCalculator.setInputFileName(filename);
+  m_crc_calc_tab.setInputFileName(filename);
   setWindowFilePath(filename);
 
   QStringList files = g_appSettings.value(KEY_RECENT_FILES_LIST).toStringList();
@@ -634,7 +634,7 @@ MainWindow::on_openRecentFileMenu()
 
     if (!fileName.isEmpty())
     {
-      m_crcCalculator.setInputFileName(fileName);
+      m_crc_calc_tab.setInputFileName(fileName);
       ui->crcInputFromFileRadioButton->setChecked(true);
       ui->crcInputFilePathLineEdit->setText(fileName);
       setCurrentFile(fileName);
@@ -655,12 +655,12 @@ MainWindow::on_crcCalcOpenFilePushButton_clicked()
 {
   ui->crcInputFromFileRadioButton->setChecked(true);
 
-  QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), m_crcCalculator.getInputFileDir());
-  m_crcCalculator.setInputFileName(filename);
+  QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), m_crc_calc_tab.getInputFileDir());
+  m_crc_calc_tab.setInputFileName(filename);
 
   if (!filename.isEmpty())
   {
-    m_crcCalculator.setInputFileDir(QFileInfo(m_crcCalculator.getInputFileName()).path());
+    m_crc_calc_tab.setInputFileDir(QFileInfo(m_crc_calc_tab.getInputFileName()).path());
     ui->crcInputFilePathLineEdit->setText(filename);
 
     QString  mimetype   = getFileMimeType(filename);
@@ -672,12 +672,12 @@ MainWindow::on_crcCalcOpenFilePushButton_clicked()
 
     if (!ba.size())
     {
-      m_crcCalculator.setInputData("", DataType::kDATATYPE_UNKNOWN);
+      m_crc_calc_tab.setInputData("", DataType::kDATATYPE_UNKNOWN);
       return;
     }
 
-    m_crcCalculator.setInputDataBytes(ba);
-    m_crcCalculator.setInputDataTypeByType(datatype);
+    m_crc_calc_tab.setInputDataBytes(ba);
+    m_crc_calc_tab.setInputDataTypeByType(datatype);
 
     if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
     {
@@ -922,26 +922,29 @@ MainWindow::crcCalcUpdateParamsGroupUI(const CrcParams &params) // TODO: do we n
 
 
 void
-MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
+MainWindow::polyReprentationRadioButtonClicked(const PolyRepr &rep)
 {
   QString activepoly;
-  PolyRep activerep;
+  PolyRepr activerep;
 
-  m_crcCalculator.getActiveParamPolyString(activepoly, activerep);
+  m_crc_calc_tab.getActiveParamPolyString(activepoly, activerep);
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
   if (activerep != rep)
   {
     // validate width value first
     QString widthstr = ui->paramWidthValueLineEdit->text();
-    status = m_crcCalculator.setParamWidthString(widthstr);
+    status = m_crc_calc_tab.setParamWidthString(widthstr);
 
     if (status != ErrorCode::kERROR_NO_ERROR)
     {
+      // INDENT_DISABLE
       QMessageBox::critical(this,
                             QCoreApplication::applicationName(),
-                            QString(tr("CRC width input '%1' is invalid:\n%2")).arg(widthstr).arg(ErrorCodeString(
-                                                                                                    status)));
+                            QString(tr("CRC width input '%1' is invalid:\n%2"))
+                                  .arg(widthstr)
+                                  .arg(ErrorCodeString(status)));
+      // INDENT_ENABLE
       ui->paramWidthValueLineEdit->setFocus();
       return;
     }
@@ -950,19 +953,19 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
 
     if (polystr.isEmpty())
     {
-      m_crcCalculator.setActivePolyRep(rep);
+      m_crc_calc_tab.setActivePolyRep(rep);
       return;
     }
 
-    status = m_crcCalculator.setParamPolyString(polystr, activerep);
+    status = m_crc_calc_tab.setParamPolyString(polystr, activerep);
 
     if (status == ErrorCode::kERROR_NO_ERROR)
     {
-      QString txt = m_crcCalculator.getParamPolyString(rep);
+      QString txt = m_crc_calc_tab.getParamPolyString(rep);
       ui->paramPolynomialValueLineEdit->setText(txt);
-      m_crcCalculator.setActivePolyRep(rep);
-      m_crcCalculator.setActivePolyStr(txt);
-      m_crcCalculator.setParamPolyString(txt, rep);
+      m_crc_calc_tab.setActivePolyRep(rep);
+      m_crc_calc_tab.setActivePolyStr(txt);
+      m_crc_calc_tab.setParamPolyString(txt, rep);
     }
     else
     {
@@ -970,7 +973,7 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
                             QCoreApplication::applicationName(),
                             tr("CRC polynomial input '%1' is invalid:\n%2").arg(polystr).arg(ErrorCodeString(status)));
       ui->paramPolynomialValueLineEdit->setFocus();
-      setPolyRepRadioButtonChecked(m_crcCalculator.getActivePolyRep());
+      setPolyRepRadioButtonChecked(m_crc_calc_tab.getActivePolyRep());
     }
   }
 }
@@ -979,14 +982,14 @@ MainWindow::polyReprentationRadioButtonClicked(const PolyRep &rep)
 void
 MainWindow::on_crcResetPushButton_clicked()
 {
-  if (m_crcCalculator.getAlgorithms().size() > 0)
+  if (m_crc_calc_tab.getAlgorithms().size() > 0)
   {   /* update the crc parameter field based on the first one */
-    m_crcCalculator.setAlgorithmParameters(m_crcCalculator.getAlgorithms()[0]);
+    m_crc_calc_tab.setAlgorithmParameters(m_crc_calc_tab.getAlgorithms()[0]);
 
     // set to use predefined crc models
     ui->predefinedAlgorithmsRadioButton->setChecked(true);
     ui->algorithmsComboBox->setCurrentIndex(0);
-    crcCalcUpdateParamsGroupUI(m_crcCalculator.getAlgorithmParameters());
+    crcCalcUpdateParamsGroupUI(m_crc_calc_tab.getAlgorithmParameters());
   }
   else
   {
@@ -998,10 +1001,14 @@ MainWindow::on_crcResetPushButton_clicked()
       32,
       false,
       false,
-      0x0, 0x04c11db7,
-      0x0, 0xffffffff,
-      0x0, 0x00000000,
-      0x0, 0x0376e6e7,
+      0x0,
+      0x04c11db7,
+      0x0,
+      0xffffffff,
+      0x0,
+      0x00000000,
+      0x0,
+      0x0376e6e7,
       "123456789"
     };
     // *INDENT_ENABLE*
@@ -1019,9 +1026,9 @@ MainWindow::on_crcResetPushButton_clicked()
   ui->crcCalculatePushButton->setEnabled(true);
 
   // reset all the values
-  m_crcCalculator.setInputFileDir(".");
-  m_crcCalculator.setInputFileName("");
-  m_crcCalculator.clearInputData();
+  m_crc_calc_tab.setInputFileDir(".");
+  m_crc_calc_tab.setInputFileName("");
+  m_crc_calc_tab.clearInputData();
 }
 
 
@@ -1044,8 +1051,8 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
     ui->hexViewCheckBox->setChecked(false);
 
     // clear the input data
-    m_crcCalculator.setInputData("", DataType::kDATATYPE_UNKNOWN);
-    m_crcCalculator.setInputDataFromFile(true);
+    m_crc_calc_tab.setInputData("", DataType::kDATATYPE_UNKNOWN);
+    m_crc_calc_tab.setInputDataFromFile(true);
 
     // clear the result fields
     ui->crcResultFld->clear();
@@ -1059,15 +1066,15 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
 
       if (fileinfo.exists())
       {
-        m_crcCalculator.setInputFileDir(fileinfo.path());
-        m_crcCalculator.setInputFileName(filename);
+        m_crc_calc_tab.setInputFileDir(fileinfo.path());
+        m_crc_calc_tab.setInputFileName(filename);
         ui->crcInputFilePathLineEdit->setText(filename);
 
         QString    mimetype = getFileMimeType(filename);
         DataType   datatype = getCurrentDataTypeOption();
         QByteArray ba       = getFilePreviewContentBytes(filename, datatype, constants::kOneMegaBytes);
-        m_crcCalculator.setInputDataBytes(ba);
-        m_crcCalculator.setInputDataTypeByType(datatype);
+        m_crc_calc_tab.setInputDataBytes(ba);
+        m_crc_calc_tab.setInputDataTypeByType(datatype);
 
         bool istextfile = mimetype.startsWith("text", Qt::CaseInsensitive);
 
@@ -1102,9 +1109,13 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
         }
 
         QFileInfo fileinfo(filename);
-        int       totalsize = fileinfo.size();
-        QString   statusmsg = QString("File type: %1, size: %2 bytes, preview size: %3 bytes").arg(mimetype).arg(
-          totalsize).arg(ba.size());
+        qint64    totalsize = fileinfo.size();
+        // INDENT_DISABLE
+        QString   statusmsg = QString("File type: %1, size: %2 bytes, preview size: %3 bytes")
+                                .arg(mimetype)
+                                .arg(totalsize)
+                                .arg(ba.size());
+        // INDENT_ENABLE
         statusBar()->showMessage(statusmsg, 0);
       }
     }
@@ -1155,12 +1166,12 @@ MainWindow::crcCalcWidthInputIsValid()
   ErrorCode status   = ErrorCode::kERROR_NO_ERROR;
   QString   widthstr = ui->paramWidthValueLineEdit->text().trimmed();
 
-  status = m_crcCalculator.setParamWidthString(widthstr);
+  status = m_crc_calc_tab.setParamWidthString(widthstr);
 
   if (status == ErrorCode::kERROR_NO_ERROR)
   {
     // rewrite the input
-    ui->paramWidthValueLineEdit->setText(QString::number(m_crcCalculator.getParamWidthValue(), 10));
+    ui->paramWidthValueLineEdit->setText(QString::number(m_crc_calc_tab.getParamWidthValue(), 10));
     return true;
   }
   else
@@ -1178,36 +1189,36 @@ bool
 MainWindow::crcCalcPolyInputIsValid()
 {
   QString pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
-  PolyRep rep  = PolyRep::kPOLYREP_NORMAL;
+  PolyRepr rep  = PolyRepr::kPOLY_REPR_NORMAL;
 
   if (ui->polyKoopmanRepRadioButton->isChecked())
   {
-    rep = PolyRep::kPOLYREP_KOOPMAN;
+    rep = PolyRepr::kPOLY_REPR_KOOPMAN;
   }
   else if (ui->polyNormalRepRadioButton->isChecked())
   {
-    rep = PolyRep::kPOLYREP_NORMAL;
+    rep = PolyRepr::kPOLY_REPR_NORMAL;
   }
   else if (ui->polyReciprocalRepRadioButton->isChecked())
   {
-    rep = PolyRep::kPOLYREP_RECIPROCAL;
+    rep = PolyRepr::kPOLY_REPR_RECIPROCAL;
   }
   else if (ui->polyReversedRepRadioButton->isChecked())
   {
-    rep = PolyRep::kPOLYREP_REVERSED;
+    rep = PolyRepr::kPOLY_REPR_REVERSED;
   }
   else
   {
     ui->polyNormalRepRadioButton->setChecked(true);
-    rep = PolyRep::kPOLYREP_NORMAL;
+    rep = PolyRepr::kPOLY_REPR_NORMAL;
   }
 
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
-  status = m_crcCalculator.setParamPolyString(pstr, rep);
+  status = m_crc_calc_tab.setParamPolyString(pstr, rep);
 
   if (status == ErrorCode::kERROR_NO_ERROR)
   {
-    QString txt = m_crcCalculator.getParamPolyString(rep);
+    QString txt = m_crc_calc_tab.getParamPolyString(rep);
     ui->paramPolynomialValueLineEdit->setText(txt);
     return true;
   }
@@ -1243,11 +1254,11 @@ MainWindow::crcCalcInitInputIsValid()
     isdirect = true;
   }
 
-  ErrorCode status = m_crcCalculator.setParamInitString(istr, isdirect);
+  ErrorCode status = m_crc_calc_tab.setParamInitString(istr, isdirect);
 
   if (status == ErrorCode::kERROR_NO_ERROR)
   {
-    ui->paramInitValueLineEdit->setText(m_crcCalculator.getParamInitString(isdirect));
+    ui->paramInitValueLineEdit->setText(m_crc_calc_tab.getParamInitString(isdirect));
     return true;
   }
   else
@@ -1268,11 +1279,11 @@ MainWindow::crcCalcXorOutInputIsValid()
   QString   xstr   = ui->paramXorOutValueLineEdit->text();
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-  status = m_crcCalculator.setParamXorOutString(xstr);
+  status = m_crc_calc_tab.setParamXorOutString(xstr);
 
   if (status == ErrorCode::kERROR_NO_ERROR)
   {
-    ui->paramXorOutValueLineEdit->setText(m_crcCalculator.getParamXorOutString());
+    ui->paramXorOutValueLineEdit->setText(m_crc_calc_tab.getParamXorOutString());
     return true;
   }
   else
@@ -1311,11 +1322,11 @@ MainWindow::on_crcCalculatePushButton_clicked()
   // update the model name
   if (ui->predefinedAlgorithmsRadioButton->isChecked() == false)
   {
-    m_crcCalculator.setAlgorithmName(m_crcCalculator.generateCustomAlgorithmName());
-    m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
-    boost::multiprecision::uint128_t check = m_crcCalculatorSolver->calculateCheck();
-    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crcCalculator.getParamWidthValue()));
-    m_crcCalculator.setParamCheckValue(check);
+    m_crc_calc_tab.setAlgorithmName(m_crc_calc_tab.generateCustomAlgorithmName());
+    m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
+    uint128_t check = m_crcCalculatorSolver->calculateCheck();
+    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crc_calc_tab.getParamWidthValue()));
+    m_crc_calc_tab.setParamCheckValue(check);
   }
 
   // updateCRCParamsGroupUI(m_crctab.getAlgorithmParameters());
@@ -1330,9 +1341,9 @@ MainWindow::on_crcCalculatePushButton_clicked()
       return;
     }
 
-    m_crcCalculator.setInputDataFromFile(true);
-    m_crcCalculator.setInputFileName(ui->crcInputFilePathLineEdit->text());
-    m_crcCalculator.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
+    m_crc_calc_tab.setInputDataFromFile(true);
+    m_crc_calc_tab.setInputFileName(ui->crcInputFilePathLineEdit->text());
+    m_crc_calc_tab.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
     flag |= constants::kFlagInputFromFile;
     LOG_TRACE("input file %s is validated", ui->crcInputFilePathLineEdit->text().toStdString().c_str());
 
@@ -1362,36 +1373,35 @@ MainWindow::on_crcCalculatePushButton_clicked()
     ui->directInputPlainTextEdit->setReadOnly(true);
 
     // start calculation
-    runCrcCalculationThread(m_crcCalculator.getAlgorithmParameters(),
-                            m_crcCalculator.getInputFileName(),
-                            m_crcCalculator.getCurrentInputDataType(),
+    runCrcCalculationThread(m_crc_calc_tab.getAlgorithmParameters(),
+                            m_crc_calc_tab.getInputFileName(),
+                            m_crc_calc_tab.getCurrentInputDataType(),
                             QByteArray(),
                             flag);
   }
   else
   { // data is from direct input plaintextedit
-    m_crcCalculator.setInputDataFromFile(false);
+    m_crc_calc_tab.setInputDataFromFile(false);
     ui->crcCalculatePushButton->setEnabled(false);
     ui->crcCalculatePushButton->repaint();
     ui->directInputPlainTextEdit->setReadOnly(true);
 
-    m_crcCalculator.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
-    m_crcCalculator.setInputData(ui->directInputPlainTextEdit->toPlainText(),
-                                 m_crcCalculator.getCurrentInputDataType());
+    m_crc_calc_tab.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
+    m_crc_calc_tab.setInputData(ui->directInputPlainTextEdit->toPlainText(), m_crc_calc_tab.getCurrentInputDataType());
 
     if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
     {
-      ui->directInputPlainTextEdit->setPlainText(m_crcCalculator.getInputDataStr());
+      ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataStr());
     }
     else if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEX_ENCODED)
     {
-      ui->directInputPlainTextEdit->setPlainText(m_crcCalculator.getInputDataByteArray().toHex(' ').toUpper());
+      ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataByteArray().toHex(' ').toUpper());
     }
 
-    runCrcCalculationThread(m_crcCalculator.getAlgorithmParameters(),
+    runCrcCalculationThread(m_crc_calc_tab.getAlgorithmParameters(),
                             "",
-                            m_crcCalculator.getCurrentInputDataType(),
-                            m_crcCalculator.getInputDataByteArray(),
+                            m_crc_calc_tab.getCurrentInputDataType(),
+                            m_crc_calc_tab.getInputDataByteArray(),
                             flag);
   }
 }
@@ -1402,7 +1412,7 @@ MainWindow::on_crcCalcShowLookupTablePushButton_clicked()
 {
   if (crcCalcWidthInputIsValid())
   {
-    if (m_crcCalculator.getParamWidthValue() > 64)
+    if (m_crc_calc_tab.getParamWidthValue() > 64)
     {
       QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 bits or less."));
       ui->paramWidthValueLineEdit->setFocus();
@@ -1429,9 +1439,9 @@ MainWindow::on_crcCalcShowLookupTablePushButton_clicked()
   }
 
   lut->setAttribute(Qt::WA_DeleteOnClose, true);
-  m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
+  m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
   lut->updateLutStr(m_crcCalculatorSolver->getLookupTableStr(), m_crcCalculatorSolver->getSlicingBy8LookupTableStr());
-  lut->updateCRCModelInfo(m_crcCalculator.getAlgorithmParameters());
+  lut->updateCRCModelInfo(m_crc_calc_tab.getAlgorithmParameters());
 
   if (lut->isMinimized() == true)
   {
@@ -1459,10 +1469,10 @@ MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
     ui->crcResultFld->clear();
     int index = ui->algorithmsComboBox->currentIndex();
 
-    if (m_crcCalculator.getAlgorithms().size())
+    if (m_crc_calc_tab.getAlgorithms().size())
     {
-      m_crcCalculator.setAlgorithmParameters(m_crcCalculator.getAlgorithms()[index]);
-      crcCalcUpdateParamsGroupUI(m_crcCalculator.getAlgorithmParameters());
+      m_crc_calc_tab.setAlgorithmParameters(m_crc_calc_tab.getAlgorithms()[index]);
+      crcCalcUpdateParamsGroupUI(m_crc_calc_tab.getAlgorithmParameters());
     }
   }
   else
@@ -1478,7 +1488,7 @@ MainWindow::on_polyNormalRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRep::kPOLYREP_NORMAL);
+    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_NORMAL);
   }
 }
 
@@ -1488,7 +1498,7 @@ MainWindow::on_polyReciprocalRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRep::kPOLYREP_RECIPROCAL);
+    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_RECIPROCAL);
   }
 }
 
@@ -1498,7 +1508,7 @@ MainWindow::on_polyReversedRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRep::kPOLYREP_REVERSED);
+    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_REVERSED);
   }
 }
 
@@ -1508,7 +1518,7 @@ MainWindow::on_polyKoopmanRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRep::kPOLYREP_KOOPMAN);
+    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_KOOPMAN);
   }
 }
 
@@ -1516,10 +1526,10 @@ MainWindow::on_polyKoopmanRepRadioButton_clicked(bool checked)
 void
 MainWindow::on_algorithmsComboBox_currentIndexChanged(const int index)
 {
-  if (m_crcCalculator.getAlgorithms().size())
+  if (m_crc_calc_tab.getAlgorithms().size())
   {
-    m_crcCalculator.setAlgorithmParameters(m_crcCalculator.getAlgorithms()[index]);
-    crcCalcUpdateParamsGroupUI(m_crcCalculator.getAlgorithmParameters());
+    m_crc_calc_tab.setAlgorithmParameters(m_crc_calc_tab.getAlgorithms()[index]);
+    crcCalcUpdateParamsGroupUI(m_crc_calc_tab.getAlgorithmParameters());
   }
 }
 
@@ -1536,8 +1546,8 @@ MainWindow::on_customAlgorithmRadioButton_toggled(bool checked)
     ui->paramCheckValueLineEdit->setText("0");
     ui->crcCheckValueLabel->setEnabled(false);
     ui->crcResultFld->clear();
-    m_crcCalculator.setAlgorithmName(QString("custom"));
-    m_crcCalculator.setParamCheckString(QString("0"));
+    m_crc_calc_tab.setAlgorithmName(QString("custom"));
+    m_crc_calc_tab.setParamCheckString(QString("0"));
   }
 }
 
@@ -1546,14 +1556,14 @@ void
 MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 {
   ErrorCode status     = ErrorCode::kERROR_NO_ERROR;
-  bool      currentint = m_crcCalculator.isActiveParamInitDirect();
+  bool      currentint = m_crc_calc_tab.isActiveParamInitDirect();
 
   if (currentint != isdirect)
   {
     // validate width value
     QString widthstr = ui->paramWidthValueLineEdit->text();
 
-    status = m_crcCalculator.setParamWidthString(widthstr);
+    status = m_crc_calc_tab.setParamWidthString(widthstr);
 
     if (status != ErrorCode::kERROR_NO_ERROR)
     {
@@ -1569,7 +1579,7 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
     // validate polynominal value
     QString polystr = ui->paramPolynomialValueLineEdit->text();
 
-    if (m_crcCalculator.setParamPolyString(polystr, getCurrentGuiPolyRep()) != ErrorCode::kERROR_NO_ERROR)
+    if (m_crc_calc_tab.setParamPolyString(polystr, getCurrentGuiPolyRep()) != ErrorCode::kERROR_NO_ERROR)
     {
       QMessageBox::critical(this,
                             QCoreApplication::applicationName(),
@@ -1581,13 +1591,13 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 
     // validate the initial value now
     QString   initstr = ui->paramInitValueLineEdit->text().trimmed();
-    ErrorCode status  = m_crcCalculator.setParamInitString(initstr, m_crcCalculator.isActiveParamInitDirect());
+    ErrorCode status  = m_crc_calc_tab.setParamInitString(initstr, m_crc_calc_tab.isActiveParamInitDirect());
 
     if (status == ErrorCode::kERROR_NO_ERROR)
     {
-      QString txt = m_crcCalculator.getParamInitString(isdirect);
+      QString txt = m_crc_calc_tab.getParamInitString(isdirect);
       ui->paramInitValueLineEdit->setText(txt);
-      m_crcCalculator.setParamInitString(txt, isdirect);
+      m_crc_calc_tab.setParamInitString(txt, isdirect);
     }
     else
     {
@@ -1642,8 +1652,8 @@ MainWindow::on_crcDirectInputRadioButton_toggled(bool checked)
     ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeRegularEncodedDataStr);
 
     // clear the input data
-    m_crcCalculator.setInputData("", DataType::kDATATYPE_REGULAR_ENCODED);
-    m_crcCalculator.setInputDataFromFile(false);
+    m_crc_calc_tab.setInputData("", DataType::kDATATYPE_REGULAR_ENCODED);
+    m_crc_calc_tab.setInputDataFromFile(false);
 
     // clear the result fields
     ui->crcResultFld->clear();
@@ -1668,13 +1678,13 @@ MainWindow::crcCalcValidateInputFilename()
 
   if (QFileInfo(filename).exists())
   {
-    m_crcCalculator.setInputFileDir(QFileInfo(filename).path());
-    m_crcCalculator.setInputFileName(filename);
+    m_crc_calc_tab.setInputFileDir(QFileInfo(filename).path());
+    m_crc_calc_tab.setInputFileName(filename);
   }
   else
   {
-    m_crcCalculator.setInputFileDir(".");
-    m_crcCalculator.setInputFileName("");
+    m_crc_calc_tab.setInputFileDir(".");
+    m_crc_calc_tab.setInputFileName("");
     QString msg = QString("Invalid filename: ") + filename;
 
     QMessageBox::critical(this, QCoreApplication::applicationName(), tr(msg.toStdString().c_str()));
@@ -1910,14 +1920,14 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
 
 
 void
-MainWindow::on_crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool cancelled)
+MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled)
 {
   m_crcCalculateThread.quit();
   m_crcCalculateThread.wait();
 
   quint64 hi, low;
   utils::decompose128(result, hi, low);
-  QString resultstr = utils::uint128ToHexString(result, m_crcCalculator.getParamWidthValue());
+  QString resultstr = utils::uint128ToHexString(result, m_crc_calc_tab.getParamWidthValue());
   ui->crcResultFld->setText(resultstr);
   ui->crcResultFld->setReadOnly(true);
 
@@ -1949,33 +1959,33 @@ MainWindow::on_crcCpToClpBtn_clicked()
 void
 MainWindow::on_crcmodelInfoCTabChanged(const CrcParams &crcmodel)
 {
-  m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
+  m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
 }
 
 
-PolyRep
+PolyRepr
 MainWindow::getCurrentGuiPolyRep() const
 {
   if (ui->polyNormalRepRadioButton->isChecked())
   {
-    return PolyRep::kPOLYREP_NORMAL;
+    return PolyRepr::kPOLY_REPR_NORMAL;
   }
   else if (ui->polyReversedRepRadioButton->isChecked())
   {
-    return PolyRep::kPOLYREP_REVERSED;
+    return PolyRepr::kPOLY_REPR_REVERSED;
   }
   else if (ui->polyReciprocalRepRadioButton->isChecked())
   {
-    return PolyRep::kPOLYREP_RECIPROCAL;
+    return PolyRepr::kPOLY_REPR_RECIPROCAL;
   }
   else if (ui->polyKoopmanRepRadioButton->isChecked())
   {
-    return PolyRep::kPOLYREP_KOOPMAN;
+    return PolyRepr::kPOLY_REPR_KOOPMAN;
   }
   else
   {
     ui->polyNormalRepRadioButton->setChecked(true);
-    return PolyRep::kPOLYREP_KOOPMAN;
+    return PolyRepr::kPOLY_REPR_KOOPMAN;
   }
 }
 
@@ -2003,7 +2013,7 @@ DataType
 MainWindow::getCurrentDataTypeOption() const
 {
   int      index = ui->crcInputDataTypeComboBox->currentIndex();
-  DataType res;
+  DataType res   = DataType::kDATATYPE_UNKNOWN;
 
   switch (index)
   {
@@ -2042,8 +2052,7 @@ MainWindow::textFileHasMultipleLines(const QString &filename)
     while (!in.atEnd())
     {
       QString line = in.readLine();
-      Q_UNUSED(line);
-      linecounter++;
+      Q_UNUSED(line) linecounter++;
 
       if (linecounter > 1)
       {
@@ -2160,25 +2169,25 @@ MainWindow::getFilePreviewContentBytes(QString &filename, DataType type, std::si
 
 
 void
-MainWindow::setPolyRepRadioButtonChecked(PolyRep rep)
+MainWindow::setPolyRepRadioButtonChecked(PolyRepr rep)
 {
   switch (rep)
   {
-    case PolyRep::kPOLYREP_NORMAL:
+    case PolyRepr::kPOLY_REPR_NORMAL:
       ui->polyNormalRepRadioButton->setChecked(true);
       break;
 
-    case PolyRep::kPOLYREP_REVERSED:
+    case PolyRepr::kPOLY_REPR_REVERSED:
       ui->polyReversedRepRadioButton->setChecked(true);
 
       break;
 
-    case PolyRep::kPOLYREP_RECIPROCAL:
+    case PolyRepr::kPOLY_REPR_RECIPROCAL:
       ui->polyReciprocalRepRadioButton->setChecked(true);
 
       break;
 
-    case PolyRep::kPOLYREP_KOOPMAN:
+    case PolyRepr::kPOLY_REPR_KOOPMAN:
       ui->polyKoopmanRepRadioButton->setChecked(true);
 
       break;
@@ -2190,35 +2199,35 @@ MainWindow::setPolyRepRadioButtonChecked(PolyRep rep)
 
 
 bool
-MainWindow::sameDataDiffCrc(QByteArray &data1, QByteArray &data2, int width)
+MainWindow::sameDataDiffCrc(QByteArray &data1, QByteArray &data2, int bits)
 {
   if (data1.size() != data2.size())
   {
     return false;
   }
 
-  int     crcbytes  = (width + CHAR_BIT - 1) / CHAR_BIT;
+  int     crcbytes  = (bits + CHAR_BIT - 1) / CHAR_BIT;
   int     databytes = data1.size();
-  quint64 crc1      = utils::extractCrcValue(data1.data(), databytes, width);
-  quint64 crc2      = utils::extractCrcValue(data2.data(), databytes, width);
-  return !strncmp(data1.data(), data2.data(), databytes - crcbytes)
+  quint64 crc1      = utils::extractCrcValue(data1, bits);
+  quint64 crc2      = utils::extractCrcValue(data2, bits);
+  return (data1.left(databytes - crcbytes) == data2.left(databytes - crcbytes))
          && (crc1 != crc2);
 }
 
 
 bool
-MainWindow::diffDataSameCrc(QByteArray &data1, QByteArray &data2, int width)
+MainWindow::diffDataSameCrc(QByteArray &data1, QByteArray &data2, int bits)
 {
   if (data1.size() != data2.size())
   {
     return false;
   }
 
-  int     crcbytes  = (width + CHAR_BIT - 1) / CHAR_BIT;
+  int     crcbytes  = (bits + CHAR_BIT - 1) / CHAR_BIT;
   int     databytes = data1.size();
-  quint64 crc1      = utils::extractCrcValue(data1.data(), databytes, width);
-  quint64 crc2      = utils::extractCrcValue(data2.data(), databytes, width);
-  return strncmp(data1.constData(), data2.data(), databytes - crcbytes)
+  quint64 crc1      = utils::extractCrcValue(data1, bits);
+  quint64 crc2      = utils::extractCrcValue(data2, bits);
+  return (data1.left(databytes - crcbytes) != data2.left(databytes - crcbytes))
          && (crc1 == crc2);
 }
 
@@ -2232,6 +2241,7 @@ MainWindow::searchPolyOnly(QByteArray &data1,
                            bool       refin,
                            bool       refout)
 {
+  Q_UNUSED(data1) Q_UNUSED(data2) Q_UNUSED(width) Q_UNUSED(startpoly) Q_UNUSED(endpoly) Q_UNUSED(refin) Q_UNUSED(refout)
 }
 
 
@@ -2270,8 +2280,10 @@ bool
 MainWindow::crcFinderValidateInputData(QByteArray &data, int width, const int dataid)
 {
   // check if data is valid
-  quint64 crcmask  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
-  quint64 crc      = utils::extractCrcValue(data.data(), data.size(), width);
+  quint64 crcmask = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
+  quint64 crc     = utils::extractCrcValue(data, width);
+
+  LOG_INFO("data crc = 0x%llX", crc);
   int     crcbytes = (width + 7) / 8;
   QString crcstr   = QString("%1").arg(crc, crcbytes * 2, 16, QChar('0')).toUpper();
   QString crchex   = QByteArray(data.data() + data.size() - crcbytes, crcbytes).toHex(' ').toUpper();
@@ -2295,7 +2307,7 @@ MainWindow::crcFinderValidateInputData(QByteArray &data, int width, const int da
 bool
 MainWindow::crcFinderValidateWidthStr(const QString &widthstr)
 {
-  ErrorCode status = m_crcFinder.validateWidthStr(widthstr);
+  ErrorCode status = m_crc_finder_tab.validateWidthStr(widthstr);
 
   if (status != ErrorCode::kERROR_NO_ERROR)
   {
@@ -2347,13 +2359,13 @@ MainWindow::crcFinderValidatePolyStr(const QString &polystr, bool start, int wid
     if (start)
     {
       ui->crcFinderPolyStartValueLineEdit->setText(QString::number(1, 16).toUpper());
-      m_crcFinder.setPolyStartVal(1);
+      m_crc_finder_tab.setPolyStartVal(1);
       res = true;
     }
     else
     {
       ui->crcFinderPolyEndValueLineEdit->setText(QString::number(crcmask, 16).toUpper());
-      m_crcFinder.setPolyEndVal(crcmask);
+      m_crc_finder_tab.setPolyEndVal(crcmask);
       res = true;
     }
   }
@@ -2363,11 +2375,11 @@ MainWindow::crcFinderValidatePolyStr(const QString &polystr, bool start, int wid
 
     if (start)
     {
-      status = m_crcFinder.validatePolyStartStr(polystr, width);
+      status = m_crc_finder_tab.validateStartPolyStr(polystr, width);
 
       if (status == ErrorCode::kERROR_NO_ERROR)
       {
-        ui->crcFinderPolyStartValueLineEdit->setText(QString::number(m_crcFinder.polyStartVal(), 16).toUpper());
+        ui->crcFinderPolyStartValueLineEdit->setText(QString::number(m_crc_finder_tab.polyStartVal(), 16).toUpper());
         res = true;
       }
       else
@@ -2384,11 +2396,11 @@ MainWindow::crcFinderValidatePolyStr(const QString &polystr, bool start, int wid
     }
     else
     {
-      status = m_crcFinder.validatePolyEndStr(polystr, width);
+      status = m_crc_finder_tab.validateEndPolyStr(polystr, width);
 
       if (status == ErrorCode::kERROR_NO_ERROR)
       {
-        ui->crcFinderPolyEndValueLineEdit->setText(QString::number(m_crcFinder.polyEndVal(), 16).toUpper());
+        ui->crcFinderPolyEndValueLineEdit->setText(QString::number(m_crc_finder_tab.polyEndVal(), 16).toUpper());
         res = true;
       }
       else
@@ -2419,13 +2431,13 @@ MainWindow::crcFinderValidateInitFinalStr(const QString &inputstr, bool init, in
     if (init)
     {
       ui->crcFinderInitValueLineEdit->setText(QString::number(0, 16).toUpper());
-      m_crcFinder.setInitVal(0);
+      m_crc_finder_tab.setInitVal(0);
       res = true;
     }
     else
     {
       ui->crcFinderXorOutValueLineEdit->setText(QString::number(0, 16).toUpper());
-      m_crcFinder.setXorVal(0);
+      m_crc_finder_tab.setXorVal(0);
       res = true;
     }
   }
@@ -2435,11 +2447,11 @@ MainWindow::crcFinderValidateInitFinalStr(const QString &inputstr, bool init, in
 
     if (init)
     {
-      status = m_crcFinder.validateInitStr(inputstr, width);
+      status = m_crc_finder_tab.validateInitStr(inputstr, width);
 
       if (status == ErrorCode::kERROR_NO_ERROR)
       {
-        ui->crcFinderInitValueLineEdit->setText(QString::number(m_crcFinder.initVal(), 16).toUpper());
+        ui->crcFinderInitValueLineEdit->setText(QString::number(m_crc_finder_tab.initVal(), 16).toUpper());
         res = true;
       }
       else
@@ -2456,11 +2468,11 @@ MainWindow::crcFinderValidateInitFinalStr(const QString &inputstr, bool init, in
     }
     else
     {
-      status = m_crcFinder.validateXorOutStr(inputstr, width);
+      status = m_crc_finder_tab.validateXorOutStr(inputstr, width);
 
       if (status == ErrorCode::kERROR_NO_ERROR)
       {
-        ui->crcFinderXorOutValueLineEdit->setText(QString::number(m_crcFinder.xorVal(), 16).toUpper());
+        ui->crcFinderXorOutValueLineEdit->setText(QString::number(m_crc_finder_tab.xorVal(), 16).toUpper());
         res = true;
       }
       else
@@ -2486,23 +2498,22 @@ MainWindow::crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, i
 {
   if (data1 == data2)
   {
+    // INDENT_DISABLE
     QMessageBox::critical(this,
                           QCoreApplication::applicationName(),
                           QString(tr("The same data found in data-%1 and data-%2\n"
-                                     "Please input different data sets with same length.").arg(QString::number(id1, 10),
-                                                                                               QString::number(id2,
-                                                                                                               10))));
+                                     "Please input different data sets with same length.")
+                                 .arg(QString::number(id1, 10), QString::number(id2, 10))));
+    // INDENT_ENABLE
     return false;
   }
 
-  quint64 crc1      = utils::extractCrcValue(data1.data(), data1.size(), width);
-  int     crc1bytes = (width + 7) / 8;
-  QString crc1str   = QString("%1").arg(crc1, crc1bytes * 2, 16, QChar('0')).toUpper();
-  QString crc1hex   = QByteArray(data1.data() + data1.size() - crc1bytes, crc1bytes).toHex(' ').toUpper();
-  quint64 crc2      = utils::extractCrcValue(data2.data(), data2.size(), width);
-  int     crc2bytes = (width + 7) / 8;
-  QString crc2str   = QString("%1").arg(crc2, crc2bytes * 2, 16, QChar('0')).toUpper();
-  QString crc2hex   = QByteArray(data2.data() + data2.size() - crc2bytes, crc2bytes).toHex(' ').toUpper();
+  int     crc1bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  QString crc1str   = data1.left(data1.size() - crc1bytes).toHex().toUpper();
+  QString crc1hex   = data1.right(crc1bytes).toHex().toUpper();
+  int     crc2bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  QString crc2str   = data2.left(data2.size() - crc2bytes).toHex().toUpper();
+  QString crc2hex   = data2.right(crc2bytes).toHex().toUpper();
 
   if (sameDataDiffCrc(data1, data2, width))
   {
@@ -2553,7 +2564,7 @@ void
 MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
 {
   QString    futuretypestr = ui->crcInputDataTypeComboBox->currentText();
-  DataType   futuretype;
+  DataType   futuretype    = DataType::kDATATYPE_UNKNOWN;
   QByteArray ba;
   bool       hexviewmode = false;
 
@@ -2609,8 +2620,8 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
 
   if (ba.size())
   {
-    m_crcCalculator.setInputDataBytes(ba);
-    m_crcCalculator.setInputDataTypeStr(futuretypestr);
+    m_crc_calc_tab.setInputDataBytes(ba);
+    m_crc_calc_tab.setInputDataTypeStr(futuretypestr);
 
     if (futuretype == DataType::kDATATYPE_HEX_ENCODED)
     {
@@ -2637,7 +2648,7 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
   }
   else
   {
-    m_crcCalculator.setInputData("", DataType::kDATATYPE_UNKNOWN);
+    m_crc_calc_tab.setInputData("", DataType::kDATATYPE_UNKNOWN);
     ui->crcInputDataTypeComboBox->setCurrentIndex(0);
     ui->crcInputDataTypeComboBox->setEnabled(true);
     ui->hexViewCheckBox->setEnabled(true);
@@ -2651,14 +2662,14 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
 void
 MainWindow::on_paramRefinCheckBox_toggled(bool checked)
 {
-  m_crcCalculator.setRefin(checked);
+  m_crc_calc_tab.setRefin(checked);
 }
 
 
 void
 MainWindow::on_paramRefoutCheckBox_toggled(bool checked)
 {
-  m_crcCalculator.setRefout(checked);
+  m_crc_calc_tab.setRefout(checked);
 }
 
 
@@ -2667,7 +2678,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 {
   if (crcCalcWidthInputIsValid())
   {
-    if (m_crcCalculator.getParamWidthValue() > 64)
+    if (m_crc_calc_tab.getParamWidthValue() > 64)
     {
       QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 or less."));
       ui->paramWidthValueLineEdit->setFocus();
@@ -2690,14 +2701,14 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   // update the model name
   if (ui->predefinedAlgorithmsRadioButton->isChecked() == false)
   {
-    m_crcCalculator.setAlgorithmName(m_crcCalculator.generateCustomAlgorithmName());
-    m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
-    boost::multiprecision::uint128_t check = m_crcCalculatorSolver->calculateCheck();
-    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crcCalculator.getParamWidthValue()));
-    m_crcCalculator.setParamCheckValue(check);
+    m_crc_calc_tab.setAlgorithmName(m_crc_calc_tab.generateCustomAlgorithmName());
+    m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
+    uint128_t check = m_crcCalculatorSolver->calculateCheck();
+    ui->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, m_crc_calc_tab.getParamWidthValue()));
+    m_crc_calc_tab.setParamCheckValue(check);
   }
 
-  crcCalcUpdateParamsGroupUI(m_crcCalculator.getAlgorithmParameters());
+  crcCalcUpdateParamsGroupUI(m_crc_calc_tab.getAlgorithmParameters());
 
   QString defaultpath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
   QString dirname     = QFileDialog::getExistingDirectory(this,
@@ -2710,9 +2721,9 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
     return;
   }
 
-  QString algorithmname = m_crcCalculator.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
+  QString algorithmname = m_crc_calc_tab.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
 
-  m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
+  m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
 
   QString cfilename    = QDir(dirname).filePath(algorithmname + QString(".c"));
   QString hfilename    = QDir(dirname).filePath(algorithmname + QString(".h"));
@@ -2782,7 +2793,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 
   if (needtogenerate)
   {
-    m_crcCalculatorSolver->setupCrcModel(m_crcCalculator.getAlgorithmParameters());
+    m_crcCalculatorSolver->setupCrcModel(m_crc_calc_tab.getAlgorithmParameters());
     m_crcCalculatorSolver->generateSourceCodeToFile(dirname, algorithmname);
   }
 }
@@ -2801,15 +2812,15 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
       QString    filemime = getFileMimeType(filename);
       QByteArray ba;
 
-      if (m_crcCalculator.getCurrentInputDataType() == DataType::kDATATYPE_UNKNOWN)
+      if (m_crc_calc_tab.getCurrentInputDataType() == DataType::kDATATYPE_UNKNOWN)
       {
         ba = getFilePreviewContentBytes(filename, datatype, constants::kOneMegaBytes);
-        m_crcCalculator.setInputDataBytes(ba);
-        m_crcCalculator.setInputDataTypeByType(datatype);
+        m_crc_calc_tab.setInputDataBytes(ba);
+        m_crc_calc_tab.setInputDataTypeByType(datatype);
       }
       else
       {
-        ba = m_crcCalculator.getInputDataByteArray();
+        ba = m_crc_calc_tab.getInputDataByteArray();
       }
 
       ui->crcCalculatePushButton->setEnabled(true);
@@ -2823,11 +2834,11 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
 
       if (text.size())
       {
-        m_crcCalculator.setInputData(text, getCurrentDataTypeOption());
+        m_crc_calc_tab.setInputData(text, getCurrentDataTypeOption());
         ui->directInputPlainTextEdit->setReadOnly(true);
         ui->crcCalculatePushButton->setEnabled(false);
         // ui->crcInputDataTypeComboBox->setEnabled(false);
-        pushHexDumpQByteArrayOnThread(m_crcCalculator.getInputDataByteArray());
+        pushHexDumpQByteArrayOnThread(m_crc_calc_tab.getInputDataByteArray());
       }
     }
   }
@@ -2847,11 +2858,11 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
 
     if (getCurrentDataTypeOption() == DataType::kDATATYPE_HEX_ENCODED)
     {
-      ui->directInputPlainTextEdit->setPlainText(m_crcCalculator.getInputDataByteArray().toHex(' ').toUpper());
+      ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataByteArray().toHex(' ').toUpper());
     }
     else if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
     {
-      ui->directInputPlainTextEdit->setPlainText(m_crcCalculator.getInputDataStr());
+      ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataStr());
     }
   }
 }
@@ -2896,7 +2907,7 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 
   if (ok)
   {
-    m_crcFinder.setWidthVal(width);
+    m_crc_finder_tab.setWidthVal(width);
   }
 }
 
@@ -2922,65 +2933,65 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     return;
   }
 
-  if (!crcFinderValidatePolyStr(ui->crcFinderPolyStartValueLineEdit->text(), 1, m_crcFinder.widthVal()))
+  if (!crcFinderValidatePolyStr(ui->crcFinderPolyStartValueLineEdit->text(), 1, m_crc_finder_tab.widthVal()))
   {
     return;
   }
 
-  if (!crcFinderValidatePolyStr(ui->crcFinderPolyEndValueLineEdit->text(), 0, m_crcFinder.widthVal()))
+  if (!crcFinderValidatePolyStr(ui->crcFinderPolyEndValueLineEdit->text(), 0, m_crc_finder_tab.widthVal()))
   {
     return;
   }
 
-  if (!crcFinderValidateInitFinalStr(ui->crcFinderInitValueLineEdit->text(), 1, m_crcFinder.widthVal()))
+  if (!crcFinderValidateInitFinalStr(ui->crcFinderInitValueLineEdit->text(), 1, m_crc_finder_tab.widthVal()))
   {
     return;
   }
 
-  if (!crcFinderValidateInitFinalStr(ui->crcFinderXorOutValueLineEdit->text(), 0, m_crcFinder.widthVal()))
+  if (!crcFinderValidateInitFinalStr(ui->crcFinderXorOutValueLineEdit->text(), 0, m_crc_finder_tab.widthVal()))
   {
     return;
   }
 
   // adjust the start/end value in right order
-  quint64 startval = m_crcFinder.polyStartVal();
-  quint64 endval   = m_crcFinder.polyEndVal();
+  quint64 startval = m_crc_finder_tab.polyStartVal();
+  quint64 endval   = m_crc_finder_tab.polyEndVal();
 
   if (startval > endval)
   {
     ui->crcFinderPolyEndValueLineEdit->setText(QString::number(startval, 16).toUpper());
-    m_crcFinder.setPolyEndVal(startval);
+    m_crc_finder_tab.setPolyEndVal(startval);
 
     ui->crcFinderPolyStartValueLineEdit->setText(QString::number(endval, 16).toUpper());
-    m_crcFinder.setPolyStartVal(endval);
+    m_crc_finder_tab.setPolyStartVal(endval);
   }
 
   // reform the input hex string
-  quint8     width = m_crcFinder.widthVal();
+  quint8     width = m_crc_finder_tab.widthVal();
   QByteArray data1 = QByteArray::fromHex(ui->crcFinderInputData1PlainTextEdit->toPlainText().toStdString().c_str());
-  m_crcFinder.setData1Val(data1);
+  m_crc_finder_tab.setData1Val(data1);
 
   QByteArray data2 = QByteArray::fromHex(ui->crcFinderInputData2PlainTextEdit->toPlainText().toStdString().c_str());
-  m_crcFinder.setData2Val(data2);
+  m_crc_finder_tab.setData2Val(data2);
 
   QByteArray data3 = QByteArray::fromHex(ui->crcFinderInputData3PlainTextEdit->toPlainText().toStdString().c_str());
-  m_crcFinder.setData3Val(data3);
+  m_crc_finder_tab.setData3Val(data3);
 
-  int minbytes = (m_crcFinder.widthVal() + 7) / 8 + 1;
+  int minbytes = (m_crc_finder_tab.widthVal() + CHAR_BIT - 1) / CHAR_BIT + 1;
   int l1       = data1.size();
   int l2       = data2.size();
   int l3       = data3.size();
 
   ui->crcFinderInputData1PlainTextEdit->setPlainText(data1.toHex(' ').toUpper());
-  m_crcFinder.setData1Val(data1);
+  m_crc_finder_tab.setData1Val(data1);
 
   ui->crcFinderInputData2PlainTextEdit->setPlainText(data2.toHex(' ').toUpper());
-  m_crcFinder.setData1Val(data2);
+  m_crc_finder_tab.setData1Val(data2);
 
   ui->crcFinderInputData3PlainTextEdit->setPlainText(data3.toHex(' ').toUpper());
-  m_crcFinder.setData1Val(data3);
+  m_crc_finder_tab.setData1Val(data3);
 
-  if (m_crcFinder.searchPolyOnly())
+  if (m_crc_finder_tab.searchPolyOnly())
   {
     if (  (l1 == 0)
        || (l2 == 0))
@@ -3022,9 +3033,9 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
     runCrcSearchPolyThreads(data1,
                             data2,
-                            m_crcFinder.widthVal(),
-                            m_crcFinder.polyStartVal(),
-                            m_crcFinder.polyEndVal(),
+                            m_crc_finder_tab.widthVal(),
+                            m_crc_finder_tab.polyStartVal(),
+                            m_crc_finder_tab.polyEndVal(),
                             refin,
                             refout);
   }
@@ -3083,11 +3094,11 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       runCrcSearchParamsThreads(data1,
                                 data2,
                                 data3,
-                                m_crcFinder.widthVal(),
-                                m_crcFinder.polyStartVal(),
-                                m_crcFinder.polyEndVal(),
-                                m_crcFinder.initVal(),
-                                m_crcFinder.xorVal(),
+                                m_crc_finder_tab.widthVal(),
+                                m_crc_finder_tab.polyStartVal(),
+                                m_crc_finder_tab.polyEndVal(),
+                                m_crc_finder_tab.initVal(),
+                                m_crc_finder_tab.xorVal(),
                                 refin,
                                 refout);
     }
@@ -3103,11 +3114,11 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       runCrcSearchParamsThreads(data1,
                                 data3,
                                 data2,
-                                m_crcFinder.widthVal(),
-                                m_crcFinder.polyStartVal(),
-                                m_crcFinder.polyEndVal(),
-                                m_crcFinder.initVal(),
-                                m_crcFinder.xorVal(),
+                                m_crc_finder_tab.widthVal(),
+                                m_crc_finder_tab.polyStartVal(),
+                                m_crc_finder_tab.polyEndVal(),
+                                m_crc_finder_tab.initVal(),
+                                m_crc_finder_tab.xorVal(),
                                 refin,
                                 refout);
     }
@@ -3123,11 +3134,11 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
       runCrcSearchParamsThreads(data2,
                                 data3,
                                 data1,
-                                m_crcFinder.widthVal(),
-                                m_crcFinder.polyStartVal(),
-                                m_crcFinder.polyEndVal(),
-                                m_crcFinder.initVal(),
-                                m_crcFinder.xorVal(),
+                                m_crc_finder_tab.widthVal(),
+                                m_crc_finder_tab.polyStartVal(),
+                                m_crc_finder_tab.polyEndVal(),
+                                m_crc_finder_tab.initVal(),
+                                m_crc_finder_tab.xorVal(),
                                 refin,
                                 refout);
     }
@@ -3169,7 +3180,7 @@ MainWindow::on_crcFinderSearchPolyRadioButton_toggled(bool checked)
     ui->crcFinderResultXorOutValueLineEdit->hide();
     ui->crcFinderResultXorOutValueLabel->hide();
 
-    m_crcFinder.setSearchPolyOnly(true);
+    m_crc_finder_tab.setSearchPolyOnly(true);
   }
 }
 
@@ -3194,7 +3205,7 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
     ui->crcFinderResultXorOutValueLineEdit->show();
     ui->crcFinderResultXorOutValueLabel->show();
 
-    m_crcFinder.setSearchPolyOnly(false);
+    m_crc_finder_tab.setSearchPolyOnly(false);
   }
 }
 

@@ -1,5 +1,5 @@
-#ifndef LOGGER_H
-#define LOGGER_H
+#pragma once
+
 
 #include <mutex>
 #include <spdlog/spdlog.h>
@@ -159,6 +159,3 @@ Info(const char *message, const Args& ... args)
       LOG_SETUP(logger->error, fmt, ## __VA_ARGS__); \
     }                                                \
   } while (0)
-
-
-#endif

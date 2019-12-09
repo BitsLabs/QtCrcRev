@@ -1,14 +1,15 @@
-#ifndef CRCFINDER_H
-#define CRCFINDER_H
+#pragma once
+
 #include <QtGlobal>
 #include <vector>
+#include "common_defs.h"
 #include "crcsolver.h"
 #include "error_code.h"
 
-class CrcFinder
+class CrcFinderTab
 {
 public:
-  explicit CrcFinder();
+  explicit CrcFinderTab();
   quint8     widthVal() const;
   void       setWidthVal(const quint8 &widthVal);
 
@@ -41,28 +42,26 @@ public:
 
   bool       searchPolyOnly() const;
   void       setSearchPolyOnly(bool searchPolyOnly);
-  ErrorCode  validateWidthStr(const QString& widthstr);
-  ErrorCode  validatePolyStartStr(const QString& str, const int width);
-  ErrorCode  validatePolyEndStr(const QString& str, const int width);
-  ErrorCode  validateInitStr(const QString& str, const int width);
-  ErrorCode  validateXorOutStr(const QString& str, const int width);
+  ErrorCode  validateWidthStr(const QString &widthstr);
+  ErrorCode  validateStartPolyStr(const QString &str, const int width);
+  ErrorCode  validateEndPolyStr(const QString &str, const int width);
+  ErrorCode  validateInitStr(const QString &str, const int width);
+  ErrorCode  validateXorOutStr(const QString &str, const int width);
 
 private:
+  DISALLOW_COPY_AND_ASSIGN(CrcFinderTab);
   std::vector<CrcParams> m_results;
   quint8     m_widthVal;
   quint64    m_polyStartVal;
   quint64    m_polyEndVal;
   quint64    m_initVal;
   quint64    m_xorVal;
-  QByteArray m_data1Val;
-  QByteArray m_data2Val;
-  QByteArray m_data3Val;
+  QByteArray m_data1Bytes;
+  QByteArray m_data2Bytes;
+  QByteArray m_data3Bytes;
   bool       m_reflectInVal;
   bool       m_reflectOutVal;
   bool       m_searchPolyOnly;
   quint64    m_crcmask;
   quint64    m_crcmsb;
 };
-
-
-#endif

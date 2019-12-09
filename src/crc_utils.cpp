@@ -8,7 +8,7 @@
 #include <QTextStream>
 
 namespace utils {
-using uint128_t = boost::multiprecision::uint128_t;  
+using uint128_t = boost::multiprecision::uint128_t;
 void
 bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n)
 {
@@ -187,7 +187,7 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
 /**
  *
  * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]   Normal
- *   [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
+ *   [     1     |     0     |     2     |     1    ]   Nibbles of Normal                 0x1021
  *
  * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1   Reverse
  * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse                0x8408
@@ -503,15 +503,14 @@ hexString2Poly(const QString &polyStr, quint64 &ph, quint64 &pl)
 uint128_t
 hexStringtoUint128(bool &ok, const QString &str)
 {
-  quint64 ph = 0;
-  quint64 pl = 0;
+  quint64   ph = 0;
+  quint64   pl = 0;
   uint128_t out;
 
   if (hexString2Poly(str, ph, pl))
   {
-    out = (static_cast<uint128_t>(ph) << 64) |
-          (static_cast<uint128_t>(pl));
-    ok = true;
+    out = (static_cast<uint128_t>(ph) << 64) | (static_cast<uint128_t>(pl));
+    ok  = true;
   }
   else
   {
@@ -563,7 +562,6 @@ reflect128(uint128_t data, quint8 width)
   }
 
   return crcout;
-
 #else
   uint128_t res = data & static_cast<uint128_t>(1);
 
@@ -603,8 +601,8 @@ uint128_t
 polyReversed2Normal128(const uint128_t &p, const quint8 w)
 {
   Q_UNUSED(w);
-  uint128_t npoly = 0;
-  quint8 order = 128;
+  uint128_t npoly   = 0;
+  quint8    order   = 128;
   uint128_t highbit = static_cast<uint128_t>(1) << (order - 1);
 
   while ((p & highbit) == 0)
@@ -698,9 +696,7 @@ polyKoopman2Normal128(const uint128_t &p, const quint8 w)
 
 
 uint128_t
-NondirectInit2DirectInit128(const uint128_t &poly,
-                            const uint128_t &init,
-                            const quint8                           &w)
+NondirectInit2DirectInit128(const uint128_t &poly, const uint128_t &init, const quint8 &w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -756,9 +752,7 @@ NondirectInit2DirectInit128(const uint128_t &poly,
  # And the result is the CRC-32 indirect value: 0x46af6449
  */
 uint128_t
-DirectInit2NondirectInit128(const uint128_t &p,
-                            const uint128_t &i,
-                            const quint8                           &w)
+DirectInit2NondirectInit128(const uint128_t &p, const uint128_t &i, const quint8 &w)
 {
   if (  (w <= 0)
      || (w > BITS128))
@@ -819,7 +813,7 @@ uint128_t
 swap128(uint128_t x)
 {
   uint128_t y;
-  unsigned n = 15;
+  unsigned  n = 15;
 
   y = x & 0xff;
 
@@ -837,8 +831,7 @@ swap128(uint128_t x)
 uint128_t
 compose128(quint64 msb, quint64 lsb)
 {
-  return (static_cast<uint128_t>(msb) << 64) |
-         (static_cast<uint128_t>(lsb));
+  return (static_cast<uint128_t>(msb) << 64) | (static_cast<uint128_t>(lsb));
 }
 
 
@@ -852,7 +845,7 @@ reverse128(const uint128_t x, unsigned n)
 void
 decompose128(const uint128_t &x, quint64 &msb, quint64 &lsb)
 {
-  msb = static_cast<quint64>(x >> 64);
+  msb = static_cast<quint64>((x >> 64) & Q_UINT64_C(~0));
   lsb = static_cast<quint64>(x & Q_UINT64_C(~0));
 }
 
@@ -959,6 +952,23 @@ requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
 
 
 quint64
+extractCrcValue(const QByteArray &ba, const int bits)
+{
+  int     crcbytes = (bits + CHAR_BIT - 1) / CHAR_BIT;
+  quint64 res      = 0;
+
+  if (  (crcbytes >= 1)
+     && (ba.size() > crcbytes))
+  {
+    bool ok = 0;
+    res = ba.right(crcbytes).toHex().toULongLong(&ok, 16);
+  }
+
+  return res;
+}
+
+
+quint64
 extractCrcValue(char *data, const int len, const int width)
 {
   if (  data
@@ -987,20 +997,20 @@ QString
 secondsToDhms(quint64 duration)
 {
   QString res;
-  int     seconds = (int)(duration % 60);
+  quint64 seconds = duration % 60;
 
   duration /= 60;
-  int minutes = (int)(duration % 60);
+  quint64 minutes = duration % 60;
   duration /= 60;
-  int hours = (int)(duration % 24);
-  int days  = (int)(duration / 24);
+  quint64 hours = duration % 24;
+  quint64 days  = duration / 24;
 
   if (days == 0)
   {
-    return res.sprintf("%02d:%02d:%02d", hours, minutes, seconds);
+    return res.sprintf("%02llu:%02llu:%02llu", hours, minutes, seconds);
   }
 
-  return res.sprintf("%dd%02d:%02d:%02d", days, hours, minutes, seconds);
+  return res.sprintf("%llud%02llu:%02llu:%02llu", days, hours, minutes, seconds);
 }
 
 

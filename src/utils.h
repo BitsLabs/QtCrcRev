@@ -12,10 +12,6 @@
 extern "C" {
 #endif
 
-#define DISALLOW_COPY_AND_ASSIGN(TypeName) \
-  TypeName(const TypeName&) = delete;      \
-  TypeName&operator=(const TypeName&) = delete
-
 void bitShiftLeft128(uint64_t *ah, uint64_t *al, const uint8_t n);
 void bitShiftRight128(uint64_t *ah, uint64_t *al, const uint8_t n);
 void reflectByte(uint8_t *a);

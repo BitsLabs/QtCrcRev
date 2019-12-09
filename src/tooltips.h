@@ -1,5 +1,5 @@
-#ifndef TOOLTIPS_H
-#define TOOLTIPS_H
+#pragma once
+
 
 #define TIPS_DURATION_MS                  5000
 #define TIPS_IGNORE_WS_YES_BUTTON         tr("Ignore all white spaces, including tab spaces in the text")
@@ -15,4 +15,3 @@
 #define TIPS_KOOPMAN_POLYNOMIAL           tr( \
     "msbit-first, the most significant bit represents the coefficient of x^{n} and the least significant bit represents the coefficient of x^{1}")
 
-#endif // TOOLTIPS_H

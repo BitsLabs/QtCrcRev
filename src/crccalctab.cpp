@@ -2,24 +2,26 @@
 #include <QMessageBox>
 #include <QRegularExpression>
 
-#include "crccalculator.h"
+#include "crccalctab.h"
 #include "tooltips.h"
 #include "crc_utils.h"
 #include "constants.h"
 #include "error_code.h"
 
-CrcCalculator::CrcCalculator()
+using uint128_t = boost::multiprecision::uint128_t;
+
+CrcCalcTab::CrcCalcTab()
 {
 }
 
 
-CrcCalculator::~CrcCalculator()
+CrcCalcTab::~CrcCalcTab()
 {
 }
 
 
 ErrorCode
-CrcCalculator::setParamWidthString(const QString &widthstr)
+CrcCalcTab::setParamWidthString(const QString &widthstr)
 {
   QString   ws     = normalizeHexString(widthstr, true);
   bool      ok     = false;
@@ -52,11 +54,11 @@ CrcCalculator::setParamWidthString(const QString &widthstr)
 
 
 ErrorCode
-CrcCalculator::setParamPolyString(const QString &polystr, const PolyRep &rep)
+CrcCalcTab::setParamPolyString(const QString &polystr, const PolyRepr &rep)
 {
-  bool    ok   = false;
-  QString pstr = normalizeHexString(polystr, true);
-  boost::multiprecision::uint128_t poly = utils::hexStringtoUint128(ok, pstr);
+  bool      ok   = false;
+  QString   pstr = normalizeHexString(polystr, true);
+  uint128_t poly = utils::hexStringtoUint128(ok, pstr);
 
   if (ok)
   {
@@ -92,11 +94,11 @@ CrcCalculator::setParamPolyString(const QString &polystr, const PolyRep &rep)
 
 
 ErrorCode
-CrcCalculator::setParamInitString(const QString &initstr, bool isdirect)
+CrcCalcTab::setParamInitString(const QString &initstr, bool isdirect)
 {
-  QString istr = normalizeHexString(initstr, true);
-  bool    ok   = false;
-  boost::multiprecision::uint128_t initvalue = utils::hexStringtoUint128(ok, istr);
+  QString   istr      = normalizeHexString(initstr, true);
+  bool      ok        = false;
+  uint128_t initvalue = utils::hexStringtoUint128(ok, istr);
 
   if (ok)
   {
@@ -106,7 +108,7 @@ CrcCalculator::setParamInitString(const QString &initstr, bool isdirect)
     }
 
     updateAllInitialsValue(initvalue, isdirect);
-    m_activeInitValue   = initvalue;
+    m_activeInitValue    = initvalue;
     m_activeInitStr      = istr;
     m_activeInitIsDirect = isdirect;
     m_inputParams.init   = static_cast<quint64>(m_directInitValue & (~Q_UINT64_C(0)));
@@ -121,11 +123,11 @@ CrcCalculator::setParamInitString(const QString &initstr, bool isdirect)
 
 
 ErrorCode
-CrcCalculator::setParamXorOutString(const QString &xorstr)
+CrcCalcTab::setParamXorOutString(const QString &xorstr)
 {
-  QString xstr = normalizeHexString(xorstr, true);
-  bool    ok   = false;
-  boost::multiprecision::uint128_t xorval = utils::hexStringtoUint128(ok, xstr);
+  QString   xstr   = normalizeHexString(xorstr, true);
+  bool      ok     = false;
+  uint128_t xorval = utils::hexStringtoUint128(ok, xstr);
 
   if (ok)
   {
@@ -148,7 +150,7 @@ CrcCalculator::setParamXorOutString(const QString &xorstr)
 
 
 void
-CrcCalculator::setInputDataTypeByIndex(const int index)
+CrcCalcTab::setInputDataTypeByIndex(const int index)
 {
   switch (index)
   {
@@ -167,14 +169,14 @@ CrcCalculator::setInputDataTypeByIndex(const int index)
 
 
 void
-CrcCalculator::setInputDataTypeByType(const DataType type)
+CrcCalcTab::setInputDataTypeByType(const DataType type)
 {
   m_inputDataType = type;
 }
 
 
 void
-CrcCalculator::setInputDataTypeStr(const QString &dataType)
+CrcCalcTab::setInputDataTypeStr(const QString &dataType)
 {
   if (dataType.startsWith(constants::kDataTypeHexEncodedDataStr, Qt::CaseInsensitive))
   {
@@ -192,42 +194,42 @@ CrcCalculator::setInputDataTypeStr(const QString &dataType)
 
 
 void
-CrcCalculator::setInputDataFromFile(bool fromfile)
+CrcCalcTab::setInputDataFromFile(bool fromfile)
 {
   m_inputFromFile = fromfile;
 }
 
 
 bool
-CrcCalculator::getInputDataFromFile() const
+CrcCalcTab::getInputDataFromFile() const
 {
   return m_inputFromFile;
 }
 
 
 void
-CrcCalculator::setInputFileName(const QString &filename)
+CrcCalcTab::setInputFileName(const QString &filename)
 {
   m_inputFileName = filename;
 }
 
 
 void
-CrcCalculator::setInputFileName(const char *filename)
+CrcCalcTab::setInputFileName(const char *filename)
 {
   m_inputFileName = QString(filename);
 }
 
 
 QString
-CrcCalculator::getInputFileName() const
+CrcCalcTab::getInputFileName() const
 {
   return m_inputFileName;
 }
 
 
 void
-CrcCalculator::setInputData(const QString &data, const DataType datatype)
+CrcCalcTab::setInputData(const QString &data, const DataType datatype)
 {
   if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
   {
@@ -245,37 +247,37 @@ CrcCalculator::setInputData(const QString &data, const DataType datatype)
 
 
 void
-CrcCalculator::setInputDataBytes(QByteArray &bytes)
+CrcCalcTab::setInputDataBytes(QByteArray &bytes)
 {
   m_inputData = bytes;
 }
 
 
 void
-CrcCalculator::setAlgorithmName(const QString &name)
+CrcCalcTab::setAlgorithmName(const QString &name)
 {
   m_inputParams.name = name;
 }
 
 
 QString
-CrcCalculator::generateCustomAlgorithmName()
+CrcCalcTab::generateCustomAlgorithmName()
 {
-  return "CRC-" + m_widthStr + "/" + getParamPolyString(PolyRep::kPOLYREP_NORMAL);
+  return "CRC-" + m_widthStr + "/" + getParamPolyString(PolyRepr::kPOLY_REPR_NORMAL);
 }
 
 
 void
-CrcCalculator::setAlgorithmParameters(const CrcParams &params)
+CrcCalcTab::setAlgorithmParameters(const CrcParams &params)
 {
   m_inputParams = params;
   m_widthStr    = QString::number(params.width, 10);
   m_widthValue  = params.width;
 
   m_activePolyValue = utils::compose128(params.poly_h, params.poly);
-  m_activePolyRep   = PolyRep::kPOLYREP_NORMAL;
-  updateAllPolynominalsValue(m_activePolyValue, PolyRep::kPOLYREP_NORMAL);
-  m_activeInitValue   = utils::compose128(params.init_h, params.init);
+  m_activePolyRep   = PolyRepr::kPOLY_REPR_NORMAL;
+  updateAllPolynominalsValue(m_activePolyValue, PolyRepr::kPOLY_REPR_NORMAL);
+  m_activeInitValue    = utils::compose128(params.init_h, params.init);
   m_activeInitIsDirect = true;
   updateAllInitialsValue(m_activeInitValue, true);
 
@@ -284,7 +286,7 @@ CrcCalculator::setAlgorithmParameters(const CrcParams &params)
 
 
 void
-CrcCalculator::setParamCheckString(const QString &str)
+CrcCalcTab::setParamCheckString(const QString &str)
 {
   m_checkStr = str;
   bool ok = false;
@@ -294,7 +296,7 @@ CrcCalculator::setParamCheckString(const QString &str)
 
 
 void
-CrcCalculator::setParamCheckValue(const boost::multiprecision::uint128_t &check)
+CrcCalcTab::setParamCheckValue(const uint128_t &check)
 {
   m_checkStr = utils::uint128ToHexString(check, m_widthValue);
   utils::decompose128(check, m_inputParams.check_h, m_inputParams.check);
@@ -302,53 +304,53 @@ CrcCalculator::setParamCheckValue(const boost::multiprecision::uint128_t &check)
 
 
 void
-CrcCalculator::clearInputData()
+CrcCalcTab::clearInputData()
 {
   m_inputData.clear();
 }
 
 
 CrcParams
-CrcCalculator::getAlgorithmParameters() const
+CrcCalcTab::getAlgorithmParameters() const
 {
   return m_inputParams;
 }
 
 
 quint8
-CrcCalculator::getParamWidthValue()
+CrcCalcTab::getParamWidthValue() const
 {
   return m_widthValue;
 }
 
 
 void
-CrcCalculator::updateAllPolynominalsValue(boost::multiprecision::uint128_t &poly, const PolyRep &rep)
+CrcCalcTab::updateAllPolynominalsValue(uint128_t &poly, const PolyRepr &rep)
 {
   switch (rep)
   {
-    case PolyRep::kPOLYREP_NORMAL:
+    case PolyRepr::kPOLY_REPR_NORMAL:
       m_normalPolyValue     = poly;
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
       m_reciprocalPolyValue = utils::polyNormal2Reciprocal128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRep::kPOLYREP_REVERSED:
+    case PolyRepr::kPOLY_REPR_REVERSED:
       m_reversedPolyValue   = poly;
       m_normalPolyValue     = utils::polyReversed2Normal128(m_reversedPolyValue, m_inputParams.width);
       m_reciprocalPolyValue = utils::polyNormal2Reciprocal128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRep::kPOLYREP_RECIPROCAL:
+    case PolyRepr::kPOLY_REPR_RECIPROCAL:
       m_reciprocalPolyValue = poly;
       m_normalPolyValue     = utils::polyReciprocal2Normal128(m_reciprocalPolyValue, m_inputParams.width);
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRep::kPOLYREP_KOOPMAN:
+    case PolyRepr::kPOLY_REPR_KOOPMAN:
       m_koopmanPolyValue    = poly;
       m_normalPolyValue     = utils::polyKoopman2Normal128(m_koopmanPolyValue, m_inputParams.width);
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
@@ -362,7 +364,7 @@ CrcCalculator::updateAllPolynominalsValue(boost::multiprecision::uint128_t &poly
 
 
 void
-CrcCalculator::setMaskAndHighBitValue(const quint8 &width)
+CrcCalcTab::setMaskAndHighBitValue(const quint8 &width)
 {
   if (  (width <= 0)
      || (width > constants::kMaxCrcAlgorithmWidth))
@@ -372,31 +374,31 @@ CrcCalculator::setMaskAndHighBitValue(const quint8 &width)
     return;
   }
 
-  m_crcMask = (((static_cast<boost::multiprecision::uint128_t>(1) << (width - 1)) - 1) << 1) | 1;
-  m_highBit = static_cast<boost::multiprecision::uint128_t>(1) << (width - 1);
+  m_crcMask = (((static_cast<uint128_t>(1) << (width - 1)) - 1) << 1) | 1;
+  m_highBit = static_cast<uint128_t>(1) << (width - 1);
 }
 
 
 QString
-CrcCalculator::getParamPolyString(const PolyRep &rep) const
+CrcCalcTab::getParamPolyString(const PolyRepr &rep) const
 {
-  boost::multiprecision::uint128_t poly;
+  uint128_t poly;
 
   switch (rep)
   {
-    case PolyRep::kPOLYREP_NORMAL:
+    case PolyRepr::kPOLY_REPR_NORMAL:
       poly = m_normalPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_REVERSED:
+    case PolyRepr::kPOLY_REPR_REVERSED:
       poly = m_reversedPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_RECIPROCAL:
+    case PolyRepr::kPOLY_REPR_RECIPROCAL:
       poly = m_reciprocalPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_KOOPMAN:
+    case PolyRepr::kPOLY_REPR_KOOPMAN:
       poly = m_koopmanPolyValue;
       break;
 
@@ -409,23 +411,26 @@ CrcCalculator::getParamPolyString(const PolyRep &rep) const
 
 
 void
-CrcCalculator::updateAllInitialsValue(boost::multiprecision::uint128_t &init, bool isdirect)
+CrcCalcTab::updateAllInitialsValue(uint128_t &init, bool isdirect)
 {
   if (isdirect)
   {
     m_directInitValue    = init;
-    m_nondirectInitValue = utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
+    m_nondirectInitValue =
+      utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
   }
   else
   {
     m_nondirectInitValue = init;
-    m_directInitValue    = utils::NondirectInit2DirectInit128(m_normalPolyValue, m_nondirectInitValue, m_inputParams.width);
+    m_directInitValue    = utils::NondirectInit2DirectInit128(m_normalPolyValue,
+                                                              m_nondirectInitValue,
+                                                              m_inputParams.width);
   }
 }
 
 
 QString
-CrcCalculator::normalizeHexString(const QString &hexstr, bool removeleadingzero)
+CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 {
   QRegularExpression re;
   QString res = hexstr;
@@ -445,99 +450,99 @@ CrcCalculator::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 }
 
 
-PolyRep
-CrcCalculator::getActivePolyRep() const
+PolyRepr
+CrcCalcTab::getActivePolyRep() const
 {
   return m_activePolyRep;
 }
 
 
 void
-CrcCalculator::setActivePolyRep(const PolyRep &activePolyRep)
+CrcCalcTab::setActivePolyRep(const PolyRepr &activePolyRep)
 {
   m_activePolyRep = activePolyRep;
 }
 
 
 QString
-CrcCalculator::getActivePolyStr() const
+CrcCalcTab::getActivePolyStr() const
 {
   return m_activePolyStr;
 }
 
 
 void
-CrcCalculator::setActivePolyStr(const QString &activePolyStr)
+CrcCalcTab::setActivePolyStr(const QString &activePolyStr)
 {
   m_activePolyStr = activePolyStr;
 }
 
 
 DataType
-CrcCalculator::getRawDirectInputDataType() const
+CrcCalcTab::getRawDirectInputDataType() const
 {
   return m_rawDirectInputDataType;
 }
 
 
 void
-CrcCalculator::setRawDirectInputDataType(DataType rawDirectInputDataType)
+CrcCalcTab::setRawDirectInputDataType(DataType rawDirectInputDataType)
 {
   m_rawDirectInputDataType = rawDirectInputDataType;
 }
 
 
 QString
-CrcCalculator::getRawDirectInputString() const
+CrcCalcTab::getRawDirectInputString() const
 {
   return m_rawDirectInputString;
 }
 
 
 void
-CrcCalculator::setRawDirectInputString(const QString &rawDirectInputString)
+CrcCalcTab::setRawDirectInputString(const QString &rawDirectInputString)
 {
   m_rawDirectInputString = rawDirectInputString;
 }
 
 
 QString
-CrcCalculator::getHexDumpStr() const
+CrcCalcTab::getHexDumpStr() const
 {
   return m_hexDumpStr;
 }
 
 
 void
-CrcCalculator::setHexDumpStr(const QString &hexDumpStr)
+CrcCalcTab::setHexDumpStr(const QString &hexDumpStr)
 {
   m_hexDumpStr = hexDumpStr;
 }
 
 
 const std::vector<CrcParams>&
-CrcCalculator::getAlgorithms() const
+CrcCalcTab::getAlgorithms() const
 {
   return m_algorithms;
 }
 
 
 void
-CrcCalculator::setAlgorithms(const std::vector<CrcParams> &algorithms)
+CrcCalcTab::setAlgorithms(const std::vector<CrcParams> &algorithms)
 {
   m_algorithms = algorithms;
 }
 
 
 std::shared_ptr<QMap<QString, CrcParams>>
-CrcCalculator::getAlgorithmsMap() const
+CrcCalcTab::getAlgorithmsMap() const
 {
   return m_algorithmsMap;
 }
 
 
 void
-CrcCalculator::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
+CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
                                 &algorithmsMap)
 {
   m_algorithmsMap = algorithmsMap;
@@ -564,9 +569,9 @@ CrcCalculator::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
 
 
 QString
-CrcCalculator::getParamInitString(const bool isdirect) const
+CrcCalcTab::getParamInitString(const bool isdirect) const
 {
-  boost::multiprecision::uint128_t i;
+  uint128_t i;
 
   isdirect ? (i = m_directInitValue) : (i = m_nondirectInitValue);
   return utils::uint128ToHexString(i, m_widthValue);
@@ -574,35 +579,35 @@ CrcCalculator::getParamInitString(const bool isdirect) const
 
 
 QString
-CrcCalculator::getParamXorOutString() const
+CrcCalcTab::getParamXorOutString() const
 {
   return utils::uint128ToHexString(m_xoroutValue, m_widthValue);
 }
 
 
 QByteArray
-CrcCalculator::getInputDataByteArray() const
+CrcCalcTab::getInputDataByteArray() const
 {
   return m_inputData;
 }
 
 
 QString
-CrcCalculator::getInputDataStr() const
+CrcCalcTab::getInputDataStr() const
 {
   return QString(m_inputData);
 }
 
 
 QString
-CrcCalculator::getAlgorithmName() const
+CrcCalcTab::getAlgorithmName() const
 {
   return m_inputParams.name;
 }
 
 
 void
-CrcCalculator::setRefin(const bool refin)
+CrcCalcTab::setRefin(const bool refin)
 {
   m_refin = refin;
   m_inputParams.refin = refin;
@@ -610,14 +615,14 @@ CrcCalculator::setRefin(const bool refin)
 
 
 bool
-CrcCalculator::isRefin() const
+CrcCalcTab::isRefin() const
 {
   return m_refin;
 }
 
 
 void
-CrcCalculator::setRefout(const bool refout)
+CrcCalcTab::setRefout(const bool refout)
 {
   m_refout = refout;
   m_inputParams.refout = refout;
@@ -625,32 +630,32 @@ CrcCalculator::setRefout(const bool refout)
 
 
 bool
-CrcCalculator::isRefout() const
+CrcCalcTab::isRefout() const
 {
   return m_refout;
 }
 
 
-boost::multiprecision::uint128_t
-CrcCalculator::getParamPolyValue(const PolyRep &rep) const
+uint128_t
+CrcCalcTab::getParamPolyValue(const PolyRepr &rep) const
 {
-  boost::multiprecision::uint128_t poly;
+  uint128_t poly;
 
   switch (rep)
   {
-    case PolyRep::kPOLYREP_NORMAL:
+    case PolyRepr::kPOLY_REPR_NORMAL:
       poly = m_normalPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_REVERSED:
+    case PolyRepr::kPOLY_REPR_REVERSED:
       poly = m_reversedPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_RECIPROCAL:
+    case PolyRepr::kPOLY_REPR_RECIPROCAL:
       poly = m_reciprocalPolyValue;
       break;
 
-    case PolyRep::kPOLYREP_KOOPMAN:
+    case PolyRepr::kPOLY_REPR_KOOPMAN:
       poly = m_koopmanPolyValue;
       break;
 
@@ -662,8 +667,8 @@ CrcCalculator::getParamPolyValue(const PolyRep &rep) const
 }
 
 
-boost::multiprecision::uint128_t
-CrcCalculator::getParamInitValue(const bool direct) const
+uint128_t
+CrcCalcTab::getParamInitValue(const bool direct) const
 {
   if (direct)
   {
@@ -676,50 +681,50 @@ CrcCalculator::getParamInitValue(const bool direct) const
 }
 
 
-boost::multiprecision::uint128_t
-CrcCalculator::getParamXorOutValue() const
+uint128_t
+CrcCalcTab::getParamXorOutValue() const
 {
   return m_xoroutValue;
 }
 
 
-boost::multiprecision::uint128_t
-CrcCalculator::getParamCheckValue() const
+uint128_t
+CrcCalcTab::getParamCheckValue() const
 {
   return utils::compose128(m_inputParams.check_h, m_inputParams.check);
 }
 
 
 void
-CrcCalculator::setInputFileDir(const char *dir)
+CrcCalcTab::setInputFileDir(const char *dir)
 {
   m_inputFileBaseDir = QString(dir);
 }
 
 
 void
-CrcCalculator::setInputFileDir(const QString &dir)
+CrcCalcTab::setInputFileDir(const QString &dir)
 {
   m_inputFileBaseDir = dir;
 }
 
 
 QString
-CrcCalculator::getInputFileDir() const
+CrcCalcTab::getInputFileDir() const
 {
   return m_inputFileBaseDir;
 }
 
 
 DataType
-CrcCalculator::getCurrentInputDataType() const
+CrcCalcTab::getCurrentInputDataType() const
 {
   return m_inputDataType;
 }
 
 
 QString
-CrcCalculator::getInputDataTypeStr(const int index) const
+CrcCalcTab::getInputDataTypeStr(const int index) const
 {
   QString res = "";
 
@@ -746,7 +751,7 @@ CrcCalculator::getInputDataTypeStr(const int index) const
 
 
 QString
-CrcCalculator::getCurrentInputDataTypeStr() const
+CrcCalcTab::getCurrentInputDataTypeStr() const
 {
   QString res = "";
 
@@ -769,7 +774,7 @@ CrcCalculator::getCurrentInputDataTypeStr() const
 
 
 void
-CrcCalculator::getActiveParamPolyString(QString &polystr, PolyRep &rep) const
+CrcCalcTab::getActiveParamPolyString(QString &polystr, PolyRepr &rep) const
 {
   polystr = utils::uint128ToHexString(m_activePolyValue, m_widthValue);
   rep     = m_activePolyRep;
@@ -777,7 +782,7 @@ CrcCalculator::getActiveParamPolyString(QString &polystr, PolyRep &rep) const
 
 
 void
-CrcCalculator::getActiveParamPolyValue(boost::multiprecision::uint128_t &polyval, PolyRep &rep) const
+CrcCalcTab::getActiveParamPolyValue(uint128_t &polyval, PolyRepr &rep) const
 {
   polyval = m_activePolyValue;
   rep     = m_activePolyRep;
@@ -785,7 +790,7 @@ CrcCalculator::getActiveParamPolyValue(boost::multiprecision::uint128_t &polyval
 
 
 bool
-CrcCalculator::isActiveParamInitDirect() const
+CrcCalcTab::isActiveParamInitDirect() const
 {
   return m_activeInitIsDirect;
 }

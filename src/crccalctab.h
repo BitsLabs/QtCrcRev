@@ -1,45 +1,44 @@
-#ifndef CRCCALCULATOR_H
-#define CRCCALCULATOR_H
+#pragma once
 
 #include "crcsolver.h"
 #include <QString>
 #include <memory>
 #include <boost/multiprecision/cpp_int.hpp>
 #include "error_code.h"
+#include "common_defs.h"
 ///
 /// \brief The CrcCalculator class
 ///
 
-
-class CrcCalculator
+using uint128_t = boost::multiprecision::uint128_t;
+class CrcCalcTab
 {
 public:
-  explicit CrcCalculator();
-  virtual ~CrcCalculator();
+  explicit CrcCalcTab();
+  virtual ~CrcCalcTab();
   ErrorCode                                 setParamWidthString(const QString &widthstr);
-  quint8                                    getParamWidthValue();
+  quint8                                    getParamWidthValue() const;
   QString                                   getParamWidthString() const;
-  ErrorCode                                 setParamPolyString(const QString &polystr, const PolyRep &rep);
-  boost::multiprecision::uint128_t          getParamPolyValue(const PolyRep &rep) const;
-  QString                                   getParamPolyString(const PolyRep &rep) const;
-  void                                      getActiveParamPolyString(QString &polystr, PolyRep &rep) const;
-  void                                      getActiveParamPolyValue(boost::multiprecision::uint128_t &polyval,
-                                                                    PolyRep                          &rep) const;
+  ErrorCode                                 setParamPolyString(const QString &polystr, const PolyRepr &rep);
+  uint128_t                                 getParamPolyValue(const PolyRepr &rep) const;
+  QString                                   getParamPolyString(const PolyRepr &rep) const;
+  void                                      getActiveParamPolyString(QString &polystr, PolyRepr &rep) const;
+  void                                      getActiveParamPolyValue(uint128_t &polyval, PolyRepr &rep) const;
   ErrorCode                                 setParamInitString(const QString &initstr, bool isdirect);
-  boost::multiprecision::uint128_t          getParamInitValue(const bool direct) const;
+  uint128_t                                 getParamInitValue(const bool direct) const;
   QString                                   getParamInitString(const bool direct) const;
   bool                                      isActiveParamInitDirect() const;
   void                                      setRefin(const bool refin);
   bool                                      isRefin() const;
   ErrorCode                                 setParamXorOutString(const QString &xorstr);
-  boost::multiprecision::uint128_t          getParamXorOutValue() const;
+  uint128_t                                 getParamXorOutValue() const;
   QString                                   getParamXorOutString() const;
   void                                      setRefout(const bool refout);
   bool                                      isRefout() const;
   void                                      setParamCheckString(const QString &str);
-  void                                      setParamCheckValue(const boost::multiprecision::uint128_t &check);
+  void                                      setParamCheckValue(const uint128_t &check);
   QString                                   getParamCheckString() const;
-  boost::multiprecision::uint128_t          getParamCheckValue() const;
+  uint128_t                                 getParamCheckValue() const;
   void                                      setInputDataTypeByIndex(const int index);
   void                                      setInputDataTypeByType(const DataType type);
   void                                      setInputDataTypeStr(const QString &dataType);
@@ -82,13 +81,14 @@ public:
   QString                                   getActivePolyStr() const;
   void                                      setActivePolyStr(const QString &activePolyStr);
 
-  PolyRep                                   getActivePolyRep() const;
-  void                                      setActivePolyRep(const PolyRep &activePolyRep);
+  PolyRepr                                   getActivePolyRep() const;
+  void                                      setActivePolyRep(const PolyRepr &activePolyRep);
 
 private:
+  DISALLOW_COPY_AND_ASSIGN(CrcCalcTab);
   void    setMaskAndHighBitValue(const quint8 &width);
-  void    updateAllPolynominalsValue(boost::multiprecision::uint128_t &poly, const PolyRep &rep);
-  void    updateAllInitialsValue(boost::multiprecision::uint128_t &init, bool isdirect);
+  void    updateAllPolynominalsValue(uint128_t &poly, const PolyRepr &rep);
+  void    updateAllInitialsValue(uint128_t &init, bool isdirect);
   QString normalizeHexString(const QString &hexstr, bool removeleadingzero);
 
 private:
@@ -96,7 +96,7 @@ private:
   std::vector<CrcParams> m_algorithms;
   QString    m_widthStr;
   QString    m_activePolyStr;
-  PolyRep    m_activePolyRep;
+  PolyRepr    m_activePolyRep;
   QString    m_activeInitStr;
   QString    m_xoroutStr;
   QString    m_checkStr;
@@ -113,19 +113,16 @@ private:
   quint8     m_widthValue;
   QString    m_rawDirectInputString;
   DataType   m_rawDirectInputDataType;
-  boost::multiprecision::uint128_t m_activePolyValue;
-  boost::multiprecision::uint128_t m_normalPolyValue;
-  boost::multiprecision::uint128_t m_reversedPolyValue;
-  boost::multiprecision::uint128_t m_reciprocalPolyValue;
-  boost::multiprecision::uint128_t m_koopmanPolyValue;
-  boost::multiprecision::uint128_t m_activeInitValue;
-  boost::multiprecision::uint128_t m_directInitValue;
-  boost::multiprecision::uint128_t m_nondirectInitValue;
-  boost::multiprecision::uint128_t m_xoroutValue;
-  boost::multiprecision::uint128_t m_checkValue;
-  boost::multiprecision::uint128_t m_crcMask;
-  boost::multiprecision::uint128_t m_highBit;
+  uint128_t  m_activePolyValue;
+  uint128_t  m_normalPolyValue;
+  uint128_t  m_reversedPolyValue;
+  uint128_t  m_reciprocalPolyValue;
+  uint128_t  m_koopmanPolyValue;
+  uint128_t  m_activeInitValue;
+  uint128_t  m_directInitValue;
+  uint128_t  m_nondirectInitValue;
+  uint128_t  m_xoroutValue;
+  uint128_t  m_checkValue;
+  uint128_t  m_crcMask;
+  uint128_t  m_highBit;
 };
-
-
-#endif // ifndef CRCCALCULATOR_H

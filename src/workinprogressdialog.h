@@ -1,5 +1,5 @@
-#ifndef WORKINPROGRESSDIALOG_H
-#define WORKINPROGRESSDIALOG_H
+#pragma once
+
 
 #include <QDialog>
 #include "crcsolver.h"
@@ -17,7 +17,7 @@ class WorkInProgressDialog : public QDialog
 {
   Q_OBJECT
 public:
-  explicit WorkInProgressDialog(QWidget *parent = 0);
+  explicit WorkInProgressDialog(QWidget *parent = nullptr);
   ~WorkInProgressDialog();
   wipDialogType type() const;
   void          setType(const wipDialogType &type);
@@ -49,4 +49,3 @@ private:
 };
 
 
-#endif // WORKINPROGRESSDIALOG_H

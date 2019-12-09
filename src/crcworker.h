@@ -9,8 +9,8 @@
  * =============================================================================
  */
 
-#ifndef CRCWORKER_H
-#define CRCWORKER_H
+#pragma once
+
 
 #include <QObject>
 #include <QString>
@@ -36,4 +36,3 @@ public slots:
 };
 
 
-#endif

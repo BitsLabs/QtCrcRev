@@ -57,17 +57,18 @@ options()
 void
 parseModelXMLfiles()
 {
+
 }
 
 
 void
 initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>> &algorithms)
 {
-  int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+  //int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
 
-  for (int i = 0; i < num; i++)
+  for (auto & params: constants::kPredefinedCrcAlgorithms)
   {
-    CrcParams params = constants::kPredefinedCrcAlgorithms[i];
+    //CrcParams params = constants::kPredefinedCrcAlgorithms[i];
     algorithms->insert(params.name, params);
   }
 }

@@ -23,8 +23,8 @@
  *=============================================================================
  */
 
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
+#pragma once
+
 
 #include <QtGlobal>
 #if QT_VERSION >= 0x050000
@@ -48,8 +48,8 @@
 #include "workinprogressdialog.h"
 #include "crcsolver.h"
 #include "crcworker.h"
-#include "crccalculator.h"
-#include "crcfinder.h"
+#include "crccalctab.h"
+#include "crcfindertab.h"
 
 // ----------------------------------------------------------------------------
 // Global variable definitions (declared in header file with 'extern')
@@ -59,12 +59,12 @@ extern QSettings g_appSettings;
 namespace Ui {
 class MainWindow;
 }
-
+using uint128_t = boost::multiprecision::uint128_t;
 class MainWindow : public QMainWindow
 {
   Q_OBJECT
 public:
-  explicit MainWindow(QWidget *parent = 0);
+  explicit MainWindow(QWidget *parent = nullptr);
 // void updateCRCSolver(std::shared_ptr<CRCSolver> solver);
   bool updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcParams>> &database);
   void resizeEvent(QResizeEvent *event);
@@ -72,7 +72,7 @@ public:
   void writeSettings();
   void readSettings();
 
-  ~MainWindow();
+  virtual ~MainWindow();
 protected:
   void changeEvent(QEvent *e);
   void closeEvent(QCloseEvent *event);
@@ -121,15 +121,15 @@ private:
   void       setupToolButtons();
   void       registerDataType();
   void       crcCalcUpdateParamsGroupUI(const CrcParams &params);
-  void       polyReprentationRadioButtonClicked(const PolyRep &rep);
+  void       polyReprentationRadioButtonClicked(const PolyRepr &rep);
   void       initValueTypeRadioButtonClicked(const bool &isdirect);
-  PolyRep    getCurrentGuiPolyRep() const;
+  PolyRepr   getCurrentGuiPolyRep() const;
   bool       isCurrentGuiInitDirect() const;
   DataType   getCurrentDataTypeOption() const;
   bool       textFileHasMultipleLines(const QString &fileName);
   QString    getFileMimeType(const QString &fileName);
   QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
-  void       setPolyRepRadioButtonChecked(PolyRep rep);
+  void       setPolyRepRadioButtonChecked(PolyRepr rep);
   void       setInitRadioButtonChecked(bool direct);
   void       createCrcSearchThreads();
   void       destroyCrcSearchThreads();
@@ -187,7 +187,7 @@ private slots:
   void on_crcCalcOpenFilePushButton_clicked();
   void on_crcDirectInputRadioButton_toggled(bool checked);
   void on_hexDumpQByteArrayDone(const QString &text);
-  void on_crcCalculationDone(const boost::multiprecision::uint128_t &result, std::size_t processed, bool cancelled);
+  void on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
   void on_crcCpToClpBtn_clicked();
   void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
@@ -286,16 +286,14 @@ private:
     kDefaultMiniHeight = 840,
   };
 
+
   QAction *m_recentFileActs[kMAXRECENTFILES];
 
   // different tabs and state...
-  CrcCalculator m_crcCalculator;
-  CrcFinder     m_crcFinder;
-  bool m_crcIsCalculating;
-  SolverState   m_crcFinderSolverState;
-  SolverState   m_crcCalcSolverState;
-  bool m_crcFinderShowResultsDialog;
+  CrcCalcTab   m_crc_calc_tab;
+  CrcFinderTab m_crc_finder_tab;
+  bool         m_crcIsCalculating;
+  SolverState  m_crcFinderSolverState;
+  SolverState  m_crcCalcSolverState;
+  bool         m_crcFinderShowResultsDialog;
 };
-
-
-#endif
