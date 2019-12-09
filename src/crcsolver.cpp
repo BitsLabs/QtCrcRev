@@ -122,11 +122,11 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
 
   if (flag & constants::kFlagInputFromFile)
   {
-    res = calculator(filename, fileType, processed);
+    res = calcCRC(filename, fileType, processed);
   }
   else
   {
-    res = calculator(bytes, processed);
+    res = calcCRC(bytes, processed);
   }
 
   emit crcCalculationDone(res, processed, 0);
@@ -237,13 +237,13 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
         // the model information will be changed during the calculation process
         setupCrcModel(param);
         QByteArray indata1 = QByteArray(data1.constData(), len);
-        uint128_t  crcval1 = calculator(indata1, processed);
+        uint128_t  crcval1 = calcCRC(indata1, processed);
         quint64    crc1hi, crc1lo;
         utils::decompose128(crcval1, crc1hi, crc1lo);
 
         setupCrcModel(param);
         QByteArray indata2 = QByteArray(data2.constData(), len);
-        uint128_t  crcval2 = calculator(indata2, processed);
+        uint128_t  crcval2 = calcCRC(indata2, processed);
         quint64    crc2hi, crc2lo;
         utils::decompose128(crcval2, crc2hi, crc2lo);
 
@@ -549,20 +549,20 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
         // the model information will be changed during the calculation process
         setupCrcModel(param);
         QByteArray indata1 = QByteArray(data1.constData(), len);
-        uint128_t  crcval1 = calculator(indata1, processed);
+        uint128_t  crcval1 = calcCRC(indata1, processed);
         quint64    crc1hi, crc1lo;
         utils::decompose128(crcval1, crc1hi, crc1lo);
 
         setupCrcModel(param);
         QByteArray indata2 = QByteArray(data2.constData(), len);
-        uint128_t  crcval2 = calculator(indata2, processed);
+        uint128_t  crcval2 = calcCRC(indata2, processed);
         quint64    crc2hi, crc2lo;
         utils::decompose128(crcval2, crc2hi, crc2lo);
 
 
         setupCrcModel(param);
         QByteArray indata3 = QByteArray(data3.constData(), len3);
-        uint128_t  crcval3 = calculator(indata3, processed);
+        uint128_t  crcval3 = calcCRC(indata3, processed);
         quint64    crc3hi, crc3lo;
         utils::decompose128(crcval3, crc3hi, crc3lo);
 
@@ -1581,7 +1581,7 @@ CrcSolver::calcCRC4RegularFile(const QString &filename, const DataType datatype,
 
 
 uint128_t
-CrcSolver::calculator(const QByteArray &inData, std::size_t &processed)
+CrcSolver::calcCRC(const QByteArray &inData, std::size_t &processed)
 {
   processed = 0;
 
@@ -1591,16 +1591,15 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &processed)
   }
 
   quint64 crc = 0;
+  processed = static_cast<std::size_t>(inData.size());
 
   if (m_model.width <= 64)
   {
-    processed = inData.size();
-    crc       = crcTableDriven64(inData);
-    return static_cast<uint128_t>(crc);
+    crc = crcTableDriven64(inData);
+    return utils::compose128(0, crc);
   }
   else if (m_model.width <= 128)
   {
-    processed = inData.size();
     return crcTableDriven128(inData);
   }
   else
@@ -1611,7 +1610,7 @@ CrcSolver::calculator(const QByteArray &inData, std::size_t &processed)
 
 
 uint128_t
-CrcSolver::calculator(const QString &filename, const DataType type, std::size_t &bytes)
+CrcSolver::calcCRC(const QString &filename, const DataType type, std::size_t &bytes)
 {
   return calcCRC4RegularFile(filename, type, bytes);
 }

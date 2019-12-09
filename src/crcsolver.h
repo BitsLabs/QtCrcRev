@@ -115,8 +115,8 @@ public:
   CrcSolver();
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
-  uint128_t   calculator(const QByteArray &inData, std::size_t &processed);
-  uint128_t   calculator(const QString &filename, const DataType type, std::size_t &bytes);
+  uint128_t   calcCRC(const QByteArray &inData, std::size_t &processed);
+  uint128_t   calcCRC(const QString &filename, const DataType type, std::size_t &bytes);
   uint128_t   calculateCheck();
   quint64     *getLookupTable() const;
   quint64     *getReflectedLookupTable() const;
