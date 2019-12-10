@@ -180,7 +180,7 @@ CrcFinderTab::validateWidthStr(const QString &widthstr)
   }
   else
   {
-    m_widthVal = width;
+    m_widthVal = static_cast<quint8>(width);
     m_crcmask  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
     m_crcmsb   = Q_UINT64_C(1) << (width - 1);
     return ErrorCode::kERROR_NO_ERROR;

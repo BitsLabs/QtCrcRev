@@ -163,7 +163,7 @@ signals:
   void updateStatusBarMessage(QString msg, int timeout);
   void updateWipGuiInfo(const QString     &op,
                         const QString     &extra,
-                        const double      percentage,
+                        const float       percentage,
                         const QString     &elapsed,
                         const QString     &remain,
                         const QString     &total,

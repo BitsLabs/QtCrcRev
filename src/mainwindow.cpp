@@ -3167,6 +3167,8 @@ MainWindow::on_crcFinderSearchPolyRadioButton_toggled(bool checked)
     ui->crcFinderInputData3PlainTextEdit->clear();
     // hide data3 input box and XorIn/XorOut field
     ui->crcFinderInputData3PlainTextEdit->hide();
+    ui->crcFinderData3Line->hide();
+    ui->crcFinderData3Label->hide();
 
     ui->crcFinderInitValueLineEdit->hide();
     ui->crcFinderInitValueLabel->hide();
@@ -3192,6 +3194,8 @@ MainWindow::on_crcFinderSearchAllRadioButton_toggled(bool checked)
   {
     // show data3 input box and XorIn/XorOut field
     ui->crcFinderInputData3PlainTextEdit->show();
+    ui->crcFinderData3Line->show();
+    ui->crcFinderData3Label->show();
 
     ui->crcFinderInitValueLabel->show();
     ui->crcFinderInitValueLineEdit->show();

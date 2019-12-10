@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -320,7 +320,7 @@ QGroupBox::title {
               <property name="title">
                <string>CRC Parameters</string>
               </property>
-              <layout class="QGridLayout" name="gridLayout">
+              <layout class="QGridLayout" name="gridLayout" rowminimumheight="25,25,25,25,25,25,25,25">
                <item row="6" column="0" alignment="Qt::AlignRight">
                 <widget class="QLabel" name="crcCheckValueLabel">
                  <property name="text">
@@ -931,6 +931,158 @@ QGroupBox::title {
             <property name="bottomMargin">
              <number>1</number>
             </property>
+            <item row="1" column="0">
+             <widget class="QGroupBox" name="rCRCResultGrp">
+              <property name="styleSheet">
+               <string notr="true">QGroupBox {
+    border: 2px solid gray;
+    border-radius: 5px;
+    margin-top: 0.5em;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 3px 0 3px;
+}</string>
+              </property>
+              <property name="title">
+               <string>Result</string>
+              </property>
+              <layout class="QGridLayout" name="gridLayout_8">
+               <item row="0" column="0">
+                <layout class="QFormLayout" name="formLayout">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="label">
+                   <property name="text">
+                    <string>CRC Algorithm:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QComboBox" name="crcFinderResultComboBox"/>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="label_3">
+                   <property name="text">
+                    <string>Polynomial [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultPolyValueLineEdit"/>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="crcFinderResultInitValueLabel">
+                   <property name="text">
+                    <string>Xor Initial Value [Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultInitValueLineEdit"/>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="label_7">
+                   <property name="text">
+                    <string>Reflect Input:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultRefinValueLineEdit"/>
+                 </item>
+                </layout>
+               </item>
+               <item row="0" column="1">
+                <layout class="QFormLayout" name="formLayout_2">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="label_2">
+                   <property name="text">
+                    <string>Width: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultWidthValueLineEdit"/>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="label_6">
+                   <property name="text">
+                    <string>Check Value[Hex]:</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultCheckValueLineEdit"/>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="crcFinderResultXorOutValueLabel">
+                   <property name="text">
+                    <string>XorOut Value[Hex]: </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultXorOutValueLineEdit"/>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="label_8">
+                   <property name="text">
+                    <string>Reflect Output:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QLineEdit" name="crcFinderResultRefoutValueLineEdit"/>
+                 </item>
+                </layout>
+               </item>
+               <item row="1" column="0" colspan="2">
+                <layout class="QHBoxLayout" name="horizontalLayout_4">
+                 <item>
+                  <spacer name="horizontalSpacer_17">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderSaveResultsPushButton">
+                   <property name="text">
+                    <string>Save Results</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_19">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>40</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                </layout>
+               </item>
+              </layout>
+             </widget>
+            </item>
             <item row="0" column="0">
              <widget class="QGroupBox" name="groupBox">
               <property name="styleSheet">
@@ -952,36 +1104,50 @@ QGroupBox::title {
                <string>Search Options</string>
               </property>
               <layout class="QGridLayout" name="gridLayout_9">
-               <item row="0" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_6">
+               <item row="10" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_3">
                  <item>
-                  <widget class="QRadioButton" name="crcFinderSearchPolyRadioButton">
-                   <property name="text">
-                    <string>Search Polynominal </string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QRadioButton" name="crcFinderSearchAllRadioButton">
-                   <property name="text">
-                    <string>Search All Parameters</string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_18">
+                  <spacer name="horizontalSpacer_7">
                    <property name="orientation">
                     <enum>Qt::Horizontal</enum>
                    </property>
                    <property name="sizeHint" stdset="0">
                     <size>
-                     <width>147</width>
+                     <width>148</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderResetInputPushButton">
+                   <property name="text">
+                    <string>Reset</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderSearchNowPushButton">
+                   <property name="text">
+                    <string>Search Now!</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderShowStatusPushButton">
+                   <property name="text">
+                    <string>Show Status</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_8">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>148</width>
                      <height>20</height>
                     </size>
                    </property>
@@ -989,32 +1155,66 @@ QGroupBox::title {
                  </item>
                 </layout>
                </item>
-               <item row="1" column="0">
-                <widget class="QLabel" name="label_21">
-                 <property name="text">
-                  <string>Data (Hexadecimal string only, uses 0-9 and A-F and is case insensitive) :</string>
+               <item row="6" column="0">
+                <widget class="Line" name="crcFinderData2Line">
+                 <property name="lineWidth">
+                  <number>2</number>
+                 </property>
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
                  </property>
                 </widget>
                </item>
-               <item row="2" column="0">
-                <layout class="QGridLayout" name="gridLayout_2">
-                 <item row="0" column="0" colspan="4">
-                  <widget class="QPlainTextEdit" name="crcFinderInputData1PlainTextEdit"/>
-                 </item>
-                 <item row="1" column="0" colspan="4">
-                  <widget class="QPlainTextEdit" name="crcFinderInputData2PlainTextEdit"/>
-                 </item>
-                 <item row="2" column="0" colspan="4">
-                  <widget class="QPlainTextEdit" name="crcFinderInputData3PlainTextEdit"/>
-                 </item>
-                 <item row="3" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_15">
+               <item row="7" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_9">
+                 <item>
+                  <widget class="QLabel" name="crcFinderData3Label">
                    <property name="text">
-                    <string>Width:</string>
+                    <string>Data 3</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="3" column="1">
+                 <item>
+                  <widget class="QPlainTextEdit" name="crcFinderInputData3PlainTextEdit"/>
+                 </item>
+                </layout>
+               </item>
+               <item row="2" column="0">
+                <widget class="Line" name="crcFinderData0Line">
+                 <property name="lineWidth">
+                  <number>2</number>
+                 </property>
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                </widget>
+               </item>
+               <item row="9" column="0">
+                <layout class="QGridLayout" name="gridLayout_2">
+                 <property name="sizeConstraint">
+                  <enum>QLayout::SetMinimumSize</enum>
+                 </property>
+                 <item row="1" column="1">
+                  <widget class="QLineEdit" name="crcFinderPolyStartValueLineEdit">
+                   <property name="text">
+                    <string/>
+                   </property>
+                   <property name="maxLength">
+                    <number>16</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="3">
+                  <widget class="QLineEdit" name="crcFinderXorOutValueLineEdit">
+                   <property name="inputMethodHints">
+                    <set>Qt::ImhNone</set>
+                   </property>
+                   <property name="maxLength">
+                    <number>16</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
                   <widget class="QComboBox" name="crcFinderWidthValueComboBox">
                    <item>
                     <property name="text">
@@ -1333,299 +1533,170 @@ QGroupBox::title {
                    </item>
                   </widget>
                  </item>
-                 <item row="4" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_17">
-                   <property name="text">
-                    <string>Poly Starts From (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="1">
-                  <widget class="QLineEdit" name="crcFinderPolyStartValueLineEdit">
-                   <property name="text">
-                    <string/>
-                   </property>
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="2" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_18">
-                   <property name="text">
-                    <string>Poly Ends At (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="4" column="3">
-                  <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderInitValueLabel">
-                   <property name="text">
-                    <string>Initial Value (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="1">
-                  <widget class="QLineEdit" name="crcFinderInitValueLineEdit">
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="2" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderXorOutValueLabel">
-                   <property name="text">
-                    <string>XorOut Value(Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="5" column="3">
-                  <widget class="QLineEdit" name="crcFinderXorOutValueLineEdit">
-                   <property name="inputMethodHints">
-                    <set>Qt::ImhNone</set>
-                   </property>
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_19">
-                   <property name="text">
-                    <string>Reflect Input:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="1">
-                  <widget class="QCheckBox" name="crcFinderRefinCheckBox">
-                   <property name="text">
-                    <string>True     </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="2" alignment="Qt::AlignRight">
+                 <item row="3" column="2">
                   <widget class="QLabel" name="label_20">
                    <property name="text">
                     <string>Reflect Output:</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="6" column="3">
+                 <item row="1" column="3">
+                  <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
+                   <property name="maxLength">
+                    <number>16</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="crcFinderInitValueLabel">
+                   <property name="text">
+                    <string>Initial Value (Hex):</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QCheckBox" name="crcFinderRefinCheckBox">
+                   <property name="text">
+                    <string>True     </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="2">
+                  <widget class="QLabel" name="crcFinderXorOutValueLabel">
+                   <property name="text">
+                    <string>XorOut Value(Hex):</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="label_15">
+                   <property name="text">
+                    <string>Width:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QLineEdit" name="crcFinderInitValueLineEdit">
+                   <property name="maxLength">
+                    <number>16</number>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="label_19">
+                   <property name="text">
+                    <string>Reflect Input:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="3">
                   <widget class="QCheckBox" name="crcFinderRefoutCheckBox">
                    <property name="text">
                     <string>True</string>
                    </property>
                   </widget>
                  </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="label_17">
+                   <property name="text">
+                    <string>Poly Starts From (Hex):</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="2">
+                  <widget class="QLabel" name="label_18">
+                   <property name="text">
+                    <string>Poly Ends At (Hex):</string>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </item>
                <item row="3" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_3">
+                <layout class="QHBoxLayout" name="horizontalLayout_7">
                  <item>
-                  <spacer name="horizontalSpacer_7">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>148</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="crcFinderResetInputPushButton">
+                  <widget class="QLabel" name="crcFinderData1Label">
                    <property name="text">
-                    <string>Reset</string>
+                    <string>Data 1</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderSearchNowPushButton">
-                   <property name="text">
-                    <string>Search Now!</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="crcFinderShowStatusPushButton">
-                   <property name="text">
-                    <string>Show Status</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_8">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>148</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
+                  <widget class="QPlainTextEdit" name="crcFinderInputData1PlainTextEdit"/>
                  </item>
                 </layout>
                </item>
-              </layout>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QGroupBox" name="rCRCResultGrp">
-              <property name="styleSheet">
-               <string notr="true">QGroupBox {
-    border: 2px solid gray;
-    border-radius: 5px;
-    margin-top: 0.5em;
-    font-size: 12px;
-    font-weight: bold;
-}
-
-QGroupBox::title {
-    subcontrol-origin: margin;
-    left: 10px;
-    padding: 0 3px 0 3px;
-}</string>
-              </property>
-              <property name="title">
-               <string>Result</string>
-              </property>
-              <layout class="QVBoxLayout" name="verticalLayout_3" stretch="1,1">
-               <property name="spacing">
-                <number>1</number>
-               </property>
-               <property name="topMargin">
-                <number>12</number>
-               </property>
-               <property name="bottomMargin">
-                <number>12</number>
-               </property>
-               <item>
-                <layout class="QGridLayout" name="gridLayout_8">
-                 <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultPolyValueLineEdit"/>
-                 </item>
-                 <item row="0" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label">
+               <item row="4" column="0">
+                <widget class="Line" name="crcFinderData1Line">
+                 <property name="lineWidth">
+                  <number>2</number>
+                 </property>
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="0">
+                <widget class="QLabel" name="crcFinderDataTitleLabel">
+                 <property name="text">
+                  <string>Data (Hexadecimal string only, uses 0-9 and A-F and is case insensitive) :</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="5" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_8">
+                 <item>
+                  <widget class="QLabel" name="crcFinderData2Label">
                    <property name="text">
-                    <string>CRC Algorithm:</string>
+                    <string>Data 2</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="7" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultCheckValueLineEdit"/>
-                 </item>
-                 <item row="4" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderResultXorOutValueLabel">
-                   <property name="text">
-                    <string>XorOut Value[Hex]: </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_8">
-                   <property name="text">
-                    <string>Reflect Output:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="6" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultRefoutValueLineEdit"/>
-                 </item>
-                 <item row="2" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_3">
-                   <property name="text">
-                    <string>Polynomial [Hex]: </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultInitValueLineEdit"/>
-                 </item>
-                 <item row="5" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_7">
-                   <property name="text">
-                    <string>Reflect Input:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultWidthValueLineEdit"/>
-                 </item>
-                 <item row="7" column="0">
-                  <widget class="QLabel" name="label_6">
-                   <property name="text">
-                    <string>Check Value[Hex]:</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="crcFinderResultInitValueLabel">
-                   <property name="text">
-                    <string>Xor Initial Value [Hex]: </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="1">
-                  <widget class="QComboBox" name="crcFinderResultComboBox"/>
-                 </item>
-                 <item row="4" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultXorOutValueLineEdit"/>
-                 </item>
-                 <item row="5" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultRefinValueLineEdit"/>
-                 </item>
-                 <item row="1" column="0" alignment="Qt::AlignRight">
-                  <widget class="QLabel" name="label_2">
-                   <property name="text">
-                    <string>Width: </string>
-                   </property>
-                  </widget>
+                 <item>
+                  <widget class="QPlainTextEdit" name="crcFinderInputData2PlainTextEdit"/>
                  </item>
                 </layout>
                </item>
-               <item>
-                <layout class="QHBoxLayout" name="horizontalLayout_4">
+               <item row="8" column="0">
+                <widget class="Line" name="crcFinderData3Line">
+                 <property name="lineWidth">
+                  <number>2</number>
+                 </property>
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_6">
                  <item>
-                  <spacer name="horizontalSpacer_17">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>40</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="crcFinderSaveResultsPushButton">
+                  <widget class="QRadioButton" name="crcFinderSearchPolyRadioButton">
                    <property name="text">
-                    <string>Save Results</string>
+                    <string>Search Polynominal </string>
                    </property>
+                   <attribute name="buttonGroup">
+                    <string notr="true">buttonGroup</string>
+                   </attribute>
                   </widget>
                  </item>
                  <item>
-                  <spacer name="horizontalSpacer_19">
+                  <widget class="QRadioButton" name="crcFinderSearchAllRadioButton">
+                   <property name="text">
+                    <string>Search All Parameters</string>
+                   </property>
+                   <attribute name="buttonGroup">
+                    <string notr="true">buttonGroup</string>
+                   </attribute>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_18">
                    <property name="orientation">
                     <enum>Qt::Horizontal</enum>
                    </property>
                    <property name="sizeHint" stdset="0">
                     <size>
-                     <width>40</width>
+                     <width>147</width>
                      <height>20</height>
                     </size>
                    </property>
@@ -1840,10 +1911,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="buttonGroup"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
+  <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
  </buttongroups>
 </ui>

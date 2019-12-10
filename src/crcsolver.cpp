@@ -504,9 +504,9 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
     int           len         = data1.size() - crcbytes;
     int           len3        = data3.size() - crcbytes;
     quint64       total       = mye - mys;
-    double        curprogress = 0.0;
-    quint64       elapsedms   = 0;
-    quint64       durationms  = 0;
+    float         curprogress = 0.0;
+    qint64        elapsedms   = 0;
+    qint64        durationms  = 0;
     QString       elapsedtimestr;
     QString       totaltimestr;
     QString       remaintimestr;
@@ -533,11 +533,12 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
 
     // check predefined algorithms first
     int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+    int j = 0;
 
-    for (int j = 0; j < predefinednum; j++)
+    for (auto &param: constants::kPredefinedCrcAlgorithms)
     {
       QCoreApplication::processEvents();
-      CrcParams param = constants::kPredefinedCrcAlgorithms[j];
+      // CrcParams param = constants::kPredefinedCrcAlgorithms[j];
 
       if (  (param.width == width)
          && (m_myId == 0))
@@ -577,19 +578,19 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
       // update the WorkInProgress Dialog GUI information now
       QString wippredefinedinfo(tr("Checking prefined algorithm: %1 ...").arg(param.name));
 
-      curprogress = ((j + 1) * 1.0f) / (predefinednum * 1.0f);
+      curprogress = (((j++) + 1) * 1.0f) / (predefinednum * 1.0f);
 
       if (  (refreshtimer.elapsed() >= 1000)
          && (m_myId == 0))
       {
         elapsedms      = elapsedtimer.elapsed();
-        durationms     = elapsedms / curprogress;
-        elapsedtimestr = utils::secondsToDhms(elapsedms / 1000);
-        totaltimestr   = utils::secondsToDhms(durationms / 1000);
-        remaintimestr  = utils::secondsToDhms((durationms - elapsedms) / 1000);
+        durationms     = static_cast<qint64>(elapsedms / curprogress);
+        elapsedtimestr = utils::secondsToDhms(static_cast<quint64>(elapsedms) / 1000);
+        totaltimestr   = utils::secondsToDhms(static_cast<quint64>(durationms) / 1000);
+        remaintimestr  = utils::secondsToDhms(static_cast<quint64>(durationms - elapsedms) / 1000);
         /*INDENT_DISABLE*/
         QString statusmsg = QString("Searching for prefined polynominal, %1% completed")
-                              .arg(curprogress * 100, 6, 'f', 2, ' ');
+                                .arg(static_cast<double>(curprogress * 100), 6, 'f', 2, ' ');
         /*INDENT_ENABLE*/
         emit updateStatusBarMessage(statusmsg, 0);
         emit updateWipGuiInfo(wipopname, wippredefinedinfo, curprogress * 100, elapsedtimestr, remaintimestr,
