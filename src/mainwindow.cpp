@@ -60,7 +60,7 @@ MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui(new Ui::MainWindow)
   , m_crcIsCalculating(false)
-  , m_crcFinderSolverState(SolverState::kSOLVER_STATE_READY)
+  , m_crcFinderSolverState(CrcSolverState::kCRC_SOLVER_STATE_READY)
   , m_crcFinderShowResultsDialog(true)
 {
   setWindowTitle(PRODUCT_PRODUCT_NAME);
@@ -341,8 +341,8 @@ void
 MainWindow::closeEvent(QCloseEvent *event)
 {
   if (  m_crcIsCalculating
-     || (m_crcFinderSolverState == SolverState::kSOLVER_STATE_PAUSED)
-     || (m_crcFinderSolverState == SolverState::kSOLVER_STATE_WORKING))
+     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
+     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -374,7 +374,7 @@ MainWindow::closeEvent(QCloseEvent *event)
 
         if (solver)
         {
-          solver->setState(SolverState::kSOLVER_STATE_READY);
+          solver->setState(CrcSolverState::kCRC_SOLVER_STATE_READY);
         }
       }
 
@@ -922,10 +922,10 @@ MainWindow::crcCalcUpdateParamsGroupUI(const CrcParams &params) // TODO: do we n
 
 
 void
-MainWindow::polyReprentationRadioButtonClicked(const PolyRepr &rep)
+MainWindow::polyReprentationRadioButtonClicked(const CrcPolyRepr &rep)
 {
-  QString  activepoly;
-  PolyRepr activerep;
+  QString     activepoly;
+  CrcPolyRepr activerep;
 
   m_crc_calc_tab.getActiveParamPolyString(activepoly, activerep);
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
@@ -1188,29 +1188,29 @@ MainWindow::crcCalcWidthInputIsValid()
 bool
 MainWindow::crcCalcPolyInputIsValid()
 {
-  QString  pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
-  PolyRepr rep  = PolyRepr::kPOLY_REPR_NORMAL;
+  QString     pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
+  CrcPolyRepr rep  = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
 
   if (ui->polyKoopmanRepRadioButton->isChecked())
   {
-    rep = PolyRepr::kPOLY_REPR_KOOPMAN;
+    rep = CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
   }
   else if (ui->polyNormalRepRadioButton->isChecked())
   {
-    rep = PolyRepr::kPOLY_REPR_NORMAL;
+    rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
   }
   else if (ui->polyReciprocalRepRadioButton->isChecked())
   {
-    rep = PolyRepr::kPOLY_REPR_RECIPROCAL;
+    rep = CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
   }
   else if (ui->polyReversedRepRadioButton->isChecked())
   {
-    rep = PolyRepr::kPOLY_REPR_REVERSED;
+    rep = CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
   }
   else
   {
     ui->polyNormalRepRadioButton->setChecked(true);
-    rep = PolyRepr::kPOLY_REPR_NORMAL;
+    rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
   }
 
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
@@ -1488,7 +1488,7 @@ MainWindow::on_polyNormalRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_NORMAL);
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
   }
 }
 
@@ -1498,7 +1498,7 @@ MainWindow::on_polyReciprocalRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_RECIPROCAL);
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL);
   }
 }
 
@@ -1508,7 +1508,7 @@ MainWindow::on_polyReversedRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_REVERSED);
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_REVERSED);
   }
 }
 
@@ -1518,7 +1518,7 @@ MainWindow::on_polyKoopmanRepRadioButton_clicked(bool checked)
 {
   if (checked)
   {
-    polyReprentationRadioButtonClicked(PolyRepr::kPOLY_REPR_KOOPMAN);
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN);
   }
 }
 
@@ -1800,13 +1800,13 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
         connect(wipdialog,
                 &WorkInProgressDialog::wipStopPushButtonClicked,
                 this,
-                &MainWindow::crcWipStopPushButtonClicked,
+                &MainWindow::on_crcWipStopPushButtonClicked,
                 Qt::UniqueConnection);
 
         connect(wipdialog,
                 &WorkInProgressDialog::wipPausePushButtonClicked,
                 this,
-                &MainWindow::crcWipPausePushButtonClicked,
+                &MainWindow::on_crcWipPausePushButtonClicked,
                 Qt::UniqueConnection);
 
         connect(wipdialog,
@@ -1825,7 +1825,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     int  tag = (total << 8) | i;
     emit startCrcSearchPoly(data1, data2, width, polystart, polyend, refin, refout, tag);
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
   }
 }
 
@@ -1889,13 +1889,13 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
         connect(wipdialog,
                 &WorkInProgressDialog::wipStopPushButtonClicked,
                 this,
-                &MainWindow::crcWipStopPushButtonClicked,
+                &MainWindow::on_crcWipStopPushButtonClicked,
                 Qt::UniqueConnection);
 
         connect(wipdialog,
                 &WorkInProgressDialog::wipPausePushButtonClicked,
                 this,
-                &MainWindow::crcWipPausePushButtonClicked,
+                &MainWindow::on_crcWipPausePushButtonClicked,
                 Qt::UniqueConnection);
 
         connect(wipdialog,
@@ -1914,7 +1914,7 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
     int  tag = (total << 8) | i;
     emit startCrcSearchParams(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
     ui->crcFinderSearchNowPushButton->setText("Stop Search");
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
   }
 }
 
@@ -1963,29 +1963,29 @@ MainWindow::on_crcmodelInfoCTabChanged(const CrcParams &crcmodel)
 }
 
 
-PolyRepr
+CrcPolyRepr
 MainWindow::getCurrentGuiPolyRep() const
 {
   if (ui->polyNormalRepRadioButton->isChecked())
   {
-    return PolyRepr::kPOLY_REPR_NORMAL;
+    return CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
   }
   else if (ui->polyReversedRepRadioButton->isChecked())
   {
-    return PolyRepr::kPOLY_REPR_REVERSED;
+    return CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
   }
   else if (ui->polyReciprocalRepRadioButton->isChecked())
   {
-    return PolyRepr::kPOLY_REPR_RECIPROCAL;
+    return CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
   }
   else if (ui->polyKoopmanRepRadioButton->isChecked())
   {
-    return PolyRepr::kPOLY_REPR_KOOPMAN;
+    return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
   }
   else
   {
     ui->polyNormalRepRadioButton->setChecked(true);
-    return PolyRepr::kPOLY_REPR_KOOPMAN;
+    return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
   }
 }
 
@@ -2169,25 +2169,25 @@ MainWindow::getFilePreviewContentBytes(QString &filename, DataType type, std::si
 
 
 void
-MainWindow::setPolyRepRadioButtonChecked(PolyRepr rep)
+MainWindow::setPolyRepRadioButtonChecked(CrcPolyRepr rep)
 {
   switch (rep)
   {
-    case PolyRepr::kPOLY_REPR_NORMAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
       ui->polyNormalRepRadioButton->setChecked(true);
       break;
 
-    case PolyRepr::kPOLY_REPR_REVERSED:
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
       ui->polyReversedRepRadioButton->setChecked(true);
 
       break;
 
-    case PolyRepr::kPOLY_REPR_RECIPROCAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
       ui->polyReciprocalRepRadioButton->setChecked(true);
 
       break;
 
-    case PolyRepr::kPOLY_REPR_KOOPMAN:
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
       ui->polyKoopmanRepRadioButton->setChecked(true);
 
       break;
@@ -2277,7 +2277,7 @@ MainWindow::clearCrcFinderResultFields()
 
 
 bool
-MainWindow::crcFinderValidateInputData(QByteArray &data, const int& width, const int& dataid)
+MainWindow::crcFinderValidateInputData(QByteArray &data, const int &width, const int &dataid)
 {
   // check if data is valid
   quint64 crcMask  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
@@ -2345,7 +2345,7 @@ MainWindow::crcFinderConfirmStopSearch()
     }
     else
     {
-        LOG_INFO("thread is not running....");
+      LOG_INFO("thread is not running....");
     }
   }
 }
@@ -2588,8 +2588,7 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
       }
       else if (futuretypestr.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
       {
-        ba =
-          getFilePreviewContentBytes(filename, DataType::kDATATYPE_ASCII_ENCODED, constants::kOneMegaBytes);
+        ba         = getFilePreviewContentBytes(filename, DataType::kDATATYPE_ASCII_ENCODED, constants::kOneMegaBytes);
         futuretype = DataType::kDATATYPE_ASCII_ENCODED;
 
         if (!istextfile)
@@ -2919,8 +2918,8 @@ void
 MainWindow::on_crcFinderSearchNowPushButton_clicked()
 {
   // confirm the stop requst if we are still in searching process
-  if (  (m_crcFinderSolverState == SolverState::kSOLVER_STATE_PAUSED)
-     || (m_crcFinderSolverState == SolverState::kSOLVER_STATE_WORKING))
+  if (  (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
+     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING))
   {
     crcFinderConfirmStopSearch();
     return;
@@ -3033,7 +3032,7 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     // start the search process
     bool refin  = ui->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
     runCrcSearchPolyThreads(data1,
                             data2,
                             m_crc_finder_tab.widthVal(),
@@ -3083,7 +3082,7 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     // start the search process
     bool refin  = ui->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
 
     if (l1 == l2)
     {
@@ -3231,6 +3230,7 @@ MainWindow::on_crcFinderSearchCompleted(int tag)
     m_crcFinderThreadsList[mid]->wait();
 
     m_crcFinderSearchTasksStatus &= (~(1 << mid));
+    LOG_INFO("m_crcFinderSearchTasksStatus = 0x%x, my id = %d", m_crcFinderSearchTasksStatus, mid);
 
     if (m_crcFinderSearchTasksStatus == 0)
     {
@@ -3242,7 +3242,7 @@ MainWindow::on_crcFinderSearchCompleted(int tag)
         QMessageBox::information(this, QCoreApplication::applicationName(), msg);
       }
 
-      m_crcFinderSolverState = SolverState::kSOLVER_STATE_READY;
+      m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_READY;
     }
   }
   else
@@ -3310,15 +3310,15 @@ MainWindow::on_crcTabs_currentChanged(int index)
 
     case 1:
 
-      if (m_crcFinderSolverState == SolverState::kSOLVER_STATE_PAUSED)
+      if (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
       {
         ui->statusBar->showMessage(tr("The search process is paused."));
       }
-      else if (m_crcFinderSolverState == SolverState::kSOLVER_STATE_READY)
+      else if (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_READY)
       {
         ui->statusBar->showMessage(tr("Ready to search for CRC algorithm"));
       }
-      else if (m_crcFinderSolverState == SolverState::kSOLVER_STATE_WORKING)
+      else if (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING)
       {
         ui->statusBar->showMessage(tr("Searching CRC params, waiting for update ..."));
       }
@@ -3357,8 +3357,8 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
   if (  thread
      && thread->isRunning()
      && solver
-     && (  (m_crcFinderSolverState == SolverState::kSOLVER_STATE_PAUSED)
-        || (m_crcFinderSolverState == SolverState::kSOLVER_STATE_WORKING)))
+     && (  (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
+        || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING)))
   {
     WorkInProgressDialog *wipdialog = new (std::nothrow) WorkInProgressDialog(this);
 
@@ -3375,13 +3375,13 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
       connect(wipdialog,
               &WorkInProgressDialog::wipStopPushButtonClicked,
               this,
-              &MainWindow::crcWipStopPushButtonClicked,
+              &MainWindow::on_crcWipStopPushButtonClicked,
               Qt::UniqueConnection);
 
       connect(wipdialog,
               &WorkInProgressDialog::wipPausePushButtonClicked,
               this,
-              &MainWindow::crcWipPausePushButtonClicked,
+              &MainWindow::on_crcWipPausePushButtonClicked,
               Qt::UniqueConnection);
 
       connect(wipdialog,
@@ -3435,7 +3435,7 @@ MainWindow::on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1)
 
 
 void
-MainWindow::crcWipStopPushButtonClicked()
+MainWindow::on_crcWipStopPushButtonClicked()
 {
   for (int i = 0; i < m_crcFinderThreadsList.size(); i++)
   {
@@ -3448,15 +3448,15 @@ MainWindow::crcWipStopPushButtonClicked()
 
 
 void
-MainWindow::crcWipPausePushButtonClicked(bool paused)
+MainWindow::on_crcWipPausePushButtonClicked(bool paused)
 {
   if (paused)
   {
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_PAUSED;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_PAUSED;
   }
   else
   {
-    m_crcFinderSolverState = SolverState::kSOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
   }
 
   emit pauseCrcPolySearch(paused);

@@ -103,45 +103,45 @@ private:
                                  const bool       refin,
                                  const bool       refout);
 
-  void       createActions();
-  void       createMenus();
-  void       updateRecentFileActions();
-  void       setCurrentFile(const QString &filename);
-  QString    strippedName(const QString &fullfilename);
-  QString    stringizingPoly(const quint64 &ah, const quint64 &al);
-  bool       checkCRCParaErrors();
-  bool       crcCalcWidthInputIsValid();
-  bool       crcCalcPolyInputIsValid();
-  bool       crcCalcInitInputIsValid();
-  bool       crcCalcXorOutInputIsValid();
-  bool       crcCalcValidateCheckValue();
-  bool       crcCalcValidateInputFilename();
-  void       rePosition();
-  void       setupTooltips();
-  void       setupToolButtons();
-  void       registerDataType();
-  void       crcCalcUpdateParamsGroupUI(const CrcParams &params);
-  void       polyReprentationRadioButtonClicked(const PolyRepr &rep);
-  void       initValueTypeRadioButtonClicked(const bool &isdirect);
-  PolyRepr   getCurrentGuiPolyRep() const;
-  bool       isCurrentGuiInitDirect() const;
-  DataType   getCurrentDataTypeOption() const;
-  bool       textFileHasMultipleLines(const QString &fileName);
-  QString    getFileMimeType(const QString &fileName);
-  QByteArray getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
-  void       setPolyRepRadioButtonChecked(PolyRepr rep);
-  void       setInitRadioButtonChecked(bool direct);
-  void       createCrcSearchThreads();
-  void       destroyCrcSearchThreads();
-  bool       sameDataDiffCrc(QByteArray &data1, QByteArray &data2, int width);
-  bool       diffDataSameCrc(QByteArray &data1, QByteArray &data2, int width);
-  void       searchPolyOnly(QByteArray &data1,
-                            QByteArray &data2,
-                            int        width,
-                            quint64    startpoly,
-                            quint64    endpoly,
-                            bool       refin,
-                            bool       refout);
+  void        createActions();
+  void        createMenus();
+  void        updateRecentFileActions();
+  void        setCurrentFile(const QString &filename);
+  QString     strippedName(const QString &fullfilename);
+  QString     stringizingPoly(const quint64 &ah, const quint64 &al);
+  bool        checkCRCParaErrors();
+  bool        crcCalcWidthInputIsValid();
+  bool        crcCalcPolyInputIsValid();
+  bool        crcCalcInitInputIsValid();
+  bool        crcCalcXorOutInputIsValid();
+  bool        crcCalcValidateCheckValue();
+  bool        crcCalcValidateInputFilename();
+  void        rePosition();
+  void        setupTooltips();
+  void        setupToolButtons();
+  void        registerDataType();
+  void        crcCalcUpdateParamsGroupUI(const CrcParams &params);
+  void        polyReprentationRadioButtonClicked(const CrcPolyRepr &rep);
+  void        initValueTypeRadioButtonClicked(const bool &isdirect);
+  CrcPolyRepr getCurrentGuiPolyRep() const;
+  bool        isCurrentGuiInitDirect() const;
+  DataType    getCurrentDataTypeOption() const;
+  bool        textFileHasMultipleLines(const QString &fileName);
+  QString     getFileMimeType(const QString &fileName);
+  QByteArray  getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
+  void        setPolyRepRadioButtonChecked(CrcPolyRepr rep);
+  void        setInitRadioButtonChecked(bool direct);
+  void        createCrcSearchThreads();
+  void        destroyCrcSearchThreads();
+  bool        sameDataDiffCrc(QByteArray &data1, QByteArray &data2, int width);
+  bool        diffDataSameCrc(QByteArray &data1, QByteArray &data2, int width);
+  void        searchPolyOnly(QByteArray &data1,
+                             QByteArray &data2,
+                             int        width,
+                             quint64    startpoly,
+                             quint64    endpoly,
+                             bool       refin,
+                             bool       refout);
   void searchCrcParams(QByteArray &data1,
                        QByteArray &data2,
                        QByteArray &data3,
@@ -218,8 +218,8 @@ private slots:
   void on_crcCalcShowStatusPushButton_clicked();
   void on_crcFinderShowStatusPushButton_clicked();
   void on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1);
-  void crcWipStopPushButtonClicked();
-  void crcWipPausePushButtonClicked(bool paused);
+  void on_crcWipStopPushButtonClicked();
+  void on_crcWipPausePushButtonClicked(bool paused);
   void crcWipBackgroundPushButtonClicked();
 
 signals:
@@ -290,10 +290,10 @@ private:
   QAction *m_recentFileActs[kMAXRECENTFILES];
 
   // different tabs and state...
-  CrcCalcTab   m_crc_calc_tab;
-  CrcFinderTab m_crc_finder_tab;
-  bool         m_crcIsCalculating;
-  SolverState  m_crcFinderSolverState;
-  SolverState  m_crcCalcSolverState;
-  bool         m_crcFinderShowResultsDialog;
+  CrcCalcTab     m_crc_calc_tab;
+  CrcFinderTab   m_crc_finder_tab;
+  bool           m_crcIsCalculating;
+  CrcSolverState m_crcFinderSolverState;
+  CrcSolverState m_crcCalcSolverState;
+  bool           m_crcFinderShowResultsDialog;
 };

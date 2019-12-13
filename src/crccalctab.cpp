@@ -54,7 +54,7 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
 
 
 ErrorCode
-CrcCalcTab::setParamPolyString(const QString &polystr, const PolyRepr &rep)
+CrcCalcTab::setParamPolyString(const QString &polystr, const CrcPolyRepr &rep)
 {
   bool      ok   = false;
   QString   pstr = normalizeHexString(polystr, true);
@@ -263,7 +263,7 @@ CrcCalcTab::setAlgorithmName(const QString &name)
 QString
 CrcCalcTab::generateCustomAlgorithmName()
 {
-  return "CRC-" + m_widthStr + "/" + getParamPolyString(PolyRepr::kPOLY_REPR_NORMAL);
+  return "CRC-" + m_widthStr + "/" + getParamPolyString(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
 }
 
 
@@ -275,8 +275,8 @@ CrcCalcTab::setAlgorithmParameters(const CrcParams &params)
   m_widthValue  = params.width;
 
   m_activePolyValue = utils::compose128(params.poly_h, params.poly);
-  m_activePolyRep   = PolyRepr::kPOLY_REPR_NORMAL;
-  updateAllPolynominalsValue(m_activePolyValue, PolyRepr::kPOLY_REPR_NORMAL);
+  m_activePolyRep   = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  updateAllPolynominalsValue(m_activePolyValue, CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
   m_activeInitValue    = utils::compose128(params.init_h, params.init);
   m_activeInitIsDirect = true;
   updateAllInitialsValue(m_activeInitValue, true);
@@ -325,32 +325,32 @@ CrcCalcTab::getParamWidthValue() const
 
 
 void
-CrcCalcTab::updateAllPolynominalsValue(uint128_t &poly, const PolyRepr &rep)
+CrcCalcTab::updateAllPolynominalsValue(uint128_t &poly, const CrcPolyRepr &rep)
 {
   switch (rep)
   {
-    case PolyRepr::kPOLY_REPR_NORMAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
       m_normalPolyValue     = poly;
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
       m_reciprocalPolyValue = utils::polyNormal2Reciprocal128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRepr::kPOLY_REPR_REVERSED:
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
       m_reversedPolyValue   = poly;
       m_normalPolyValue     = utils::polyReversed2Normal128(m_reversedPolyValue, m_inputParams.width);
       m_reciprocalPolyValue = utils::polyNormal2Reciprocal128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRepr::kPOLY_REPR_RECIPROCAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
       m_reciprocalPolyValue = poly;
       m_normalPolyValue     = utils::polyReciprocal2Normal128(m_reciprocalPolyValue, m_inputParams.width);
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
       m_koopmanPolyValue    = utils::polyNormal2Koopman128(m_normalPolyValue, m_inputParams.width);
       break;
 
-    case PolyRepr::kPOLY_REPR_KOOPMAN:
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
       m_koopmanPolyValue    = poly;
       m_normalPolyValue     = utils::polyKoopman2Normal128(m_koopmanPolyValue, m_inputParams.width);
       m_reversedPolyValue   = utils::polyNormal2Reversed128(m_normalPolyValue, m_inputParams.width);
@@ -380,25 +380,25 @@ CrcCalcTab::setMaskAndHighBitValue(const quint8 &width)
 
 
 QString
-CrcCalcTab::getParamPolyString(const PolyRepr &rep) const
+CrcCalcTab::getParamPolyString(const CrcPolyRepr &rep) const
 {
   uint128_t poly;
 
   switch (rep)
   {
-    case PolyRepr::kPOLY_REPR_NORMAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
       poly = m_normalPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_REVERSED:
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
       poly = m_reversedPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_RECIPROCAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
       poly = m_reciprocalPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_KOOPMAN:
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
       poly = m_koopmanPolyValue;
       break;
 
@@ -450,7 +450,7 @@ CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 }
 
 
-PolyRepr
+CrcPolyRepr
 CrcCalcTab::getActivePolyRep() const
 {
   return m_activePolyRep;
@@ -458,7 +458,7 @@ CrcCalcTab::getActivePolyRep() const
 
 
 void
-CrcCalcTab::setActivePolyRep(const PolyRepr &activePolyRep)
+CrcCalcTab::setActivePolyRep(const CrcPolyRepr &activePolyRep)
 {
   m_activePolyRep = activePolyRep;
 }
@@ -637,25 +637,25 @@ CrcCalcTab::isRefout() const
 
 
 uint128_t
-CrcCalcTab::getParamPolyValue(const PolyRepr &rep) const
+CrcCalcTab::getParamPolyValue(const CrcPolyRepr &rep) const
 {
   uint128_t poly;
 
   switch (rep)
   {
-    case PolyRepr::kPOLY_REPR_NORMAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
       poly = m_normalPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_REVERSED:
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
       poly = m_reversedPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_RECIPROCAL:
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
       poly = m_reciprocalPolyValue;
       break;
 
-    case PolyRepr::kPOLY_REPR_KOOPMAN:
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
       poly = m_koopmanPolyValue;
       break;
 
@@ -774,7 +774,7 @@ CrcCalcTab::getCurrentInputDataTypeStr() const
 
 
 void
-CrcCalcTab::getActiveParamPolyString(QString &polystr, PolyRepr &rep) const
+CrcCalcTab::getActiveParamPolyString(QString &polystr, CrcPolyRepr &rep) const
 {
   polystr = utils::uint128ToHexString(m_activePolyValue, m_widthValue);
   rep     = m_activePolyRep;
@@ -782,7 +782,7 @@ CrcCalcTab::getActiveParamPolyString(QString &polystr, PolyRepr &rep) const
 
 
 void
-CrcCalcTab::getActiveParamPolyValue(uint128_t &polyval, PolyRepr &rep) const
+CrcCalcTab::getActiveParamPolyValue(uint128_t &polyval, CrcPolyRepr &rep) const
 {
   polyval = m_activePolyValue;
   rep     = m_activePolyRep;

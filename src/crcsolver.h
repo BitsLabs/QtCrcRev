@@ -70,28 +70,27 @@ struct CrcParams
 Q_DECLARE_METATYPE(CrcParams);
 
 
-
-enum class PolyRepr
+enum class CrcPolyRepr
 {
-  kPOLY_REPR_NORMAL,
-  kPOLY_REPR_REVERSED,
-  kPOLY_REPR_RECIPROCAL,
-  kPOLY_REPR_KOOPMAN,
-  kPOLY_REPR_UNKNOWN
+  kCRC_POLY_REPR_NORMAL,
+  kCRC_POLY_REPR_REVERSED,
+  kCRC_POLY_REPR_RECIPROCAL,
+  kCRC_POLY_REPR_KOOPMAN,
+  kCRC_POLY_REPR_UNKNOWN
 };
 
 
-enum class SolverState
+enum class CrcSolverState
 {
-  kSOLVER_STATE_NULL,
-  kSOLVER_STATE_READY,
-  kSOLVER_STATE_PAUSED,
-  kSOLVER_STATE_WORKING,
-  kSOLVER_STATE_UNKNOWN
+  kCRC_SOLVER_STATE_NULL,
+  kCRC_SOLVER_STATE_READY,
+  kCRC_SOLVER_STATE_PAUSED,
+  kCRC_SOLVER_STATE_WORKING,
+  kCRC_SOLVER_STATE_UNKNOWN
 };
 
 
-Q_DECLARE_METATYPE(SolverState);
+Q_DECLARE_METATYPE(CrcSolverState);
 
 enum class CrcMethod
 {
@@ -108,28 +107,28 @@ public:
   CrcSolver();
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
-  uint128_t   calcCRC(const QByteArray &inData, std::size_t &processed);
-  uint128_t   calcCRC(const QString &filename, const DataType type, std::size_t &bytes);
-  uint128_t   calculateCheck();
-  quint64     *getLookupTable() const;
-  quint64     *getReflectedLookupTable() const;
-  QString     getLookupTableStr() const;
-  QString     getSlicingBy8LookupTableStr() const;
-  bool        exportLookupTableToFile(const QString &filename);
-  bool        generateSourceCodeToFile(const QString &dirname, const QString &name);
-  void        setupCrcModel(const CrcParams &param);
+  uint128_t      calcCRC(const QByteArray &inData, std::size_t &processed);
+  uint128_t      calcCRC(const QString &filename, const DataType type, std::size_t &bytes);
+  uint128_t      calculateCheck();
+  quint64        *getLookupTable() const;
+  quint64        *getReflectedLookupTable() const;
+  QString        getLookupTableStr() const;
+  QString        getSlicingBy8LookupTableStr() const;
+  bool           exportLookupTableToFile(const QString &filename);
+  bool           generateSourceCodeToFile(const QString &dirname, const QString &name);
+  void           setupCrcModel(const CrcParams &param);
 
-  bool        getId() const;
-  void        setId(int id);
+  bool           getId() const;
+  void           setId(int id);
 
-  SolverState getState() const;
-  void        setState(const SolverState &state);
+  CrcSolverState getState() const;
+  void           setState(const CrcSolverState &state);
 
 private:
   QString            m_modelName;
   model_t            m_model;
   int                m_myId;
-  SolverState        m_state;
+  CrcSolverState     m_state;
   QVector<uint128_t> m_table_byte128;
   QVector<uint128_t> m_table_word128;
   QVector<uint128_t> m_table128;
@@ -153,13 +152,13 @@ signals:
   void crcFinderSearchPolyNewPoly(CrcParams params);
   void crcFinderSearchParamsNewParam(CrcParams param);
   void updateStatusBarMessage(QString msg, int timeout);
-  void updateWipGuiInfo(const QString     &op,
-                        const QString     &extra,
-                        const float       percentage,
-                        const QString     &elapsed,
-                        const QString     &remain,
-                        const QString     &total,
-                        const SolverState runningstate);
+  void updateWipGuiInfo(const QString        &op,
+                        const QString        &extra,
+                        const float          percentage,
+                        const QString        &elapsed,
+                        const QString        &remain,
+                        const QString        &total,
+                        const CrcSolverState runningstate);
 
 public slots:
   void on_startCrcCalculation(const QString     &filename,

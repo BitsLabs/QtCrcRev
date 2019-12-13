@@ -29,7 +29,7 @@ public slots:
                         const QString     &elapsed,
                         const QString     &remain,
                         const QString     &total,
-                        const SolverState runningstate);
+                        const CrcSolverState runningstate);
 
 private slots:
   void on_wipBackgroundPushButton_clicked();

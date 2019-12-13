@@ -2,6 +2,7 @@
 #include <QRegularExpression>
 #include "logger.h"
 #include "crc_utils.h"
+#include "crcsolver.h"
 
 CRCWorker::CRCWorker(QObject *parent)
   : QObject(parent)

@@ -6,8 +6,8 @@
 
 WorkInProgressDialog::WorkInProgressDialog(QWidget *parent)
   : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
-  , m_paused(false)
   , ui(new Ui::WorkInProgressDialog)
+  , m_paused(false)
 {
   ui->setupUi(this);
   connect(ui->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
@@ -21,13 +21,13 @@ WorkInProgressDialog::~WorkInProgressDialog()
 
 
 void
-WorkInProgressDialog::on_updateGuiInfo(const QString     &op,
-                                       const QString     &extra,
-                                       const double      percentage,
-                                       const QString     &elapsed,
-                                       const QString     &remain,
-                                       const QString     &total,
-                                       const SolverState runningstate)
+WorkInProgressDialog::on_updateGuiInfo(const QString        &op,
+                                       const QString        &extra,
+                                       const double         percentage,
+                                       const QString        &elapsed,
+                                       const QString        &remain,
+                                       const QString        &total,
+                                       const CrcSolverState runningstate)
 {
   ui->wipOpNameLabel->setText(op);
   ui->wipExtraInfoLabel->setText(extra);
@@ -37,15 +37,38 @@ WorkInProgressDialog::on_updateGuiInfo(const QString     &op,
   ui->wipRemainTimeLabel->setText(remain);
   ui->wipTotalTimeLabel->setText(total);
 
-  if (runningstate == SolverState::kSOLVER_STATE_PAUSED)
+  switch (runningstate)
   {
-    ui->wipPausePushButton->setText(tr("Resume"));
-    m_paused = true;
-  }
-  else if (runningstate == SolverState::kSOLVER_STATE_WORKING)
-  {
-    ui->wipPausePushButton->setText(tr("Pause"));
-    m_paused = false;
+    case CrcSolverState::kCRC_SOLVER_STATE_READY:
+      ui->wipPausePushButton->setEnabled(false);
+      ui->wipBackgroundPushButton->setEnabled(false);
+      ui->wipStopPushButton->setEnabled(false);
+      ui->wipClosePushButton->setFocus();
+      break;
+
+    case CrcSolverState::kCRC_SOLVER_STATE_PAUSED:
+      ui->wipPausePushButton->setEnabled(true);
+      ui->wipPausePushButton->setText(tr("Resume"));
+      ui->wipStopPushButton->setEnabled(true);
+      ui->wipBackgroundPushButton->setEnabled(false);
+      ui->wipPausePushButton->setFocus();
+      m_paused = true;
+      break;
+
+    case CrcSolverState::kCRC_SOLVER_STATE_WORKING:
+      ui->wipPausePushButton->setEnabled(true);
+      ui->wipPausePushButton->setText(tr("Pause"));
+      ui->wipBackgroundPushButton->setEnabled(true);
+      ui->wipStopPushButton->setEnabled(true);
+      ui->wipClosePushButton->setFocus();
+      m_paused = false;
+      break;
+
+    default:
+      ui->wipPausePushButton->setEnabled(false);
+      ui->wipBackgroundPushButton->setEnabled(false);
+      ui->wipStopPushButton->setEnabled(false);
+      ui->wipClosePushButton->setFocus();
   }
 }
 
