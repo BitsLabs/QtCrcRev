@@ -223,7 +223,7 @@ CrcFinderTab::validateStartPolyStr(const QString &str, const int width)
 ErrorCode
 CrcFinderTab::validateEndPolyStr(const QString &str, const int width)
 {
-  if (  (width <= 0)
+  if (  (width <= 1)
      || (width > 64))
   {
     return ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE;

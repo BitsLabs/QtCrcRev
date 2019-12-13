@@ -3,6 +3,9 @@
 
 #include <QRegExp>
 #include <QRegExpValidator>
+#include <QtCore/qglobal.h>
+
+
 #include "crcsolver.h"
 namespace constants {
 constexpr char         kDataTypeAsciiStringStr[]        = "ASCII String";
@@ -892,6 +895,24 @@ const CrcParams        kPredefinedCrcAlgorithms[] = {
     0xffffffff,
     0x0,
     0xffffffff, 0x0,   0x87315576, "123456789" },
+  { "CRC-32K",
+    32, true,
+    true,
+    0x0,
+    0x741B8CD7,
+    0x0,
+    0xffffffff,
+    0x0,
+    0xffffffff, 0x0,   0x2D3DD0AE, "123456789" },
+  { "CRC-32K2",
+    32, true,
+    true,
+    0x0,
+    0x32583499,
+    0x0,
+    0xffffffff,
+    0x0,
+    0xffffffff, 0x0,   0xEEB754CC, "123456789" },
   { "CRC-32Q",
     32,
     false, false,
@@ -911,7 +932,7 @@ const CrcParams        kPredefinedCrcAlgorithms[] = {
     0x0,
     0xffffffffff, 0x0, 0xd4164fc646,
     "123456789" },
-  { "CRC-64",
+  { "CRC-64-ECMA",
     64,
     false, false,
     0x0,
@@ -961,4 +982,3 @@ const CrcParams        kPredefinedCrcAlgorithms[] = {
     0x00000,
     0x0000000000000000, 0x09ea8, 0x3f625023801fd612, "123456789" }, };
 }
-

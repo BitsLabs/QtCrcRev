@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>1</number>
+           <number>0</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -138,7 +138,7 @@
            <attribute name="title">
             <string>CRC Calculator</string>
            </attribute>
-           <layout class="QVBoxLayout" name="verticalLayout" stretch="0,2,0,2,2,0">
+           <layout class="QVBoxLayout" name="verticalLayout" stretch="0,2,0,2,0,0">
             <property name="spacing">
              <number>10</number>
             </property>
@@ -423,7 +423,7 @@ QGroupBox::title {
                   <string notr="true"> qproperty-alignment: 'AlignVCenter | AlignLeft';</string>
                  </property>
                  <property name="text">
-                  <string>Width [1-128]:</string>
+                  <string>Width [2-128]:</string>
                  </property>
                  <property name="buddy">
                   <cstring>paramWidthValueLineEdit</cstring>
@@ -583,58 +583,6 @@ QGroupBox::title {
                <string>CRC Input</string>
               </property>
               <layout class="QGridLayout" name="gridLayout_3">
-               <item row="2" column="3" alignment="Qt::AlignLeft">
-                <widget class="QLabel" name="label_14">
-                 <property name="text">
-                  <string>Content Type:</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="3" column="0" colspan="8">
-                <widget class="QPlainTextEdit" name="directInputPlainTextEdit">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-                   <horstretch>0</horstretch>
-                   <verstretch>1</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="baseSize">
-                  <size>
-                   <width>0</width>
-                   <height>100</height>
-                  </size>
-                 </property>
-                 <property name="autoFillBackground">
-                  <bool>false</bool>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="2">
-                <spacer name="horizontalSpacer_10">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item row="0" column="1" colspan="6">
-                <widget class="QLineEdit" name="crcInputFilePathLineEdit">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-                 </property>
-                </widget>
-               </item>
                <item row="0" column="7" alignment="Qt::AlignTop">
                 <widget class="QPushButton" name="crcCalcOpenFilePushButton">
                  <property name="sizePolicy">
@@ -664,6 +612,19 @@ QGroupBox::title {
                  </attribute>
                 </widget>
                </item>
+               <item row="2" column="2">
+                <spacer name="horizontalSpacer_10">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
                <item row="0" column="0">
                 <widget class="QRadioButton" name="crcInputFromFileRadioButton">
                  <property name="text">
@@ -681,11 +642,30 @@ QGroupBox::title {
                  </property>
                 </widget>
                </item>
+               <item row="3" column="0" colspan="8">
+                <widget class="QPlainTextEdit" name="directInputPlainTextEdit">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+                   <horstretch>0</horstretch>
+                   <verstretch>1</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="baseSize">
+                  <size>
+                   <width>0</width>
+                   <height>100</height>
+                  </size>
+                 </property>
+                 <property name="autoFillBackground">
+                  <bool>false</bool>
+                 </property>
+                </widget>
+               </item>
                <item row="2" column="4" colspan="2">
                 <widget class="QComboBox" name="crcInputDataTypeComboBox">
                  <item>
                   <property name="text">
-                   <string>Regular Encoded</string>
+                   <string>ASCII Encoded</string>
                   </property>
                  </item>
                  <item>
@@ -693,6 +673,26 @@ QGroupBox::title {
                    <string>Hex Encoded</string>
                   </property>
                  </item>
+                </widget>
+               </item>
+               <item row="2" column="3" alignment="Qt::AlignLeft">
+                <widget class="QLabel" name="label_14">
+                 <property name="text">
+                  <string>Content Type:</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="0" column="1" colspan="6">
+                <widget class="QLineEdit" name="crcInputFilePathLineEdit">
+                 <property name="sizePolicy">
+                  <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                   <horstretch>0</horstretch>
+                   <verstretch>0</verstretch>
+                  </sizepolicy>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+                 </property>
                 </widget>
                </item>
               </layout>
@@ -725,35 +725,21 @@ QGroupBox::title {
                <string>CRC Output</string>
               </property>
               <layout class="QGridLayout" name="gridLayout_4">
-               <item row="1" column="6">
-                <spacer name="horizontalSpacer_12">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item row="1" column="3">
-                <widget class="QPushButton" name="crcCalcExportToFilePushButton">
+               <item row="0" column="0">
+                <widget class="QLabel" name="crcResultLabel">
                  <property name="text">
-                  <string>Save Result</string>
+                  <string>CRC:</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                 </property>
+                 <property name="buddy">
+                  <cstring>crcResultFld</cstring>
                  </property>
                 </widget>
                </item>
-               <item row="1" column="5">
-                <widget class="QPushButton" name="crcCalcShowLookupTablePushButton">
-                 <property name="text">
-                  <string>Show Lookup Table</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="1" column="8">
-                <spacer name="horizontalSpacer_25">
+               <item row="1" column="0">
+                <spacer name="horizontalSpacer_15">
                  <property name="orientation">
                   <enum>Qt::Horizontal</enum>
                  </property>
@@ -772,13 +758,6 @@ QGroupBox::title {
                  </property>
                 </widget>
                </item>
-               <item row="1" column="7">
-                <widget class="QPushButton" name="crcGenerateSourceCodePushButton">
-                 <property name="text">
-                  <string>Generate Source Code</string>
-                 </property>
-                </widget>
-               </item>
                <item row="1" column="2">
                 <spacer name="horizontalSpacer_14">
                  <property name="orientation">
@@ -791,6 +770,13 @@ QGroupBox::title {
                   </size>
                  </property>
                 </spacer>
+               </item>
+               <item row="1" column="3">
+                <widget class="QPushButton" name="crcCalcExportToFilePushButton">
+                 <property name="text">
+                  <string>Save Result</string>
+                 </property>
+                </widget>
                </item>
                <item row="1" column="4">
                 <spacer name="horizontalSpacer_13">
@@ -805,8 +791,15 @@ QGroupBox::title {
                  </property>
                 </spacer>
                </item>
-               <item row="1" column="0">
-                <spacer name="horizontalSpacer_15">
+               <item row="1" column="5">
+                <widget class="QPushButton" name="crcCalcShowLookupTablePushButton">
+                 <property name="text">
+                  <string>Show Lookup Table</string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="6">
+                <spacer name="horizontalSpacer_12">
                  <property name="orientation">
                   <enum>Qt::Horizontal</enum>
                  </property>
@@ -818,20 +811,77 @@ QGroupBox::title {
                  </property>
                 </spacer>
                </item>
-               <item row="0" column="0">
-                <widget class="QLabel" name="crcResultLabel">
+               <item row="1" column="7">
+                <widget class="QPushButton" name="crcGenerateSourceCodePushButton">
                  <property name="text">
-                  <string>CRC [HEX]:</string>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-                 </property>
-                 <property name="buddy">
-                  <cstring>crcResultFld</cstring>
+                  <string>Generate Source Code</string>
                  </property>
                 </widget>
                </item>
-               <item row="0" column="1" colspan="8">
+               <item row="1" column="8">
+                <spacer name="horizontalSpacer_25">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="7">
+                <widget class="QComboBox" name="crcCalResultNumSysComboBox">
+                 <item>
+                  <property name="text">
+                   <string>Hexadecimal</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Decimal</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Octal</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Binary</string>
+                  </property>
+                 </item>
+                </widget>
+               </item>
+               <item row="0" column="8">
+                <spacer name="horizontalSpacer_16">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="6">
+                <spacer name="horizontalSpacer_3">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="1" colspan="5">
                 <widget class="QLineEdit" name="crcResultFld"/>
                </item>
               </layout>
@@ -1001,7 +1051,7 @@ QGroupBox::title {
                  <item row="0" column="0">
                   <widget class="QLabel" name="label_2">
                    <property name="text">
-                    <string>Width: </string>
+                    <string>Width[Dec]: </string>
                    </property>
                   </widget>
                  </item>

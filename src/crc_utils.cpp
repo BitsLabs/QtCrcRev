@@ -6,7 +6,7 @@
 #include <QRegExp>
 #include <algorithm>
 #include <QTextStream>
-
+#include "logger.h"
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
 void
@@ -600,8 +600,7 @@ polyNormal2Reversed128(const uint128_t &p, const quint8 w)
 uint128_t
 polyReversed2Normal128(const uint128_t &p, const quint8 w)
 {
-  Q_UNUSED(w);
-  uint128_t npoly   = 0;
+  Q_UNUSED(w) uint128_t npoly = 0;
   quint8    order   = 128;
   uint128_t highbit = static_cast<uint128_t>(1) << (order - 1);
 
@@ -797,6 +796,8 @@ uint128ToHexString(const uint128_t &data, const quint8 bits)
   if (ph)
   {
     /*INDENT_DISABLE*/
+    LOG_INFO("ph = 0x%llX",ph);
+    LOG_INFO("pl = 0x%llX",pl);
     return QString("%1").arg(ph, nibbles-16, 16, QChar('0')).toUpper() +
            QString("%1").arg(pl, 16,    16, QChar('0')).toUpper();
     /*INDENT_ENABLE*/
@@ -804,6 +805,7 @@ uint128ToHexString(const uint128_t &data, const quint8 bits)
   else
   {
     // lsb 64bits characters
+    LOG_INFO("pl = 0x%llX", pl);
     return QString("%1").arg(pl, nibbles, 16, QChar('0')).toUpper();
   }
 }

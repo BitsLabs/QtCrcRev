@@ -30,6 +30,7 @@
 #include <boost/multiprecision/cpp_int.hpp>
 #include "model.h"
 #include "crc.h"
+#include "common_defs.h"
 
 struct Poly
 {
@@ -68,15 +69,7 @@ struct CrcParams
 
 Q_DECLARE_METATYPE(CrcParams);
 
-enum class DataType
-{
-  kDATATYPE_HEX_ENCODED,
-  kDATATYPE_REGULAR_ENCODED,
-  kDATATYPE_UNKNOWN
-};
 
-
-Q_DECLARE_METATYPE(DataType);
 
 enum class PolyRepr
 {
@@ -144,7 +137,6 @@ private:
   int                m_tblIdxWidth;
   int                m_sliceBy;
   int                m_crcShift;
-  // uint128_t m_table_word128[][256];
 signals:
   void dumpQByteArrayDone(const QString &text);
   void crcCalculationDone(const uint128_t &result, std::size_t processed, bool reason);
@@ -220,14 +212,14 @@ private:
                                const quint64 end,
                                const int     id,
                                const int     total,
-                               quint64       &mys,
-                               quint64       &mye);
-  quint64 homogeneousCrc(const char    *data,
-                         const int     len,
-                         const quint64 poly,
-                         const int     width,
-                         const bool    refin,
-                         const bool    refout);
+                               quint64       &myStart,
+                               quint64       &myEnd);
+  quint64 calcHomogeneousCRC(const char    *data,
+                             const int     len,
+                             const quint64 poly,
+                             const int     width,
+                             const bool    refin,
+                             const bool    refout);
   void      generateCrcTable128();
   void      generateCrcTable64();
   quint64   crcTableDriven64(const QByteArray &data);

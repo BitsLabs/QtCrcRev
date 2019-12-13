@@ -31,7 +31,7 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
   if (ok)
   {
     if (  (width <= 128)
-       && (width > 0))
+       && (width >= 2))
     {
       m_widthStr = ws;
       m_inputParams.width = width;
@@ -159,7 +159,7 @@ CrcCalcTab::setInputDataTypeByIndex(const int index)
       break;
 
     case 0:
-      m_inputDataType = DataType::kDATATYPE_REGULAR_ENCODED;
+      m_inputDataType = DataType::kDATATYPE_ASCII_ENCODED;
       break;
 
     default:
@@ -184,7 +184,7 @@ CrcCalcTab::setInputDataTypeStr(const QString &dataType)
   }
   else if (dataType.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
   {
-    m_inputDataType = DataType::kDATATYPE_REGULAR_ENCODED;
+    m_inputDataType = DataType::kDATATYPE_ASCII_ENCODED;
   }
   else
   {
@@ -231,7 +231,7 @@ CrcCalcTab::getInputFileName() const
 void
 CrcCalcTab::setInputData(const QString &data, const DataType datatype)
 {
-  if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
+  if (datatype == DataType::kDATATYPE_ASCII_ENCODED)
   {
     m_inputData = QByteArray::fromStdString(data.toStdString());
   }
@@ -543,7 +543,7 @@ CrcCalcTab::getAlgorithmsMap() const
 
 void
 CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
-                                &algorithmsMap)
+                             &algorithmsMap)
 {
   m_algorithmsMap = algorithmsMap;
   // sort by width first, then by name string
@@ -761,7 +761,7 @@ CrcCalcTab::getCurrentInputDataTypeStr() const
       res = constants::kDataTypeHexEncodedDataStr;
       break;
 
-    case DataType::kDATATYPE_REGULAR_ENCODED:
+    case DataType::kDATATYPE_ASCII_ENCODED:
       res = constants::kDataTypeRegularEncodedDataStr;
       break;
 

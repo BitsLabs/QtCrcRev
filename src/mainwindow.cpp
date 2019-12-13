@@ -105,7 +105,7 @@ MainWindow::MainWindow(QWidget *parent)
   ui->crcDirectInputRadioButton->setChecked(true);
 
   // ui->crcContFmtAsciiBtn->setChecked(true);
-  if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
+  if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCII_ENCODED)
   {
     ui->directInputPlainTextEdit->setPlainText("123456789");
   }
@@ -679,7 +679,7 @@ MainWindow::on_crcCalcOpenFilePushButton_clicked()
     m_crc_calc_tab.setInputDataBytes(ba);
     m_crc_calc_tab.setInputDataTypeByType(datatype);
 
-    if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
+    if (datatype == DataType::kDATATYPE_ASCII_ENCODED)
     {
       if (istextfile)
       {
@@ -924,7 +924,7 @@ MainWindow::crcCalcUpdateParamsGroupUI(const CrcParams &params) // TODO: do we n
 void
 MainWindow::polyReprentationRadioButtonClicked(const PolyRepr &rep)
 {
-  QString activepoly;
+  QString  activepoly;
   PolyRepr activerep;
 
   m_crc_calc_tab.getActiveParamPolyString(activepoly, activerep);
@@ -1078,7 +1078,7 @@ MainWindow::on_crcInputFromFileRadioButton_toggled(bool checked)
 
         bool istextfile = mimetype.startsWith("text", Qt::CaseInsensitive);
 
-        if (datatype == DataType::kDATATYPE_REGULAR_ENCODED)
+        if (datatype == DataType::kDATATYPE_ASCII_ENCODED)
         {
           if (istextfile)
           {
@@ -1188,7 +1188,7 @@ MainWindow::crcCalcWidthInputIsValid()
 bool
 MainWindow::crcCalcPolyInputIsValid()
 {
-  QString pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
+  QString  pstr = ui->paramPolynomialValueLineEdit->text().trimmed();
   PolyRepr rep  = PolyRepr::kPOLY_REPR_NORMAL;
 
   if (ui->polyKoopmanRepRadioButton->isChecked())
@@ -1389,7 +1389,7 @@ MainWindow::on_crcCalculatePushButton_clicked()
     m_crc_calc_tab.setInputDataTypeStr(ui->crcInputDataTypeComboBox->currentText());
     m_crc_calc_tab.setInputData(ui->directInputPlainTextEdit->toPlainText(), m_crc_calc_tab.getCurrentInputDataType());
 
-    if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
+    if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCII_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataStr());
     }
@@ -1652,7 +1652,7 @@ MainWindow::on_crcDirectInputRadioButton_toggled(bool checked)
     ui->crcInputDataTypeComboBox->setCurrentText(constants::kDataTypeRegularEncodedDataStr);
 
     // clear the input data
-    m_crc_calc_tab.setInputData("", DataType::kDATATYPE_REGULAR_ENCODED);
+    m_crc_calc_tab.setInputData("", DataType::kDATATYPE_ASCII_ENCODED);
     m_crc_calc_tab.setInputDataFromFile(false);
 
     // clear the result fields
@@ -1761,10 +1761,10 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
   {
     CrcSolver *solver = m_crcSearchSolverList[i];
     solver->setId(i);
-    QThread   *t = m_crcFinderThreadsList[i];
-    t->setObjectName(QString("polysearchthread%1").arg(i));
-    solver->moveToThread(t);
-    t->start();
+    QThread   *thread = m_crcFinderThreadsList[i];
+    thread->setObjectName(QString("polysearchthread%1").arg(i));
+    solver->moveToThread(thread);
+    thread->start();
     m_crcFinderSearchTasksStatus |= (1 << i);
     connect(this, &MainWindow::startCrcSearchPoly, solver, &CrcSolver::on_startCrcPolySearch, Qt::UniqueConnection);
     connect(solver,
@@ -1778,7 +1778,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
             &MainWindow::on_crcFinderSearchPolyNewPoly,
             Qt::UniqueConnection);
     connect(this, &MainWindow::pauseCrcPolySearch, solver, &CrcSolver::on_pauseCrcSearch, Qt::UniqueConnection);
-    connect(t, &QThread::finished, this, &MainWindow::crcFinderSearchThreadsFinished, Qt::UniqueConnection);
+    connect(thread, &QThread::finished, this, &MainWindow::crcFinderSearchThreadsFinished, Qt::UniqueConnection);
 
     if (i == 0)
     {
@@ -2018,7 +2018,7 @@ MainWindow::getCurrentDataTypeOption() const
   switch (index)
   {
     case 0:
-      res = DataType::kDATATYPE_REGULAR_ENCODED;
+      res = DataType::kDATATYPE_ASCII_ENCODED;
       break;
 
     case 1:
@@ -2277,24 +2277,23 @@ MainWindow::clearCrcFinderResultFields()
 
 
 bool
-MainWindow::crcFinderValidateInputData(QByteArray &data, int width, const int dataid)
+MainWindow::crcFinderValidateInputData(QByteArray &data, const int& width, const int& dataid)
 {
   // check if data is valid
-  quint64 crcmask = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
-  quint64 crc     = utils::extractCrcValue(data, width);
+  quint64 crcMask  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
+  quint64 crcVal   = utils::extractCrcValue(data, width);
+  int     crcBytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  // QString crcStr    = QString("%1").arg(crcVal, crcBytes * 2, 16, QChar('0')).toUpper();
+  QString crcStr    = data.right(crcBytes).toHex().toUpper();
+  QString crcHexStr = data.right(crcBytes).toHex(' ').toUpper();   // QByteArray(data.data() + data.size() - crcBytes, crcBytes).toHex(' ').toUpper();
 
-  LOG_INFO("data crc = 0x%llX", crc);
-  int     crcbytes = (width + 7) / 8;
-  QString crcstr   = QString("%1").arg(crc, crcbytes * 2, 16, QChar('0')).toUpper();
-  QString crchex   = QByteArray(data.data() + data.size() - crcbytes, crcbytes).toHex(' ').toUpper();
-
-  if (crc != (crc & crcmask))
+  if (crcVal != (crcVal & crcMask))
   {
     /*INDENT_DISABLE*/
     QMessageBox::critical(this,
                           QCoreApplication::applicationName(),
                           QString(tr("CRC value 0x%1 ( %2 ) defined in the last %3 bytes of data-%4 is out of range (%5 bits)"))
-                            .arg(crcstr, crchex, QString::number(crcbytes, 10), QString::number(dataid, 10), QString::number(width, 10)));
+                            .arg(crcStr, crcHexStr, QString::number(crcBytes, 10), QString::number(dataid, 10), QString::number(width, 10)));
     /*INDENT_ENABLE*/
 
     return false;
@@ -2337,12 +2336,16 @@ MainWindow::crcFinderConfirmStopSearch()
   }
 
   // continue to send signals to stop the search threads
-  for (int i = 0; i < m_crcFinderThreadsList.size(); i++)
+  for (auto &thread: m_crcFinderThreadsList)
   {
-    if (  m_crcFinderThreadsList[i]
-       && m_crcFinderThreadsList[i]->isRunning())
+    if (  thread
+       && thread->isRunning())
     {
-      m_crcFinderThreadsList[i]->requestInterruption();
+      thread->requestInterruption();
+    }
+    else
+    {
+        LOG_INFO("thread is not running....");
     }
   }
 }
@@ -2586,8 +2589,8 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
       else if (futuretypestr.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
       {
         ba =
-          getFilePreviewContentBytes(filename, DataType::kDATATYPE_REGULAR_ENCODED, constants::kOneMegaBytes);
-        futuretype = DataType::kDATATYPE_REGULAR_ENCODED;
+          getFilePreviewContentBytes(filename, DataType::kDATATYPE_ASCII_ENCODED, constants::kOneMegaBytes);
+        futuretype = DataType::kDATATYPE_ASCII_ENCODED;
 
         if (!istextfile)
         {
@@ -2614,7 +2617,7 @@ MainWindow::on_crcInputDataTypeComboBox_currentIndexChanged(int index)
     else if (futuretypestr.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
     {
       ba         = QByteArray::fromStdString(ui->directInputPlainTextEdit->toPlainText().toStdString());
-      futuretype = DataType::kDATATYPE_REGULAR_ENCODED;
+      futuretype = DataType::kDATATYPE_ASCII_ENCODED;
     }
   }
 
@@ -2860,7 +2863,7 @@ MainWindow::on_hexViewCheckBox_clicked(bool checked)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataByteArray().toHex(' ').toUpper());
     }
-    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_REGULAR_ENCODED)
+    else if (getCurrentDataTypeOption() == DataType::kDATATYPE_ASCII_ENCODED)
     {
       ui->directInputPlainTextEdit->setPlainText(m_crc_calc_tab.getInputDataStr());
     }
@@ -2907,7 +2910,7 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 
   if (ok)
   {
-    m_crc_finder_tab.setWidthVal(width);
+    m_crc_finder_tab.setWidthVal(static_cast<quint8>(width));
   }
 }
 
@@ -3000,8 +3003,8 @@ MainWindow::on_crcFinderSearchNowPushButton_clicked()
     }
 
     // to search for a poly, need two data sets have same length
-    if (  (l1 < minbytes)
-       || (l2 < minbytes)
+    if (  (l1 <= minbytes)
+       || (l2 <= minbytes)
        || (l1 != l2))
     {
       QMessageBox::critical(this,

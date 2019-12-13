@@ -153,7 +153,7 @@ private:
                        bool       refin,
                        bool       refout);
   void clearCrcFinderResultFields();
-  bool crcFinderValidateInputData(QByteArray &data, int width, const int dataid);
+  bool crcFinderValidateInputData(QByteArray &data, const int &width, const int &dataid);
   bool crcFinderValidateWidthStr(const QString &widthstr);
   void crcFinderConfirmStopSearch();
   bool crcFinderValidatePolyStr(const QString &polystr, bool start, int width);

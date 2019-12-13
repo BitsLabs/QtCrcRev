@@ -60,7 +60,7 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_CALCULATOR_WIDTH_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Width value is out of range. It should be %1 or smaller.")).arg(
+      errorstr = QString(QObject::tr("Width value is out of range. It should be between 2 and %1.")).arg(
         constants::kMaxCrcAlgorithmWidth);
       break;
 
@@ -85,7 +85,7 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Width value is out of range. It should be 64 or smaller."));
+      errorstr = QString(QObject::tr("Width value is out of range. It should be between 2 and 64."));
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_POLY_START_IS_OUT_OF_RANGE:
