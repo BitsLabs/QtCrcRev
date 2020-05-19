@@ -34,9 +34,9 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
        && (width >= 2))
     {
       m_widthStr = ws;
-      m_inputParams.width = width;
-      m_widthValue        = width;
-      setMaskAndHighBitValue(width);
+      m_inputParams.width = static_cast<quint8>(width);
+      m_widthValue        = static_cast<quint8>(width);
+      setMaskAndHighBitValue(static_cast<const quint8>(width));
       status = ErrorCode::kERROR_NO_ERROR;
     }
     else
@@ -50,7 +50,7 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
   }
 
   return status;
-}
+} // CrcCalcTab::setParamWidthString
 
 
 ErrorCode
@@ -90,7 +90,7 @@ CrcCalcTab::setParamPolyString(const QString &polystr, const CrcPolyRepr &rep)
   {
     return ErrorCode::kERROR_CRC_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
-}
+} // CrcCalcTab::setParamPolyString
 
 
 ErrorCode
@@ -119,7 +119,7 @@ CrcCalcTab::setParamInitString(const QString &initstr, bool isdirect)
   {
     return ErrorCode::kERROR_CRC_INIT_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
-}
+} // CrcCalcTab::setParamInitString
 
 
 ErrorCode
@@ -146,49 +146,30 @@ CrcCalcTab::setParamXorOutString(const QString &xorstr)
   {
     return ErrorCode::kERROR_CRC_XOR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
-}
+} // CrcCalcTab::setParamXorOutString
 
 
 void
-CrcCalcTab::setInputDataTypeByIndex(const int index)
+CrcCalcTab::setPreviewDataType(const CrcDataType type)
 {
-  switch (index)
-  {
-    case 1:
-      m_inputDataType = DataType::kDATATYPE_HEX_ENCODED;
-      break;
-
-    case 0:
-      m_inputDataType = DataType::kDATATYPE_ASCII_ENCODED;
-      break;
-
-    default:
-      m_inputDataType = DataType::kDATATYPE_UNKNOWN;
-  }
-}
-
-
-void
-CrcCalcTab::setInputDataTypeByType(const DataType type)
-{
-  m_inputDataType = type;
+  m_previewDataType = type;
 }
 
 
 void
 CrcCalcTab::setInputDataTypeStr(const QString &dataType)
 {
-  if (dataType.startsWith(constants::kDataTypeHexEncodedDataStr, Qt::CaseInsensitive))
+  if (dataType.startsWith(constants::kDataTypeHexByteString, Qt::CaseInsensitive))
   {
-    m_inputDataType = DataType::kDATATYPE_HEX_ENCODED;
+    m_previewDataType = CrcDataType::kDATATYPE_HEX_STRING;
   }
-  else if (dataType.startsWith(constants::kDataTypeRegularEncodedDataStr, Qt::CaseInsensitive))
+  else if (dataType.startsWith(constants::kDataTypeBinaryData, Qt::CaseInsensitive))
   {
-    m_inputDataType = DataType::kDATATYPE_ASCII_ENCODED;
+    m_previewDataType = CrcDataType::kDATATYPE_ASCII_STRING;
   }
   else
   {
-    m_inputDataType = DataType::kDATATYPE_UNKNOWN;
+    m_previewDataType = CrcDataType::kDATATYPE_UNKNOWN;
   }
 }
 
@@ -229,27 +210,9 @@ CrcCalcTab::getInputFileName() const
 
 
 void
-CrcCalcTab::setInputData(const QString &data, const DataType datatype)
+CrcCalcTab::setPreviewData(const QByteArray &ba)
 {
-  if (datatype == DataType::kDATATYPE_ASCII_ENCODED)
-  {
-    m_inputData = QByteArray::fromStdString(data.toStdString());
-  }
-  else if (datatype == DataType::kDATATYPE_HEX_ENCODED)
-  {
-    m_inputData = QByteArray::fromHex(data.toStdString().c_str());
-  }
-  else if (datatype == DataType::kDATATYPE_UNKNOWN)
-  {
-    m_inputData.clear();
-  }
-}
-
-
-void
-CrcCalcTab::setInputDataBytes(QByteArray &bytes)
-{
-  m_inputData = bytes;
+  m_previewData = ba;
 }
 
 
@@ -290,6 +253,7 @@ CrcCalcTab::setParamCheckString(const QString &str)
 {
   m_checkStr = str;
   bool ok = false;
+
   m_checkValue = utils::hexStringtoUint128(ok, str);
   utils::decompose128(m_checkValue, m_inputParams.check_h, m_inputParams.check);
 }
@@ -306,7 +270,7 @@ CrcCalcTab::setParamCheckValue(const uint128_t &check)
 void
 CrcCalcTab::clearInputData()
 {
-  m_inputData.clear();
+  m_previewData.clear();
 }
 
 
@@ -359,14 +323,14 @@ CrcCalcTab::updateAllPolynominalsValue(uint128_t &poly, const CrcPolyRepr &rep)
 
     default:
       return;
-  }
-}
+  } // switch
+} // CrcCalcTab::updateAllPolynominalsValue
 
 
 void
 CrcCalcTab::setMaskAndHighBitValue(const quint8 &width)
 {
-  if (  (width <= 0)
+  if (  (width <= 1)
      || (width > constants::kMaxCrcAlgorithmWidth))
   {
     m_crcMask = 0;
@@ -407,7 +371,7 @@ CrcCalcTab::getParamPolyString(const CrcPolyRepr &rep) const
   }
 
   return utils::uint128ToHexString(poly, m_inputParams.width);
-}
+} // CrcCalcTab::getParamPolyString
 
 
 void
@@ -417,7 +381,7 @@ CrcCalcTab::updateAllInitialsValue(uint128_t &init, bool isdirect)
   {
     m_directInitValue    = init;
     m_nondirectInitValue =
-      utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
+    utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
   }
   else
   {
@@ -450,6 +414,83 @@ CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 }
 
 
+QByteArray
+CrcCalcTab::getInputRawData() const
+{
+  return m_previewData;
+}
+
+
+void
+CrcCalcTab::setInputRawData(const QByteArray &inputRawData)
+{
+  m_previewData = inputRawData;
+}
+
+
+void
+CrcCalcTab::clearInputRawData()
+{
+  m_previewData.clear();
+}
+
+
+QString
+CrcCalcTab::getCrcResultBinStr() const
+{
+  return m_crcResultBinStr;
+}
+
+
+void
+CrcCalcTab::setCrcResultBinStr(const QString &crcResultBinStr)
+{
+  m_crcResultBinStr = crcResultBinStr;
+}
+
+
+QString
+CrcCalcTab::getCrcResultOctStr() const
+{
+  return m_crcResultOctStr;
+}
+
+
+void
+CrcCalcTab::setCrcResultOctStr(const QString &crcResultOctStr)
+{
+  m_crcResultOctStr = crcResultOctStr;
+}
+
+
+QString
+CrcCalcTab::getCrcResultHexStr() const
+{
+  return m_crcResultHexStr;
+}
+
+
+void
+CrcCalcTab::setCrcResultHexStr(const QString &crcResultHexStr)
+{
+  m_crcResultHexStr = crcResultHexStr;
+}
+
+
+uint128_t
+CrcCalcTab::getCrcResultVal() const
+{
+  return m_crcResultVal;
+}
+
+
+void
+CrcCalcTab::setCrcResultVal(const uint128_t &crcResultVal)
+{
+  m_crcResultVal = crcResultVal;
+}
+
+
 CrcPolyRepr
 CrcCalcTab::getActivePolyRep() const
 {
@@ -478,7 +519,7 @@ CrcCalcTab::setActivePolyStr(const QString &activePolyStr)
 }
 
 
-DataType
+CrcDataType
 CrcCalcTab::getRawDirectInputDataType() const
 {
   return m_rawDirectInputDataType;
@@ -486,7 +527,7 @@ CrcCalcTab::getRawDirectInputDataType() const
 
 
 void
-CrcCalcTab::setRawDirectInputDataType(DataType rawDirectInputDataType)
+CrcCalcTab::setRawDirectInputDataType(CrcDataType rawDirectInputDataType)
 {
   m_rawDirectInputDataType = rawDirectInputDataType;
 }
@@ -565,7 +606,7 @@ CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
   }
 
   sort(m_algorithms.begin(), m_algorithms.end(), comparefunc);
-}
+} // CrcCalcTab::setAlgorithmsMap
 
 
 QString
@@ -588,14 +629,14 @@ CrcCalcTab::getParamXorOutString() const
 QByteArray
 CrcCalcTab::getInputDataByteArray() const
 {
-  return m_inputData;
+  return m_previewData;
 }
 
 
 QString
 CrcCalcTab::getInputDataStr() const
 {
-  return QString(m_inputData);
+  return QString(m_previewData);
 }
 
 
@@ -664,7 +705,7 @@ CrcCalcTab::getParamPolyValue(const CrcPolyRepr &rep) const
   }
 
   return poly;
-}
+} // CrcCalcTab::getParamPolyValue
 
 
 uint128_t
@@ -716,10 +757,10 @@ CrcCalcTab::getInputFileDir() const
 }
 
 
-DataType
+CrcDataType
 CrcCalcTab::getCurrentInputDataType() const
 {
-  return m_inputDataType;
+  return m_previewDataType;
 }
 
 
@@ -731,15 +772,15 @@ CrcCalcTab::getInputDataTypeStr(const int index) const
   switch (index)
   {
     case 0:
-      res = constants::kDataTypeAsciiStringStr;
+      res = constants::kDataTypeAsciiString;
       break;
 
     case 1:
-      res = constants::kDataTypeHexEncodedDataStr;
+      res = constants::kDataTypeHexByteString;
       break;
 
     case 2:
-      res = constants::kDataTypeRegularEncodedDataStr;
+      res = constants::kDataTypeBinaryData;
       break;
 
     default:
@@ -747,7 +788,7 @@ CrcCalcTab::getInputDataTypeStr(const int index) const
   }
 
   return res;
-}
+} // CrcCalcTab::getInputDataTypeStr
 
 
 QString
@@ -755,14 +796,14 @@ CrcCalcTab::getCurrentInputDataTypeStr() const
 {
   QString res = "";
 
-  switch (m_inputDataType)
+  switch (m_previewDataType)
   {
-    case DataType::kDATATYPE_HEX_ENCODED:
-      res = constants::kDataTypeHexEncodedDataStr;
+    case CrcDataType::kDATATYPE_HEX_STRING:
+      res = constants::kDataTypeHexByteString;
       break;
 
-    case DataType::kDATATYPE_ASCII_ENCODED:
-      res = constants::kDataTypeRegularEncodedDataStr;
+    case CrcDataType::kDATATYPE_ASCII_STRING:
+      res = constants::kDataTypeBinaryData;
       break;
 
     default:

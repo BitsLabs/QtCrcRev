@@ -77,12 +77,14 @@ protected:
   void changeEvent(QEvent *e);
   void closeEvent(QCloseEvent *event);
   bool eventFilter(QObject *obj, QEvent *ev);
-
 private:
-  void pushHexDumpQByteArrayOnThread(const QByteArray &inData);
+  void crcCalcUpdateFilePreview(const QString     &filename,
+                                const CrcDataType type,
+                                const bool        hexview,
+                                const bool        ignorews);
   void runCrcCalculationThread(const CrcParams   &model,
                                const QString     &filename,
-                               const DataType    filetype,
+                               const CrcDataType filetype,
                                const QByteArray  &data,
                                const std::size_t flag);
   void runCrcSearchPolyThreads(const QByteArray &data1,
@@ -125,12 +127,14 @@ private:
   void        initValueTypeRadioButtonClicked(const bool &isdirect);
   CrcPolyRepr getCurrentGuiPolyRep() const;
   bool        isCurrentGuiInitDirect() const;
-  DataType    getCurrentDataTypeOption() const;
+  CrcDataType crcCalcGetCurrentDataTypeOption() const;
   bool        textFileHasMultipleLines(const QString &fileName);
   QString     getFileMimeType(const QString &fileName);
-  QByteArray  getFilePreviewContentBytes(QString &filename, DataType type, std::size_t requestsize);
+  QByteArray  getTxtFilePreview(const QString &filename, const qint64 requestsize, const bool ignoreCRLF);
+  QByteArray  getHexStringFilePreview(const QString &filename, const qint64 requestsize);
+  QByteArray  getBinrayFilePreview(const QString &filename, const qint64 requestsize);
   void        setPolyRepRadioButtonChecked(CrcPolyRepr rep);
-  void        setInitRadioButtonChecked(bool direct);
+  void        setCrcCalcInitRadioButtonChecked(bool direct);
   void        createCrcSearchThreads();
   void        destroyCrcSearchThreads();
   bool        sameDataDiffCrc(QByteArray &data1, QByteArray &data2, int width);
@@ -159,7 +163,7 @@ private:
   bool crcFinderValidatePolyStr(const QString &polystr, bool start, int width);
   bool crcFinderValidateInitFinalStr(const QString &str, bool init, int width);
   bool crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, int width, int id1, int id2);
-
+  void crcCalcUpdateInputDataCombox(const bool isFileInput);
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
   void on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
@@ -169,13 +173,11 @@ public slots:
   void on_memoryAllocationFailure(std::size_t requestsize);
   void on_updateStatusBarMessage(const QString &message, const int timeout);
   void crcFinderSearchThreadsFinished();
-
 private slots:
   void on_crcResetPushButton_clicked();
   void on_crcCalculatePushButton_clicked();
   void on_crcCalcShowLookupTablePushButton_clicked();
   void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
-  void on_crcInputFromFileRadioButton_toggled(bool checked);
   void on_polyNormalRepRadioButton_clicked(bool checked);
   void on_polyReciprocalRepRadioButton_clicked(bool checked);
   void on_polyReversedRepRadioButton_clicked(bool checked);
@@ -185,7 +187,6 @@ private slots:
   void on_nondirectInitRadioButton_clicked(bool checked);
   void on_directInitRadioButton_clicked(bool checked);
   void on_crcCalcOpenFilePushButton_clicked();
-  void on_crcDirectInputRadioButton_toggled(bool checked);
   void on_hexDumpQByteArrayDone(const QString &text);
   void on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
   void on_crcCpToClpBtn_clicked();
@@ -198,15 +199,14 @@ private slots:
   void on_crcToolButton_clicked();
   void on_hashToolButton_clicked();
   void on_utilsToolButton_clicked();
-  void on_crcInputDataTypeComboBox_currentIndexChanged(int index);
+  void on_crcCalcInputDataComboBox_currentIndexChanged(int index);
   void on_paramRefinCheckBox_toggled(bool checked);
   void on_paramRefoutCheckBox_toggled(bool checked);
   void on_crcGenerateSourceCodePushButton_clicked();
-  void on_hexViewCheckBox_clicked(bool checked);
-  void on_directInputPlainTextEdit_textChanged();
-  void on_hexViewCheckBox_toggled(bool checked);
+  void on_crcCalcHexViewCheckBox_clicked(bool checked);
+  void on_crcCalcInputPlainTextEdit_textChanged();
   void on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &arg1);
-  void on_crcFinderSearchNowPushButton_clicked();
+  void on_crcFinderStartPushButton_clicked();
   void on_crcFinderSaveResultsPushButton_clicked();
   void on_crcFinderSearchPolyRadioButton_toggled(bool checked);
   void on_crcFinderSearchAllRadioButton_toggled(bool checked);
@@ -215,85 +215,91 @@ private slots:
   void on_crcFinderSearchPolyNewPoly(CrcParams param);
   void on_crcFinderSearchParamsNewParam(CrcParams param);
   void on_crcTabs_currentChanged(int index);
-  void on_crcCalcShowStatusPushButton_clicked();
   void on_crcFinderShowStatusPushButton_clicked();
   void on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1);
   void on_crcWipStopPushButtonClicked();
   void on_crcWipPausePushButtonClicked(bool paused);
   void crcWipBackgroundPushButtonClicked();
+  void on_crcCalResultNumSysComboBox_currentIndexChanged(const QString &arg1);
+  void on_crcCalcUpdatePreviewText(CrcDataType datatype, bool fromfile);
+  void on_crcCalcInputFromFileRadioButton_toggled(bool checked);
+  void on_crcCalcDirectInputRadioButton_toggled(bool checked);
+  void on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked);
 
 signals:
-  void startHexDumpQBytesArray(const QByteArray &inData);
-  void startFormatInputData(const QString &inData, DataType type);
-  void startCrcCalculation(const QString &fileName, const DataType type, const QByteArray &bytes,
-                           const std::size_t flag);
-  void stopCrcCalculation();
-  void startCrcSearchPoly(const QByteArray &data1,
-                          const QByteArray &data2,
-                          const int        width,
-                          const quint64    polystart,
-                          const quint64    polyend,
-                          const bool       refin,
-                          const bool       refout,
-                          const int        tag);
-  void startCrcSearchParams(const QByteArray &data1,
-                            const QByteArray &data2,
-                            const QByteArray &data3,
-                            const int        width,
-                            const quint64    polystart,
-                            const quint64    polyend,
-                            const quint64    init,
-                            const quint64    xorout,
-                            const bool       refin,
-                            const bool       refout,
-                            const int        tag);
-  void stopCrcPolySearch();
-  void pauseCrcPolySearch(bool pause);
-
+  void startHexDumpQBytesArraySig(const QByteArray &inData);
+  void startFormatInputDataSig(const QString &inData, CrcDataType type);
+  void startCrcCalculationSig(const QString     &fileName,
+                              const CrcDataType type,
+                              const QByteArray  &bytes,
+                              const std::size_t flag);
+  void stopCrcCalculationSig();
+  void startCrcSearchPolySig(const QByteArray &data1,
+                             const QByteArray &data2,
+                             const int        width,
+                             const quint64    polystart,
+                             const quint64    polyend,
+                             const bool       refin,
+                             const bool       refout,
+                             const int        tag);
+  void startCrcSearchParamsSig(const QByteArray &data1,
+                               const QByteArray &data2,
+                               const QByteArray &data3,
+                               const int        width,
+                               const quint64    polystart,
+                               const quint64    polyend,
+                               const quint64    init,
+                               const quint64    xorout,
+                               const bool       refin,
+                               const bool       refout,
+                               const int        tag);
+  void stopCrcPolySearchSig();
+  void pauseCrcPolySearchSig(bool pause);
+  void crcCalcUpdatePreviewText(CrcDataType datatype, bool fromfile);
 private:
   // all the ui gadgets
-  Ui::MainWindow *ui;
+  Ui::MainWindow *ui_;
   // LookupTableWindow    *m_lookuptableWindow;
   // WorkInProgressDialog *m_wipDialog;
   // QProgressBar *m_progressBar;
-  QClipboard *m_clipboard;
+  QClipboard *clipboard_;
   // QLabel     *m_statusLabel;
 
   // crc solver
-  CrcSolver          *m_crcCalculatorSolver;
+  CrcSolver          *crcCalcSolver_;
   QThread            m_formatInputDataThread;
   QThread            m_hexDumpQByteArrayThread;
-  QThread            m_crcCalculateThread;
+  QThread            m_crcCalcThread;
   QList<QThread *>   m_crcFinderThreadsList;
   QList<CrcParams>   m_crcFinderResult;
-  QList<CrcSolver *> m_crcSearchSolverList;
-  quint32            m_crcFinderSearchTasksStatus;
+  QList<CrcSolver *> m_crcFinderSolverList;
+  quint32            m_crcFinderThreadsStatus;
 
 
   // menus
-  QMenu   *m_fileMenu;
-  QMenu   *m_recentFilesMenu;
-  QMenu   *m_helpMenu;
-  QAction *m_openAct;
-  QAction *m_exitAct;
-  QAction *m_aboutAct;
-  QAction *m_separatorAct;
+  QMenu   *fileMenu_;
+  QMenu   *recentFilesMenu_;
+  QMenu   *helpMenu_;
+  QAction *openAct_;
+  QAction *exitAct_;
+  QAction *aboutAct_;
+  QAction *separatorAct_;
 
   enum
   {
-    kMAXRECENTFILES    = 5,
-    kDefaultMiniWidth  = 800,
-    kDefaultMiniHeight = 840,
+    kMAX_RECENT_FILES   = 5,
+    kDEFAULT_MIN_WIDTH  = 800,
+    kDEFAULT_MIN_HEIGHT = 840,
   };
 
 
-  QAction *m_recentFileActs[kMAXRECENTFILES];
+  QAction *m_recentFileActs[kMAX_RECENT_FILES];
 
   // different tabs and state...
-  CrcCalcTab     m_crc_calc_tab;
-  CrcFinderTab   m_crc_finder_tab;
+  CrcCalcTab     crcCalcTab_;
+  CrcFinderTab   crcFinderTab_;
+  // TODO need assign state for each tab
   bool           m_crcIsCalculating;
   CrcSolverState m_crcFinderSolverState;
-  CrcSolverState m_crcCalcSolverState;
   bool           m_crcFinderShowResultsDialog;
-};
+}; // class MainWindow

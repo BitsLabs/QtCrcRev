@@ -71,7 +71,7 @@ CrcLookupTableDialog::updateCRCModelInfo(const CrcParams &param)
     ui->CRCRefinLabelValue->setText("False");
     ui->CRCLookuptableButton->setChecked(true);
   }
-}
+} // CrcLookupTableDialog::updateCRCModelInfo
 
 
 void
@@ -157,4 +157,4 @@ CrcLookupTableDialog::on_CRCLookupTableExportButton_clicked(bool checked)
     file.write(ui->CRCLoopupTablePlainTextEdit->toPlainText().toUtf8());
     file.close();
   }
-}
+} // CrcLookupTableDialog::on_CRCLookupTableExportButton_clicked

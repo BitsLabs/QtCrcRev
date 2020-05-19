@@ -39,16 +39,14 @@ public:
   void                                      setParamCheckValue(const uint128_t &check);
   QString                                   getParamCheckString() const;
   uint128_t                                 getParamCheckValue() const;
-  void                                      setInputDataTypeByIndex(const int index);
-  void                                      setInputDataTypeByType(const DataType type);
+  void                                      setPreviewDataType(const CrcDataType type);
   void                                      setInputDataTypeStr(const QString &dataType);
-  DataType                                  getCurrentInputDataType() const;
+  CrcDataType                               getCurrentInputDataType() const;
   QString                                   getInputDataTypeStr(const int index) const;
   QString                                   getCurrentInputDataTypeStr() const;
   void                                      setInputDataFromFile(bool fromfile);
   bool                                      getInputDataFromFile() const;
-  void                                      setInputData(const QString &data, const DataType datatype);
-  void                                      setInputDataBytes(QByteArray &bytes);
+  void                                      setPreviewData(const QByteArray &data);
   QString                                   getInputDataStr() const;
   QByteArray                                getInputDataByteArray() const;
   void                                      setInputFileName(const QString &filename);
@@ -75,8 +73,8 @@ public:
   QString                                   getRawDirectInputString() const;
   void                                      setRawDirectInputString(const QString &rawDirectInputString);
 
-  DataType                                  getRawDirectInputDataType() const;
-  void                                      setRawDirectInputDataType(DataType rawDirectInputDataType);
+  CrcDataType                               getRawDirectInputDataType() const;
+  void                                      setRawDirectInputDataType(CrcDataType rawDirectInputDataType);
 
   QString                                   getActivePolyStr() const;
   void                                      setActivePolyStr(const QString &activePolyStr);
@@ -84,13 +82,27 @@ public:
   CrcPolyRepr                               getActivePolyRep() const;
   void                                      setActivePolyRep(const CrcPolyRepr &activePolyRep);
 
+  uint128_t                                 getCrcResultVal() const;
+  void                                      setCrcResultVal(const uint128_t &crcResultVal);
+
+  QString                                   getCrcResultHexStr() const;
+  void                                      setCrcResultHexStr(const QString &crcResultHexStr);
+
+  QString                                   getCrcResultOctStr() const;
+  void                                      setCrcResultOctStr(const QString &crcResultOctStr);
+
+  QString                                   getCrcResultBinStr() const;
+  void                                      setCrcResultBinStr(const QString &crcResultBinStr);
+
+  QByteArray                                getInputRawData() const;
+  void                                      setInputRawData(const QByteArray &inputRawData);
+  void                                      clearInputRawData();
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcCalcTab);
   void    setMaskAndHighBitValue(const quint8 &width);
   void    updateAllPolynominalsValue(uint128_t &poly, const CrcPolyRepr &rep);
   void    updateAllInitialsValue(uint128_t &init, bool isdirect);
   QString normalizeHexString(const QString &hexstr, bool removeleadingzero);
-
 private:
   std::shared_ptr<QMap<QString, CrcParams>> m_algorithmsMap;
   std::vector<CrcParams> m_algorithms;
@@ -102,8 +114,8 @@ private:
   QString     m_checkStr;
   QString     m_inputFileBaseDir;
   QString     m_inputFileName;
-  QByteArray  m_inputData;
-  DataType    m_inputDataType;
+  QByteArray  m_previewData;
+  CrcDataType m_previewDataType;
   bool        m_activeInitIsDirect;
   bool        m_refin;
   bool        m_refout;
@@ -112,7 +124,7 @@ private:
   CrcParams   m_inputParams;
   quint8      m_widthValue;
   QString     m_rawDirectInputString;
-  DataType    m_rawDirectInputDataType;
+  CrcDataType m_rawDirectInputDataType;
   uint128_t   m_activePolyValue;
   uint128_t   m_normalPolyValue;
   uint128_t   m_reversedPolyValue;
@@ -125,4 +137,9 @@ private:
   uint128_t   m_checkValue;
   uint128_t   m_crcMask;
   uint128_t   m_highBit;
-};
+  uint128_t   m_crcResultVal;
+  QString     m_crcResultHexStr;
+  QString     m_crcResultOctStr;
+  QString     m_crcResultDecStr;
+  QString     m_crcResultBinStr;
+}; // class CrcCalcTab

@@ -4,6 +4,9 @@ set(CMAKE_DISABLE_IN_SOURCE_BUILD ON)
 
 project(SumX C CXX)
 
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 # Get the latest abbreviated commit hash of the working branch
 execute_process(
     COMMAND git log -1 --format=%h -- ${CMAKE_CURRENT_SOURCE_DIR}
@@ -58,10 +61,6 @@ execute_process(
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 
-# use C++11 syntax
-set (CMAKE_CXX_STANDARD 20)
-#set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-
 # get the build info
 if(DEFINED ENV{build_platform})
    set(BUILD_PLATFORM   "build platform, Win32 or x64" CACHE STRING $ENV{build_platform})
@@ -95,11 +94,11 @@ configure_file(
 )
 
 # enable custom build preprocessor
-add_definitions(-DBUILD_SUMX)
-add_definitions(-DOPTZ)
-add_definitions(-DDEBUG_LEVEL=spdlog::level::trace)
+add_compile_definitions(BUILD_SUMX)
+add_compile_definitions(OPTZ)
+add_compile_definitions(DEBUG_LEVEL=spdlog::level::trace)
 if(WIN32)
-    add_definitions(-D_CRT_SECURE_NO_WARNINGS)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
 
@@ -154,41 +153,17 @@ endif()
 # define log level
 add_definitions(-DLOG_LEVEL=spdlog::level::debug)
 
-# collect all source files
-set(SRC_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalctab.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfindertab.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/resource.qrc
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/hdlen.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.cpp
-)
+if(NOT DEFINED SRC_FILES)
+    FILE(GLOB_RECURSE SRC_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
+endif()
 
-# collect all header files
-set(HEADER_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crccalctab.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcsolver.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcworker.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crcfindertab.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crc_utils.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/stylesheet.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/tooltips.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/settingkeys.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/logger.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/error_code.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/common_defs.h
-)
+if(NOT DEFINED HEADER_FILES)
+    FILE(GLOB_RECURSE HEADER_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.h)
+endif()
+
+if(NOT DEFINED QRC_FILES)
+    FILE(GLOB_RECURSE QRC_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.qrc)
+endif()
 
 # foss project codes
 set(CRCANY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/foss/crcany)
@@ -217,6 +192,7 @@ endif()
 add_executable(${PROJECT_NAME} ${GUI_TYPE}
     ${SRC_FILES}
     ${HEADER_FILES}
+    ${QRC_FILES}
     ${UIS_HDRS}
     ${CRCANY_SRC_FILES}
     ${CRCANY_HDR_FILES}

@@ -40,13 +40,11 @@ public:
 public slots:
   void updateCRCModelInfo(const CrcParams &param);
   void updateLutStr(const QString &lutstr, const QString &rlutstr);
-
 private slots:
   void on_CRCLookuptableButton_toggled(bool checked);
   void on_crcSlicingBy8LookupTableRadioButton_toggled(bool checked);
   void on_LookupTableCopyButton_clicked();
   void on_CRCLookupTableExportButton_clicked(bool checked);
-
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcLookupTableDialog);
   Ui::LookupTableWindow *ui;

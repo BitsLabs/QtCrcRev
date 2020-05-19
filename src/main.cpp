@@ -42,33 +42,14 @@ Q_DECLARE_METATYPE(model_t)
 /*INDENT_ENABLE*/
 
 namespace {
-bool
-options()
-{
-  QCommandLineParser cmdparser;
-
-  cmdparser.setApplicationDescription("CRC calculator and reverse calculator");
-  cmdparser.addHelpOption();
-  cmdparser.addVersionOption();
-  return false;
-}
-
-
-void
-parseModelXMLfiles()
-{
-
-}
-
-
 void
 initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>> &algorithms)
 {
-  //int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+  // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
 
-  for (auto & params: constants::kPredefinedCrcAlgorithms)
+  for (auto &params: constants::kPredefinedCrcAlgorithms)
   {
-    //CrcParams params = constants::kPredefinedCrcAlgorithms[i];
+    // CrcParams params = constants::kPredefinedCrcAlgorithms[i];
     algorithms->insert(params.name, params);
   }
 }
@@ -94,7 +75,7 @@ setupApplications()
   QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
   QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
 }
-}
+} // namespace
 
 int
 main(int argc, char *argv[])
@@ -105,8 +86,10 @@ main(int argc, char *argv[])
   setupApplications();
 
   std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
+
   initAllCrcAlgorithms(algorithms);
   MainWindow mainwindow;
+
   mainwindow.updatePredefinedAlgorithms(algorithms);
   mainwindow.show();
   return application.exec();

@@ -37,6 +37,8 @@ struct Poly
   quint64 hi;
   quint64 lo;
 };
+
+
 struct CrcParams
 {
   QString name;
@@ -100,6 +102,14 @@ enum class CrcMethod
 };
 
 
+enum class CrcSolverType
+{
+  kCRC_SOLVER_TYPE_CALC,
+  kCRC_SOLVER_TYPE_FIND,
+  kCRC_SOLVER_TYPE_UNKNOWN
+};
+
+
 class CrcSolver : public QObject
 {
   Q_OBJECT
@@ -108,7 +118,7 @@ public:
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
   uint128_t      calcCRC(const QByteArray &inData, std::size_t &processed);
-  uint128_t      calcCRC(const QString &filename, const DataType type, std::size_t &bytes);
+  uint128_t      calcCRC(const QString &filename, const CrcDataType type, std::size_t &bytes);
   uint128_t      calculateCheck();
   quint64        *getLookupTable() const;
   quint64        *getReflectedLookupTable() const;
@@ -124,10 +134,13 @@ public:
   CrcSolverState getState() const;
   void           setState(const CrcSolverState &state);
 
+  CrcSolverType  getType() const;
+  void           setType(const CrcSolverType &type);
 private:
   QString            m_modelName;
   model_t            m_model;
   int                m_myId;
+  CrcSolverType      m_type;
   CrcSolverState     m_state;
   QVector<uint128_t> m_table_byte128;
   QVector<uint128_t> m_table_word128;
@@ -137,32 +150,31 @@ private:
   int                m_sliceBy;
   int                m_crcShift;
 signals:
-  void dumpQByteArrayDone(const QString &text);
-  void crcCalculationDone(const uint128_t &result, std::size_t processed, bool reason);
-  void crcCodeGenerationDone();
-  void openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
-  void openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
-  void progressBarUpdated(int progress);
+  void dumpQByteArrayDoneSig(const QString &text);
+  void crcCalculationDoneSig(const uint128_t &result, std::size_t processed, bool reason);
+  void crcCodeGenerationDoneSig();
+  void openFileReadFailedSig(const QString &filename, const QString &error, const QString &extra);
+  void openFileWriteFailedSig(const QString &filename, const QString &error, const QString &extra);
+  void progressBarUpdatedSig(int progress);
   void testsignale();
-  void crcDataUpdate(const QByteArray &data);
-  void updateProcessedBytes(qint64 processed, qint64 totalbytes);
-  void memoryAllocationFailed(std::size_t requestsize);
-  void crcFinderSearchCompleted(int tag);
-  void crcFinderSearchParamsDone(int tag);
-  void crcFinderSearchPolyNewPoly(CrcParams params);
-  void crcFinderSearchParamsNewParam(CrcParams param);
-  void updateStatusBarMessage(QString msg, int timeout);
-  void updateWipGuiInfo(const QString        &op,
-                        const QString        &extra,
-                        const float          percentage,
-                        const QString        &elapsed,
-                        const QString        &remain,
-                        const QString        &total,
-                        const CrcSolverState runningstate);
-
+  void crcDataUpdateSig(const QByteArray &data);
+  void updateProcessedBytesSig(qint64 processed, qint64 totalbytes);
+  void memoryAllocationFailedSig(std::size_t requestsize);
+  void crcFinderSearchCompletedSig(int tag);
+  void crcFinderSearchParamsDoneSig(int tag);
+  void crcFinderSearchPolyNewPolySig(CrcParams params);
+  void crcFinderSearchParamsNewParamSig(CrcParams param);
+  void updateStatusBarMsgSig(QString msg, int timeout);
+  void updateWipGuiInfoSig(const QString        &op,
+                           const QString        &extra,
+                           const float          percentage,
+                           const QString        &elapsed,
+                           const QString        &remain,
+                           const QString        &total,
+                           const CrcSolverState runningstate);
 public slots:
   void on_startCrcCalculation(const QString     &filename,
-                              const DataType    type,
+                              const CrcDataType type,
                               const QByteArray  &bytes,
                               const std::size_t flag);
   void on_startCrcPolySearch(const QByteArray &data1,
@@ -184,8 +196,7 @@ public slots:
                                const bool       refin,
                                const bool       refout,
                                const int        tag);
-  void on_pauseCrcSearch(bool paused);
-
+  void        on_pauseCrcSearch(bool paused);
 private:
   const quint8*removeBOM(const quint8 *data, qint32 &size);
   uint128_t   calcCRC4AsciiFile(const QString &filename, const std::size_t flag);
@@ -196,9 +207,9 @@ private:
   uint128_t   calcCRC4HexFile128(const QString &filename);
   quint64     calcCRC4HexFile64(const QString &filename);
 
-  uint128_t   calcCRC4RegularFile(const QString &filename, const DataType datatype, std::size_t &processedBytes);
-  uint128_t   calcCRC4RegularFile128(const QString &filename, const DataType datatype, std::size_t &processedBytes);
-  quint64     calcCRC4RegularFile64(const QString &filename, const DataType datatype, std::size_t &processed);
+  uint128_t   calcCRC4BinaryFile(const QString &filename, const CrcDataType datatype, std::size_t &processedBytes);
+  uint128_t   calcCRC4BinaryFile128(const QString &filename, const CrcDataType datatype, std::size_t &processedBytes);
+  quint64     calcCRC4BinaryFile64(const QString &filename, const CrcDataType datatype, std::size_t &processed);
 
   QString     lookupTableStr(const quint64 *table, const qint32 length, const quint8 crcwidth) const;
   void        process_model128(model_t *model);
@@ -224,4 +235,4 @@ private:
   quint64   crcTableDriven64(const QByteArray &data);
   uint128_t crcTableDriven128(const QByteArray &data);
   quint64   reflect64(quint64 data, const int width);
-};
+}; // class CrcSolver

@@ -134,7 +134,7 @@
           <property name="documentMode">
            <bool>true</bool>
           </property>
-          <widget class="QWidget" name="crcCalculatorTab">
+          <widget class="QWidget" name="crcCalcTab">
            <attribute name="title">
             <string>CRC Calculator</string>
            </attribute>
@@ -349,10 +349,10 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="1" column="1" colspan="10">
-                <widget class="QLineEdit" name="paramPolynomialValueLineEdit"/>
+                <widget class="QLineEdit" name="crcCalcParamPolyValueLineEdit"/>
                </item>
                <item row="0" column="1" colspan="10">
-                <widget class="QLineEdit" name="paramWidthValueLineEdit">
+                <widget class="QLineEdit" name="crcCalcParamWidthValueLineEdit">
                  <property name="inputMethodHints">
                   <set>Qt::ImhDigitsOnly</set>
                  </property>
@@ -426,7 +426,7 @@ QGroupBox::title {
                   <string>Width [2-128]:</string>
                  </property>
                  <property name="buddy">
-                  <cstring>paramWidthValueLineEdit</cstring>
+                  <cstring>crcCalcParamWidthValueLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -449,7 +449,7 @@ QGroupBox::title {
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                  </property>
                  <property name="buddy">
-                  <cstring>paramPolynomialValueLineEdit</cstring>
+                  <cstring>crcCalcParamPolyValueLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -603,7 +603,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="0" colspan="2">
-                <widget class="QRadioButton" name="crcDirectInputRadioButton">
+                <widget class="QRadioButton" name="crcCalcDirectInputRadioButton">
                  <property name="text">
                   <string>Direct Input:</string>
                  </property>
@@ -626,7 +626,7 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="0" column="0">
-                <widget class="QRadioButton" name="crcInputFromFileRadioButton">
+                <widget class="QRadioButton" name="crcCalcInputFromFileRadioButton">
                  <property name="text">
                   <string>F&amp;rom File:</string>
                  </property>
@@ -636,14 +636,14 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="7">
-                <widget class="QCheckBox" name="hexViewCheckBox">
+                <widget class="QCheckBox" name="crcCalcHexViewCheckBox">
                  <property name="text">
                   <string>Hex View</string>
                  </property>
                 </widget>
                </item>
                <item row="3" column="0" colspan="8">
-                <widget class="QPlainTextEdit" name="directInputPlainTextEdit">
+                <widget class="QPlainTextEdit" name="crcCalcInputPlainTextEdit">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
                    <horstretch>0</horstretch>
@@ -662,28 +662,21 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="4" colspan="2">
-                <widget class="QComboBox" name="crcInputDataTypeComboBox">
-                 <item>
-                  <property name="text">
-                   <string>ASCII Encoded</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Hex Encoded</string>
-                  </property>
-                 </item>
+                <widget class="QComboBox" name="crcCalcInputDataComboBox">
+                 <property name="sizeAdjustPolicy">
+                  <enum>QComboBox::AdjustToContents</enum>
+                 </property>
                 </widget>
                </item>
                <item row="2" column="3" alignment="Qt::AlignLeft">
                 <widget class="QLabel" name="label_14">
                  <property name="text">
-                  <string>Content Type:</string>
+                  <string>Input Data</string>
                  </property>
                 </widget>
                </item>
                <item row="0" column="1" colspan="6">
-                <widget class="QLineEdit" name="crcInputFilePathLineEdit">
+                <widget class="QLineEdit" name="crcCalcInputFilePathLineEdit">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -692,6 +685,13 @@ QGroupBox::title {
                  </property>
                  <property name="alignment">
                   <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item row="2" column="6">
+                <widget class="QCheckBox" name="crcCalcRemoveLineEndingsCheckBox">
+                 <property name="text">
+                  <string>Remove Line Endings</string>
                  </property>
                 </widget>
                </item>
@@ -734,7 +734,7 @@ QGroupBox::title {
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                  </property>
                  <property name="buddy">
-                  <cstring>crcResultFld</cstring>
+                  <cstring>crcCalcResultLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -840,16 +840,6 @@ QGroupBox::title {
                  </item>
                  <item>
                   <property name="text">
-                   <string>Decimal</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Octal</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
                    <string>Binary</string>
                   </property>
                  </item>
@@ -882,7 +872,7 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="0" column="1" colspan="5">
-                <widget class="QLineEdit" name="crcResultFld"/>
+                <widget class="QLineEdit" name="crcCalcResultLineEdit"/>
                </item>
               </layout>
              </widget>
@@ -937,13 +927,6 @@ QGroupBox::title {
                 <widget class="QPushButton" name="crcCalculatePushButton">
                  <property name="text">
                   <string>Calculate</string>
-                 </property>
-                </widget>
-               </item>
-               <item>
-                <widget class="QPushButton" name="crcCalcShowStatusPushButton">
-                 <property name="text">
-                  <string>Show Status</string>
                  </property>
                 </widget>
                </item>
@@ -1170,16 +1153,23 @@ QGroupBox::title {
                   </spacer>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderResetInputPushButton">
+                  <widget class="QPushButton" name="crcFinderResetPushButton">
                    <property name="text">
                     <string>Reset</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderSearchNowPushButton">
+                  <widget class="QPushButton" name="crcFinderStartPushButton">
                    <property name="text">
-                    <string>Search Now!</string>
+                    <string>Start</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="crcFinderStopPushButton">
+                   <property name="text">
+                    <string>Stop</string>
                    </property>
                   </widget>
                  </item>
@@ -1906,8 +1896,8 @@ QGroupBox::title {
   <tabstop>predefinedAlgorithmsRadioButton</tabstop>
   <tabstop>algorithmsComboBox</tabstop>
   <tabstop>customAlgorithmRadioButton</tabstop>
-  <tabstop>paramWidthValueLineEdit</tabstop>
-  <tabstop>paramPolynomialValueLineEdit</tabstop>
+  <tabstop>crcCalcParamWidthValueLineEdit</tabstop>
+  <tabstop>crcCalcParamPolyValueLineEdit</tabstop>
   <tabstop>polyNormalRepRadioButton</tabstop>
   <tabstop>polyReversedRepRadioButton</tabstop>
   <tabstop>polyReciprocalRepRadioButton</tabstop>
@@ -1919,14 +1909,14 @@ QGroupBox::title {
   <tabstop>paramCheckValueLineEdit</tabstop>
   <tabstop>paramRefinCheckBox</tabstop>
   <tabstop>paramRefoutCheckBox</tabstop>
-  <tabstop>crcInputFromFileRadioButton</tabstop>
-  <tabstop>crcInputFilePathLineEdit</tabstop>
+  <tabstop>crcCalcInputFromFileRadioButton</tabstop>
+  <tabstop>crcCalcInputFilePathLineEdit</tabstop>
   <tabstop>crcCalcOpenFilePushButton</tabstop>
-  <tabstop>crcDirectInputRadioButton</tabstop>
-  <tabstop>crcInputDataTypeComboBox</tabstop>
-  <tabstop>hexViewCheckBox</tabstop>
-  <tabstop>directInputPlainTextEdit</tabstop>
-  <tabstop>crcResultFld</tabstop>
+  <tabstop>crcCalcDirectInputRadioButton</tabstop>
+  <tabstop>crcCalcInputDataComboBox</tabstop>
+  <tabstop>crcCalcHexViewCheckBox</tabstop>
+  <tabstop>crcCalcInputPlainTextEdit</tabstop>
+  <tabstop>crcCalcResultLineEdit</tabstop>
   <tabstop>crcCpToClpBtn</tabstop>
   <tabstop>crcCalcExportToFilePushButton</tabstop>
   <tabstop>crcCalcShowLookupTablePushButton</tabstop>
@@ -1945,7 +1935,7 @@ QGroupBox::title {
   <tabstop>crcFinderXorOutValueLineEdit</tabstop>
   <tabstop>crcFinderRefinCheckBox</tabstop>
   <tabstop>crcFinderRefoutCheckBox</tabstop>
-  <tabstop>crcFinderSearchNowPushButton</tabstop>
+  <tabstop>crcFinderStartPushButton</tabstop>
   <tabstop>crcFinderResultComboBox</tabstop>
   <tabstop>crcFinderResultWidthValueLineEdit</tabstop>
   <tabstop>crcFinderResultPolyValueLineEdit</tabstop>
@@ -1961,10 +1951,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="buttonGroup"/>
-  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcInputGrp"/>
+  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
+  <buttongroup name="crcInputGrp"/>
  </buttongroups>
 </ui>

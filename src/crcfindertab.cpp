@@ -185,13 +185,13 @@ CrcFinderTab::validateWidthStr(const QString &widthstr)
     m_crcmsb   = Q_UINT64_C(1) << (width - 1);
     return ErrorCode::kERROR_NO_ERROR;
   }
-}
+} // CrcFinderTab::validateWidthStr
 
 
 ErrorCode
 CrcFinderTab::validateStartPolyStr(const QString &str, const int width)
 {
-  if (  (width <= 0)
+  if (  (width <= 1)
      || (width > 64))
   {
     return ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE;
@@ -217,7 +217,7 @@ CrcFinderTab::validateStartPolyStr(const QString &str, const int width)
 
   m_polyStartVal = val;
   return ErrorCode::kERROR_NO_ERROR;
-}
+} // CrcFinderTab::validateStartPolyStr
 
 
 ErrorCode
@@ -249,7 +249,7 @@ CrcFinderTab::validateEndPolyStr(const QString &str, const int width)
 
   m_polyEndVal = val;
   return ErrorCode::kERROR_NO_ERROR;
-}
+} // CrcFinderTab::validateEndPolyStr
 
 
 ErrorCode
@@ -281,7 +281,7 @@ CrcFinderTab::validateInitStr(const QString &str, const int width)
 
   m_initVal = val;
   return ErrorCode::kERROR_NO_ERROR;
-}
+} // CrcFinderTab::validateInitStr
 
 
 ErrorCode
@@ -313,4 +313,4 @@ CrcFinderTab::validateXorOutStr(const QString &str, const int width)
 
   m_xorVal = val;
   return ErrorCode::kERROR_NO_ERROR;
-}
+} // CrcFinderTab::validateXorOutStr

@@ -6,15 +6,20 @@
 #include <QRegExp>
 #include <algorithm>
 #include <QTextStream>
+#include <QByteArray>
+#include <QDataStream>
+#include <QBuffer>
 #include "logger.h"
+
+
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
+
 void
 bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n)
 {
   if (n == 0)
   {
-    return;
   }
 
   if (n >= BITS128)
@@ -40,7 +45,7 @@ bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n)
     ph = (pl << (n - BITS64));
     pl = 0;
   }
-}
+} // bitShiftLeft128
 
 
 void
@@ -48,7 +53,6 @@ bitShiftRight128(quint64 &ph, quint64 &pl, const quint8 n)
 {
   if (n == 0)
   {
-    return;
   }
 
   if (n >= BITS128)
@@ -74,7 +78,7 @@ bitShiftRight128(quint64 &ph, quint64 &pl, const quint8 n)
     pl = (ph >> (n - BITS64));
     ph = 0;
   }
-}
+} // bitShiftRight128
 
 
 void
@@ -99,7 +103,6 @@ reflect64_internal(quint64 &a, const quint8 n)
   if (  (n > BITS64)
      || (n == 0))
   {
-    return;
   }
 
   quint64 r = a & 0x01ull;
@@ -114,7 +117,7 @@ reflect64_internal(quint64 &a, const quint8 n)
   r |= u;
   a  = r;
 }
-#endif
+#endif // if 1
 
 void
 reflect128(quint64 &ph, quint64 &pl, const quint8 n)
@@ -122,14 +125,12 @@ reflect128(quint64 &ph, quint64 &pl, const quint8 n)
   if (  (n > BITS128)
      || (n == 0))
   {
-    return;
   }
 
   if (  (n > 0)
      && (n <= BITS64))
   {
     pl = reflect64(pl, n);
-    return;
   }
   else
   {
@@ -221,7 +222,6 @@ polyNormal2Reciprocal64(quint64 &a, const quint8 w)
      || (w > BITS64))
   {
     a = 0;
-    return;
   }
 
   quint64 m = (~0ull) >> (BITS64 - w);
@@ -239,7 +239,6 @@ polyReciprocal2Normal64(quint64 &a, const quint8 w)
      || (w > BITS64))
   {
     a = 0;
-    return;
   }
 
   quint64 m = (~0ull) >> (BITS64 - w);
@@ -257,7 +256,6 @@ polyNormal2Koopman64(quint64 &a, const quint8 w)
      || (w > BITS64))
   {
     a = 0;
-    return;
   }
 
   quint64 m = (~0ull) >> (BITS64 - w);
@@ -274,7 +272,6 @@ polyKoopman2Normal64(quint64 &a, const quint8 w)
      || (w > BITS64))
   {
     a = 0;
-    return;
   }
 
   quint64 m = (~0ull) >> (BITS64 - w);
@@ -299,7 +296,6 @@ polyNormal2Reciprocal128(quint64 &ph, quint64 &pl, const quint8 w)
      || (w > BITS128))
   {
     ph = pl = 0;
-    return;
   }
 
   if (w <= BITS64)
@@ -315,7 +311,7 @@ polyNormal2Reciprocal128(quint64 &ph, quint64 &pl, const quint8 w)
     ph  = ph & m;
     pl |= Q_UINT64_C(0x01);
   }
-}
+} // polyNormal2Reciprocal128
 
 
 void
@@ -325,7 +321,6 @@ polyReciprocal2Normal128(quint64 &ph, quint64 &pl, const quint8 w)
      || (w > BITS128))
   {
     ph = pl = 0;
-    return;
   }
 
   if (w <= BITS64)
@@ -341,7 +336,7 @@ polyReciprocal2Normal128(quint64 &ph, quint64 &pl, const quint8 w)
     reflect128(ph, pl, w);
     ph &= m;
   }
-}
+} // polyReciprocal2Normal128
 
 
 void
@@ -351,7 +346,6 @@ polyNormal2Koopman128(quint64 &ph, quint64 &pl, const quint8 w)
      || (w > BITS128))
   {
     ph = pl = 0;
-    return;
   }
 
   if (w <= BITS64)
@@ -376,7 +370,6 @@ polyKoopman2Normal128(quint64 &ph, quint64 &pl, const quint8 w)
      || (w > BITS128))
   {
     ph = pl = 0;
-    return;
   }
 
   if (w <= BITS64)
@@ -411,7 +404,6 @@ printBinary(quint64 a)
   if (a <= 15)
   {
     printf("b%s\n", bit_rep[a]);
-    return;
   }
 
   int start = 0;
@@ -435,7 +427,7 @@ printBinary(quint64 a)
   }
 
   printf("\n");
-}
+} // printBinary
 
 
 bool
@@ -497,7 +489,7 @@ hexString2Poly(const QString &polyStr, quint64 &ph, quint64 &pl)
   }
 
   return true;
-}
+} // hexString2Poly
 
 
 uint128_t
@@ -571,8 +563,8 @@ reflect128(uint128_t data, quint8 width)
     res  = (res << 1) | (data & static_cast<uint128_t>(1));
   }
   return res;
-#endif
-}
+#endif // if 0
+} // reflect128
 
 
 uint128_t
@@ -625,7 +617,7 @@ polyReversed2Normal128(const uint128_t &p, const quint8 w)
   }
 
   return npoly;
-}
+} // polyReversed2Normal128
 
 
 uint128_t
@@ -639,6 +631,7 @@ polyNormal2Reciprocal128(const uint128_t &p, const quint8 w)
 
   uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
   uint128_t o = p;
+
   o = (o >> 1) | (static_cast<uint128_t>(1) << (w - 1));
   o = reflect128(o, w);
   o = o & m;
@@ -657,6 +650,7 @@ polyReciprocal2Normal128(const uint128_t &p, const quint8 w)
 
   uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
   uint128_t o = p;
+
   o  = (o >> 1) | (static_cast<uint128_t>(1) << (w - 1));
   o  = reflect128(o, w);
   o &= m;
@@ -690,6 +684,7 @@ polyKoopman2Normal128(const uint128_t &p, const quint8 w)
   }
 
   uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+
   return ((p << 1) | 1) & m;
 }
 
@@ -703,8 +698,8 @@ NondirectInit2DirectInit128(const uint128_t &poly, const uint128_t &init, const 
     return 0;
   }
 
-  uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-  uint128_t h = (static_cast<uint128_t>(1)) << (w - 1);
+  uint128_t m = (((uint128_t(1) << (w - 1)) - 1) << 1) | 1;
+  uint128_t h = (uint128_t(1)) << (w - 1);
   uint128_t o = init;
 
   for (auto i = 0; i < w; i++)
@@ -720,7 +715,7 @@ NondirectInit2DirectInit128(const uint128_t &poly, const uint128_t &init, const 
 
   o &= m;
   return o;
-}
+} // NondirectInit2DirectInit128
 
 
 /* convert crc init value to indirect value: */
@@ -759,7 +754,7 @@ DirectInit2NondirectInit128(const uint128_t &p, const uint128_t &i, const quint8
     return 0;
   }
 
-  uint128_t h = static_cast<uint128_t>(1) << (w - 1);
+  uint128_t h = uint128_t(1) << (w - 1);
   uint128_t m = ((h - 1) << 1) | 1;
   uint128_t o = i;
 
@@ -782,7 +777,7 @@ DirectInit2NondirectInit128(const uint128_t &p, const uint128_t &i, const quint8
 
   o &= m;
   return o;
-}
+} // DirectInit2NondirectInit128
 
 
 QString
@@ -808,7 +803,7 @@ uint128ToHexString(const uint128_t &data, const quint8 bits)
     LOG_INFO("pl = 0x%llX", pl);
     return QString("%1").arg(pl, nibbles, 16, QChar('0')).toUpper();
   }
-}
+} // uint128ToHexString
 
 
 uint128_t
@@ -833,32 +828,86 @@ swap128(uint128_t x)
 uint128_t
 compose128(quint64 msb, quint64 lsb)
 {
-  return (static_cast<uint128_t>(msb) << 64) | (static_cast<uint128_t>(lsb));
+  return (uint128_t(msb) << 64) | (static_cast<uint128_t>(lsb));
 }
 
 
 uint128_t
 reverse128(const uint128_t x, unsigned n)
 {
-  return reflect128(x, n);
+  return reflect128(x, quint8(n));
 }
 
 
 void
 decompose128(const uint128_t &x, quint64 &msb, quint64 &lsb)
 {
-  msb = static_cast<quint64>((x >> 64) & Q_UINT64_C(~0));
-  lsb = static_cast<quint64>(x & Q_UINT64_C(~0));
+  msb = quint64((x >> 64) & Q_UINT64_C(~0));
+  lsb = quint64(x & Q_UINT64_C(~0));
 }
 
 
 void
-hexdump(void *addr, int size, int linechars, char *buffer)
+hexdump2(const QByteArray &iba, QByteArray &oba)
+{
+  int totallines;
+  int cpl = 16;   // characters per line
+
+  totallines = (iba.size() + cpl) / cpl;
+
+  QBuffer buffer(&oba);
+
+  buffer.open(QIODevice::WriteOnly);
+
+  // QDataStream out(&buffer);
+
+  for (int curline = 0; curline < totallines; ++curline)
+  {
+    // print out the address
+    buffer.write(QString("  0x%1   ").arg(quint32(curline * cpl), 6, 16, QChar('0').toUpper()).toStdString().c_str());
+
+    // print out the hex
+    QByteArray temp = iba.mid(curline * cpl, cpl);
+    buffer.write(temp.toHex(' ').toUpper());
+
+    // append extra spaces if needed
+    if (temp.size() < 16)
+    {
+      QString s((16 - temp.size()) * 3, QChar(' '));
+      buffer.write(s.toStdString().c_str(), s.size());
+    }
+
+    buffer.write("    ");
+
+    // print out printable characters
+    for (int i = 0; i < temp.size(); i++)
+    {
+      QChar qc = temp.at(i);
+
+      if (  (qc < 0x20)
+         || (qc > 0x7e))
+      {
+        buffer.write(QString(".").toStdString().c_str());
+      }
+      else
+      {
+        buffer.write(QString(qc).toStdString().c_str());
+      }
+    }
+
+    buffer.write("\n");
+  }
+
+  buffer.close();
+} // hexdump2
+
+
+void
+hexdump(const char *src, const int size, const int linechars, char *buffer)
 {
   int  currline;
   int  lasLine;
   int  i;
-  unsigned char *pc;
   char buff[256];
   char buff2[256];
 
@@ -868,8 +917,6 @@ hexdump(void *addr, int size, int linechars, char *buffer)
   {
     ++lasLine;
   }
-
-  pc = (unsigned char *)addr;
 
   for (currline = 0; currline < lasLine; ++currline)
   {
@@ -889,18 +936,18 @@ hexdump(void *addr, int size, int linechars, char *buffer)
 
       if (charno < size)
       {
-        sprintf(pbuff, " %02X", pc[charno]);
+        sprintf(pbuff, " %02X", src[charno]);
         pbuff += 3;
 
-        if (  (pc[charno] < 0x20)
-           || (pc[charno] > 0x7e))
+        if (  (src[charno] < 0x20)
+           || (src[charno] > 0x7e))
         {
           sprintf(pbuff2, "%s", ".");
           pbuff2 += 1;
         }
         else
         {
-          sprintf(pbuff2, "%c", pc[charno]);
+          sprintf(pbuff2, "%c", src[charno]);
           pbuff2 += 1;
         }
       }
@@ -919,7 +966,7 @@ hexdump(void *addr, int size, int linechars, char *buffer)
     buffer += strlen(buff2);
     buffer += 1;
   }
-}
+} // hexdump
 
 
 void *
@@ -950,7 +997,7 @@ requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
   }
 
   return pointer;
-}
+} // requestMemory
 
 
 quint64
@@ -992,7 +1039,7 @@ extractCrcValue(char *data, const int len, const int width)
   {
     return 0;
   }
-}
+} // extractCrcValue
 
 
 QString
@@ -1003,16 +1050,17 @@ secondsToDhms(quint64 duration)
 
   duration /= 60;
   quint64 minutes = duration % 60;
+
   duration /= 60;
   quint64 hours = duration % 24;
   quint64 days  = duration / 24;
 
   if (days == 0)
   {
-    return res.sprintf("%02llu:%02llu:%02llu", hours, minutes, seconds);
+    return res.asprintf("%02llu:%02llu:%02llu", hours, minutes, seconds);
   }
 
-  return res.sprintf("%llud%02llu:%02llu:%02llu", days, hours, minutes, seconds);
+  return res.asprintf("%llud%02llu:%02llu:%02llu", days, hours, minutes, seconds);
 }
 
 
@@ -1024,4 +1072,62 @@ reflect64(const quint64 a, const quint8 n)
   reflect64_internal(res, n);
   return res;
 }
+
+
+std::optional<QString>
+uint128ToDecString(const uint128_t &data)
+{
+  Q_UNUSED(data) return {};
 }
+
+
+std::optional<QString>
+uint128ToOctString(const uint128_t &data)
+{
+  Q_UNUSED(data) return {};
+}
+
+
+std::optional<QString>
+uint128ToBinString(const uint128_t &data)
+{
+  Q_UNUSED(data) return {};
+}
+
+
+QByteArray
+QByteArrayXor(const QByteArray &op1, const QByteArray &op2)
+{
+  Q_UNUSED(op1) return op2;
+}
+
+
+QByteArray
+AsciiString2Binary(const QByteArray &ba)
+{
+  QByteArray res;
+
+  res.clear();
+
+  for (const auto &val: ba)
+  {
+    if (  (val == '0')
+       || (val == '1'))
+    {
+      res.append(val);
+    }
+  }
+
+  res.prepend('0', res.size() % 8);
+  return res;
+}
+
+
+QByteArray
+Ascii2HexStr(const QByteArray &ba)
+{
+  QByteArray binStr = AsciiString2Binary(ba);
+
+  return binStr;
+}
+} // namespace utils

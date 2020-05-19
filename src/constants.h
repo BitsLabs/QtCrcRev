@@ -4,15 +4,17 @@
 #include <QRegExp>
 #include <QRegExpValidator>
 #include <QtCore/qglobal.h>
+#include <QMap>
 
 
 #include "crcsolver.h"
+#include "common_defs.h"
 namespace constants {
-constexpr char         kDataTypeAsciiStringStr[]        = "ASCII String";
-constexpr char         kDataTypeHexEncodedDataStr[]     = "Hex Encoded";
-constexpr char         kDataTypeRegularEncodedDataStr[] = "Regular Encoded";
-constexpr std::size_t  kFlagInputFromFile    = (1 << 0);
-constexpr std::size_t  kFlagIgnoreLineBreak  = (1 << 1);
+constexpr char         kDataTypeAsciiString[]   = "Plain ASCII String";
+constexpr char         kDataTypeHexByteString[] = "Plain Hex String";
+constexpr char         kDataTypeBinaryData[]    = "Binary Data";
+constexpr std::size_t  kFlagInputFromFile       = (1 << 0);
+constexpr std::size_t  kFlagIgnoreLineBreak     = (1 << 1);
 constexpr std::size_t  kOneKiloBytes         = 1024;
 constexpr std::size_t  kOneMegaBytes         = kOneKiloBytes * kOneKiloBytes;
 constexpr std::size_t  kMaxMemorySize        = kOneMegaBytes * 10;
@@ -22,6 +24,11 @@ const QRegExp          kReHex128("[0-9a-fA-F]{1,32}");
 const QRegExpValidator kHex128Validator(kReHex128);
 const QRegExp          kReHex64("[0-9a-fA-F]{1,16}");
 const QRegExpValidator kHex64Validator(kReHex64);
+const QMap<CrcDataType, QString> kInputDataTypeMap = {
+  { CrcDataType::kDATATYPE_HEX_STRING,    "Plain Hex String"                                  },
+  { CrcDataType::kDATATYPE_BINARY_STRING, "Plain Binary String"                               },
+  { CrcDataType::kDATATYPE_ASCII_STRING,  "Plain ASCII String"                                },
+  { CrcDataType::kDATATYPE_BINARY_DATA,   "Binary Data"                                       } };
 const CrcParams        kPredefinedCrcAlgorithms[] = {
   { "CRC-3-GSM",
     3,

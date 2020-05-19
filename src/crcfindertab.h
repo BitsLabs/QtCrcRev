@@ -47,7 +47,6 @@ public:
   ErrorCode  validateEndPolyStr(const QString &str, const int width);
   ErrorCode  validateInitStr(const QString &str, const int width);
   ErrorCode  validateXorOutStr(const QString &str, const int width);
-
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcFinderTab);
   std::vector<CrcParams> m_results;
@@ -64,4 +63,4 @@ private:
   bool       m_searchPolyOnly;
   quint64    m_crcmask;
   quint64    m_crcmsb;
-};
+}; // class CrcFinderTab
