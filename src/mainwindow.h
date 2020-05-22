@@ -187,10 +187,9 @@ private slots:
   void on_nondirectInitRadioButton_clicked(bool checked);
   void on_directInitRadioButton_clicked(bool checked);
   void on_crcCalcOpenFilePushButton_clicked();
-  void on_hexDumpQByteArrayDone(const QString &text);
   void on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
   void on_crcCpToClpBtn_clicked();
-  void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
+  //void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
   void on_openFileMenu();
   void on_openRecentFileMenu();
@@ -225,10 +224,7 @@ private slots:
   void on_crcCalcInputFromFileRadioButton_toggled(bool checked);
   void on_crcCalcDirectInputRadioButton_toggled(bool checked);
   void on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked);
-
 signals:
-  void startHexDumpQBytesArraySig(const QByteArray &inData);
-  void startFormatInputDataSig(const QString &inData, CrcDataType type);
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,
                               const QByteArray  &bytes,
@@ -257,18 +253,11 @@ signals:
   void pauseCrcPolySearchSig(bool pause);
   void crcCalcUpdatePreviewText(CrcDataType datatype, bool fromfile);
 private:
-  // all the ui gadgets
   Ui::MainWindow *ui_;
-  // LookupTableWindow    *m_lookuptableWindow;
-  // WorkInProgressDialog *m_wipDialog;
-  // QProgressBar *m_progressBar;
-  QClipboard *clipboard_;
-  // QLabel     *m_statusLabel;
+  QClipboard     *clipboard_;
 
   // crc solver
   CrcSolver          *crcCalcSolver_;
-  QThread            m_formatInputDataThread;
-  QThread            m_hexDumpQByteArrayThread;
   QThread            m_crcCalcThread;
   QList<QThread *>   m_crcFinderThreadsList;
   QList<CrcParams>   m_crcFinderResult;

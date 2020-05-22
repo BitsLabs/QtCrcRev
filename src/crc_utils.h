@@ -65,6 +65,7 @@ std::optional<QString> uint128ToOctString(const uint128_t &data);
 std::optional<QString> uint128ToBinString(const uint128_t &data);
 
 QByteArray             QByteArrayXor(const QByteArray &op1, const QByteArray &op2);
-QByteArray             AsciiString2Binary(const QByteArray &ba);
-QByteArray             Ascii2HexStr(const QByteArray &ba);
+QByteArray             AsciiString2BinaryStr(const QByteArray &ba);
+QByteArray             AsciiBinaryStr2HexStr(const QByteArray &ba);
+QString                Bytes2BinaryStr(const QByteArray &ba);
 } // namespace utils

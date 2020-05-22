@@ -9,11 +9,29 @@
 #include <QByteArray>
 #include <QDataStream>
 #include <QBuffer>
+#include <QString>
+#include <QMap>
 #include "logger.h"
+
+
+namespace {
+QMap<QString, char> String2CharMap = {
+  { "0000", '0' }, { "0001", '1' }, { "0010", '2' }, { "0011", '3' }, { "0100", '4' }, { "0101", '5' }, { "0110", '6' },
+  { "0111", '7' }, { "1000", '8' }, { "1001", '9' }, { "1010", 'A' }, { "1011", 'B' }, { "1100", 'C' }, { "1101", 'D' },
+  { "1110", 'E' }, { "1111", 'F' }
+};
+
+QMap<char, QString> Char2StringMap = {
+  { 0x0, "0000" }, { 0x1, "0001" }, { 0x2, "0010" }, { 0x3, "0011" }, { 0x4, "0100" }, { 0x5, "0101" }, { 0x6, "0110" },
+  { 0x7, "0111" }, { 0x8, "1000" }, { 0x9, "1001" }, { 0xA, "1010" }, { 0xB, "1011" }, { 0xC, "1100" }, { 0xD, "1101" },
+  { 0xE, "1110" }, { 0xF, "1111" }
+};
+}
 
 
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
+
 
 void
 bitShiftLeft128(quint64 &ph, quint64 &pl, const quint8 n)
@@ -853,7 +871,7 @@ hexdump2(const QByteArray &iba, QByteArray &oba)
   int totallines;
   int cpl = 16;   // characters per line
 
-  totallines = (iba.size() + cpl) / cpl;
+  totallines = (iba.size() + cpl - 1) / cpl;
 
   QBuffer buffer(&oba);
 
@@ -1102,8 +1120,13 @@ QByteArrayXor(const QByteArray &op1, const QByteArray &op2)
 }
 
 
+//
+// convert a ascii string into binary string, which only contains '1' and '0'
+// it will pre-append '0' to make sure the whole string can be divided into 4-chars segment
+//
+
 QByteArray
-AsciiString2Binary(const QByteArray &ba)
+AsciiString2BinaryStr(const QByteArray &ba)
 {
   QByteArray res;
 
@@ -1118,16 +1141,50 @@ AsciiString2Binary(const QByteArray &ba)
     }
   }
 
-  res.prepend('0', res.size() % 8);
+  if (res.size() % 4)
+  {
+    res.prepend(4 - res.size() % 4, '0');
+  }
+
+  return res;
+} // AsciiString2BinaryStr
+
+
+QByteArray
+AsciiBinaryStr2HexStr(const QByteArray &ba)
+{
+  QByteArray binStr = AsciiString2BinaryStr(ba);
+  QByteArray res;
+  int        len = binStr.size();
+
+  for (int i = 0; i < len; i += 4)
+  {
+    QByteArray sub = binStr.mid(i, 4);
+    res.append(String2CharMap[QString(sub)]);
+  }
+
   return res;
 }
 
 
-QByteArray
-Ascii2HexStr(const QByteArray &ba)
+QString
+Bytes2BinaryStr(const QByteArray &ba)
 {
-  QByteArray binStr = AsciiString2Binary(ba);
+  if (ba.isEmpty())
+  {
+    return "";
+  }
 
-  return binStr;
+  QString res;
+
+  for (int i = 0; i < ba.size(); i++)
+  {
+    res += Char2StringMap[(ba[i] & 0xF0) >> 4];
+    res += " ";
+    res += Char2StringMap[(ba[i] & 0x0F)];
+    res += " ";
+  }
+
+  return res.simplified();
 }
 } // namespace utils

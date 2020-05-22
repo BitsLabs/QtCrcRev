@@ -277,18 +277,6 @@ MainWindow::~MainWindow()
     delete m_crcFinderSolverList.takeFirst();
   }
 
-  if (m_hexDumpQByteArrayThread.isRunning())
-  {
-    m_hexDumpQByteArrayThread.terminate();
-    m_hexDumpQByteArrayThread.wait();
-  }
-
-  if (m_formatInputDataThread.isRunning())
-  {
-    m_formatInputDataThread.terminate();
-    m_formatInputDataThread.wait();
-  }
-
   if (m_crcCalcThread.isRunning())
   {
     m_crcCalcThread.requestInterruption();
@@ -452,7 +440,7 @@ MainWindow::on_testsignale()
 void
 MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray &data)
 {
-  crcCalcTab_.setPreviewData(data);
+  //crcCalcTab_.setPreviewData(data);
   // pushHexDumpQByteArrayOnThread(data);
   ui_->crcCalcHexViewCheckBox->setChecked(true);
   ui_->crcCalcInputPlainTextEdit->setReadOnly(true);

@@ -33,7 +33,7 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
     if (  (width <= 128)
        && (width >= 2))
     {
-      m_widthStr = ws;
+      widthStr_ = ws;
       m_inputParams.width = static_cast<quint8>(width);
       m_widthValue        = static_cast<quint8>(width);
       setMaskAndHighBitValue(static_cast<const quint8>(width));
@@ -79,9 +79,9 @@ CrcCalcTab::setParamPolyString(const QString &polystr, const CrcPolyRepr &rep)
       return ErrorCode::kERROR_CRC_POLYNOMINAL_NORMAL_LAST_BIT_IS_NOT_SET;
     }
 
-    m_activePolyStr      = pstr;
+    activePolyStr_       = pstr;
     m_activePolyValue    = poly;
-    m_activePolyRep      = rep;
+    activePolyRep_       = rep;
     m_inputParams.poly   = static_cast<quint64>(m_normalPolyValue & (~Q_UINT64_C(0)));
     m_inputParams.poly_h = static_cast<quint64>(m_normalPolyValue >> 64);
     return ErrorCode::kERROR_NO_ERROR;
@@ -150,71 +150,82 @@ CrcCalcTab::setParamXorOutString(const QString &xorstr)
 
 
 void
-CrcCalcTab::setPreviewDataType(const CrcDataType type)
+CrcCalcTab::setInputDataType(const CrcDataType type)
 {
-  m_previewDataType = type;
+  inputDataType_ = type;
 }
 
 
 void
-CrcCalcTab::setInputDataTypeStr(const QString &dataType)
+CrcCalcTab::setInputDataType(const QString &dataType)
 {
-  if (dataType.startsWith(constants::kDataTypeHexByteString, Qt::CaseInsensitive))
+  if (dataType.startsWith(constants::kPlainHexString, Qt::CaseInsensitive))
   {
-    m_previewDataType = CrcDataType::kDATATYPE_HEX_STRING;
+    inputDataType_ = CrcDataType::kDATATYPE_HEX_STRING;
   }
-  else if (dataType.startsWith(constants::kDataTypeBinaryData, Qt::CaseInsensitive))
+  else if (dataType.startsWith(constants::kBinaryData, Qt::CaseInsensitive))
   {
-    m_previewDataType = CrcDataType::kDATATYPE_ASCII_STRING;
+    inputDataType_ = CrcDataType::kDATATYPE_BINARY_DATA;
+  }
+  else if (dataType.startsWith(constants::kPlainASCIIString, Qt::CaseInsensitive))
+  {
+    inputDataType_ = CrcDataType::kDATATYPE_ASCII_STRING;
+  }
+  else if (dataType.startsWith(constants::kPlainBinaryString, Qt::CaseInsensitive))
+  {
+    inputDataType_ = CrcDataType::kDATATYPE_BINARY_STRING;
   }
   else
   {
-    m_previewDataType = CrcDataType::kDATATYPE_UNKNOWN;
+    inputDataType_ = CrcDataType::kDATATYPE_UNKNOWN;
   }
-}
+} // CrcCalcTab::setInputDataType
 
 
 void
 CrcCalcTab::setInputDataFromFile(bool fromfile)
 {
-  m_inputFromFile = fromfile;
+  inputDataFromFile_ = fromfile;
 }
 
 
 bool
 CrcCalcTab::getInputDataFromFile() const
 {
-  return m_inputFromFile;
+  return inputDataFromFile_;
 }
 
 
 void
 CrcCalcTab::setInputFileName(const QString &filename)
 {
-  m_inputFileName = filename;
+  inputFileName_ = filename;
 }
 
 
 void
 CrcCalcTab::setInputFileName(const char *filename)
 {
-  m_inputFileName = QString(filename);
+  inputFileName_ = QString(filename);
 }
 
 
 QString
 CrcCalcTab::getInputFileName() const
 {
-  return m_inputFileName;
+  return inputFileName_;
 }
 
 
+#if 0
 void
 CrcCalcTab::setPreviewData(const QByteArray &ba)
 {
-  m_previewData = ba;
+  directInputPreviewData_ = ba;
 }
 
+
+#endif
 
 void
 CrcCalcTab::setAlgorithmName(const QString &name)
@@ -226,7 +237,7 @@ CrcCalcTab::setAlgorithmName(const QString &name)
 QString
 CrcCalcTab::generateCustomAlgorithmName()
 {
-  return "CRC-" + m_widthStr + "/" + getParamPolyString(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
+  return "CRC-" + widthStr_ + "/" + getParamPolyString(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
 }
 
 
@@ -234,11 +245,11 @@ void
 CrcCalcTab::setAlgorithmParameters(const CrcParams &params)
 {
   m_inputParams = params;
-  m_widthStr    = QString::number(params.width, 10);
+  widthStr_     = QString::number(params.width, 10);
   m_widthValue  = params.width;
 
   m_activePolyValue = utils::compose128(params.poly_h, params.poly);
-  m_activePolyRep   = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  activePolyRep_    = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
   updateAllPolynominalsValue(m_activePolyValue, CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
   m_activeInitValue    = utils::compose128(params.init_h, params.init);
   m_activeInitIsDirect = true;
@@ -270,7 +281,7 @@ CrcCalcTab::setParamCheckValue(const uint128_t &check)
 void
 CrcCalcTab::clearInputData()
 {
-  m_previewData.clear();
+  directInputPreviewData_.clear();
 }
 
 
@@ -381,7 +392,7 @@ CrcCalcTab::updateAllInitialsValue(uint128_t &init, bool isdirect)
   {
     m_directInitValue    = init;
     m_nondirectInitValue =
-    utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
+      utils::DirectInit2NondirectInit128(m_normalPolyValue, m_directInitValue, m_inputParams.width);
   }
   else
   {
@@ -415,23 +426,51 @@ CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 
 
 QByteArray
+CrcCalcTab::getDirectInputData() const
+{
+  return directInputData_;
+}
+
+
+void
+CrcCalcTab::setDirectInputData(const QByteArray &directInputData)
+{
+  directInputData_ = directInputData;
+}
+
+
+QByteArray
+CrcCalcTab::getDirectInputPreviewData() const
+{
+  return directInputPreviewData_;
+}
+
+
+void
+CrcCalcTab::setDirectInputPreviewData(const QByteArray &directInputPreviewData)
+{
+  directInputPreviewData_ = directInputPreviewData;
+}
+
+
+QByteArray
 CrcCalcTab::getInputRawData() const
 {
-  return m_previewData;
+  return directInputPreviewData_;
 }
 
 
 void
 CrcCalcTab::setInputRawData(const QByteArray &inputRawData)
 {
-  m_previewData = inputRawData;
+  directInputPreviewData_ = inputRawData;
 }
 
 
 void
 CrcCalcTab::clearInputRawData()
 {
-  m_previewData.clear();
+  directInputPreviewData_.clear();
 }
 
 
@@ -494,28 +533,28 @@ CrcCalcTab::setCrcResultVal(const uint128_t &crcResultVal)
 CrcPolyRepr
 CrcCalcTab::getActivePolyRep() const
 {
-  return m_activePolyRep;
+  return activePolyRep_;
 }
 
 
 void
 CrcCalcTab::setActivePolyRep(const CrcPolyRepr &activePolyRep)
 {
-  m_activePolyRep = activePolyRep;
+  activePolyRep_ = activePolyRep;
 }
 
 
 QString
 CrcCalcTab::getActivePolyStr() const
 {
-  return m_activePolyStr;
+  return activePolyStr_;
 }
 
 
 void
 CrcCalcTab::setActivePolyStr(const QString &activePolyStr)
 {
-  m_activePolyStr = activePolyStr;
+  activePolyStr_ = activePolyStr;
 }
 
 
@@ -564,21 +603,21 @@ CrcCalcTab::setHexDumpStr(const QString &hexDumpStr)
 const std::vector<CrcParams>&
 CrcCalcTab::getAlgorithms() const
 {
-  return m_algorithms;
+  return algorithms_;
 }
 
 
 void
 CrcCalcTab::setAlgorithms(const std::vector<CrcParams> &algorithms)
 {
-  m_algorithms = algorithms;
+  algorithms_ = algorithms;
 }
 
 
 std::shared_ptr<QMap<QString, CrcParams>>
 CrcCalcTab::getAlgorithmsMap() const
 {
-  return m_algorithmsMap;
+  return algorithmsMap_;
 }
 
 
@@ -586,7 +625,7 @@ void
 CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
                              &algorithmsMap)
 {
-  m_algorithmsMap = algorithmsMap;
+  algorithmsMap_ = algorithmsMap;
   // sort by width first, then by name string
   auto comparefunc = [] (const CrcParams &a, const CrcParams &b)
   {
@@ -600,12 +639,12 @@ CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
     }
   };
 
-  for (auto item : (*m_algorithmsMap))
+  for (auto item : (*algorithmsMap_))
   {
-    m_algorithms.push_back(item);
+    algorithms_.push_back(item);
   }
 
-  sort(m_algorithms.begin(), m_algorithms.end(), comparefunc);
+  sort(algorithms_.begin(), algorithms_.end(), comparefunc);
 } // CrcCalcTab::setAlgorithmsMap
 
 
@@ -629,14 +668,14 @@ CrcCalcTab::getParamXorOutString() const
 QByteArray
 CrcCalcTab::getInputDataByteArray() const
 {
-  return m_previewData;
+  return directInputPreviewData_;
 }
 
 
 QString
 CrcCalcTab::getInputDataStr() const
 {
-  return QString(m_previewData);
+  return QString(directInputPreviewData_);
 }
 
 
@@ -758,59 +797,16 @@ CrcCalcTab::getInputFileDir() const
 
 
 CrcDataType
-CrcCalcTab::getCurrentInputDataType() const
+CrcCalcTab::getInputDataType() const
 {
-  return m_previewDataType;
+  return inputDataType_;
 }
-
-
-QString
-CrcCalcTab::getInputDataTypeStr(const int index) const
-{
-  QString res = "";
-
-  switch (index)
-  {
-    case 0:
-      res = constants::kDataTypeAsciiString;
-      break;
-
-    case 1:
-      res = constants::kDataTypeHexByteString;
-      break;
-
-    case 2:
-      res = constants::kDataTypeBinaryData;
-      break;
-
-    default:
-      res = "";
-  }
-
-  return res;
-} // CrcCalcTab::getInputDataTypeStr
 
 
 QString
 CrcCalcTab::getCurrentInputDataTypeStr() const
 {
-  QString res = "";
-
-  switch (m_previewDataType)
-  {
-    case CrcDataType::kDATATYPE_HEX_STRING:
-      res = constants::kDataTypeHexByteString;
-      break;
-
-    case CrcDataType::kDATATYPE_ASCII_STRING:
-      res = constants::kDataTypeBinaryData;
-      break;
-
-    default:
-      res = "";
-  }
-
-  return res;
+  return constants::kInputDataTypeMap[inputDataType_];
 }
 
 
@@ -818,7 +814,7 @@ void
 CrcCalcTab::getActiveParamPolyString(QString &polystr, CrcPolyRepr &rep) const
 {
   polystr = utils::uint128ToHexString(m_activePolyValue, m_widthValue);
-  rep     = m_activePolyRep;
+  rep     = activePolyRep_;
 }
 
 
@@ -826,7 +822,7 @@ void
 CrcCalcTab::getActiveParamPolyValue(uint128_t &polyval, CrcPolyRepr &rep) const
 {
   polyval = m_activePolyValue;
-  rep     = m_activePolyRep;
+  rep     = activePolyRep_;
 }
 
 
