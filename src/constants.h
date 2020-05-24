@@ -10,8 +10,8 @@
 #include "crcsolver.h"
 #include "common_defs.h"
 namespace constants {
-constexpr std::size_t  kFlagInputFromFile    = (1 << 0);
-constexpr std::size_t  kFlagIgnoreLineBreak  = (1 << 1);
+constexpr std::size_t  kFlagInputFromFile     = (1 << 0);
+constexpr std::size_t  kFlagRemoveLineEndings = (1 << 1);
 constexpr std::size_t  kOneKiloBytes         = 1024;
 constexpr std::size_t  kOneMegaBytes         = kOneKiloBytes * kOneKiloBytes;
 constexpr std::size_t  kMaxMemorySize        = kOneMegaBytes * 10;

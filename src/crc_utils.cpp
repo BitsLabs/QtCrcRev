@@ -15,16 +15,22 @@
 
 
 namespace {
-QMap<QString, char> String2CharMap = {
+QMap<QString, char>  String2CharMap = {
   { "0000", '0' }, { "0001", '1' }, { "0010", '2' }, { "0011", '3' }, { "0100", '4' }, { "0101", '5' }, { "0110", '6' },
   { "0111", '7' }, { "1000", '8' }, { "1001", '9' }, { "1010", 'A' }, { "1011", 'B' }, { "1100", 'C' }, { "1101", 'D' },
   { "1110", 'E' }, { "1111", 'F' }
 };
 
-QMap<char, QString> Char2StringMap = {
+QMap<char, QString>  Char2StringMap = {
   { 0x0, "0000" }, { 0x1, "0001" }, { 0x2, "0010" }, { 0x3, "0011" }, { 0x4, "0100" }, { 0x5, "0101" }, { 0x6, "0110" },
   { 0x7, "0111" }, { 0x8, "1000" }, { 0x9, "1001" }, { 0xA, "1010" }, { 0xB, "1011" }, { 0xC, "1100" }, { 0xD, "1101" },
   { 0xE, "1110" }, { 0xF, "1111" }
+};
+
+QMap<QChar, QString> Char2StringMap2 = {
+  { '0', "0000" }, { '1', "0001" }, { '2', "0010" }, { '3', "0011" }, { '4', "0100" }, { '5', "0101" }, { '6', "0110" },
+  { '7', "0111" }, { '8', "1000" }, { '9', "1001" }, { 'A', "1010" }, { 'B', "1011" }, { 'C', "1100" }, { 'D', "1101" },
+  { 'E', "1110" }, { 'F', "1111" }
 };
 }
 
@@ -809,8 +815,6 @@ uint128ToHexString(const uint128_t &data, const quint8 bits)
   if (ph)
   {
     /*INDENT_DISABLE*/
-    LOG_INFO("ph = 0x%llX",ph);
-    LOG_INFO("pl = 0x%llX",pl);
     return QString("%1").arg(ph, nibbles-16, 16, QChar('0')).toUpper() +
            QString("%1").arg(pl, 16,    16, QChar('0')).toUpper();
     /*INDENT_ENABLE*/
@@ -818,7 +822,6 @@ uint128ToHexString(const uint128_t &data, const quint8 bits)
   else
   {
     // lsb 64bits characters
-    LOG_INFO("pl = 0x%llX", pl);
     return QString("%1").arg(pl, nibbles, 16, QChar('0')).toUpper();
   }
 } // uint128ToHexString
@@ -1186,5 +1189,20 @@ Bytes2BinaryStr(const QByteArray &ba)
   }
 
   return res.simplified();
+}
+
+
+QString
+HexString2BinaryStr(const QString hexstr)
+{
+  QString res;
+  QString upper = hexstr.toUpper();
+
+  for (int i = 0; i < hexstr.size(); i++)
+  {
+    res += Char2StringMap2[upper.at(i)] + " ";
+  }
+
+  return res.trimmed();
 }
 } // namespace utils

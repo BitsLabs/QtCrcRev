@@ -519,7 +519,7 @@ QGroupBox::title {
                <item row="2" column="5">
                 <widget class="QRadioButton" name="polyKoopmanRepRadioButton">
                  <property name="text">
-                  <string>&amp;Koopman</string>
+                  <string>Reversed reciprocal (Koopman)</string>
                  </property>
                  <attribute name="buttonGroup">
                   <string notr="true">crcPolyRepGrp</string>
@@ -772,7 +772,7 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="1" column="3">
-                <widget class="QPushButton" name="crcCalcExportToFilePushButton">
+                <widget class="QPushButton" name="crcCalcSaveResultPushButton">
                  <property name="text">
                   <string>Save Result</string>
                  </property>
@@ -1918,7 +1918,7 @@ QGroupBox::title {
   <tabstop>crcCalcInputPlainTextEdit</tabstop>
   <tabstop>crcCalcResultLineEdit</tabstop>
   <tabstop>crcCpToClpBtn</tabstop>
-  <tabstop>crcCalcExportToFilePushButton</tabstop>
+  <tabstop>crcCalcSaveResultPushButton</tabstop>
   <tabstop>crcCalcShowLookupTablePushButton</tabstop>
   <tabstop>crcGenerateSourceCodePushButton</tabstop>
   <tabstop>crcResetPushButton</tabstop>
@@ -1951,10 +1951,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcPolyRepGrp"/>
   <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcInputGrp"/>
+  <buttongroup name="buttonGroup"/>
  </buttongroups>
 </ui>

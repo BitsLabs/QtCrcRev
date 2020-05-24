@@ -60,7 +60,7 @@ MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
   , m_crcIsCalculating(false)
-  , m_crcFinderSolverState(CrcSolverState::kCRC_SOLVER_STATE_READY)
+  , m_crcFinderSolverState(CrcSolverState::kSTATE_READY)
   , m_crcFinderShowResultsDialog(true)
 {
   setWindowTitle(PRODUCT_PRODUCT_NAME);
@@ -335,8 +335,8 @@ void
 MainWindow::closeEvent(QCloseEvent *event)
 {
   if (  m_crcIsCalculating
-     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
-     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING))
+     || (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
+     || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -368,7 +368,7 @@ MainWindow::closeEvent(QCloseEvent *event)
 
         if (solver)
         {
-          solver->setState(CrcSolverState::kCRC_SOLVER_STATE_READY);
+          solver->setState(CrcSolverState::kSTATE_READY);
         }
       }
 
@@ -440,7 +440,7 @@ MainWindow::on_testsignale()
 void
 MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray &data)
 {
-  //crcCalcTab_.setPreviewData(data);
+  // crcCalcTab_.setPreviewData(data);
   // pushHexDumpQByteArrayOnThread(data);
   ui_->crcCalcHexViewCheckBox->setChecked(true);
   ui_->crcCalcInputPlainTextEdit->setReadOnly(true);
@@ -765,8 +765,8 @@ MainWindow::setupTooltips()
   ui_->polyKoopmanRepRadioButton->setToolTip(TIPS_KOOPMAN_POLYNOMIAL);
   ui_->polyKoopmanRepRadioButton->setToolTipDuration(TIPS_DURATION_MS);
 
-  ui_->crcCalcExportToFilePushButton->setToolTip(tr("Export result to file"));
-  ui_->crcCalcExportToFilePushButton->setToolTipDuration(TIPS_DURATION_MS);
+  ui_->crcCalcSaveResultPushButton->setToolTip(tr("Export result to file"));
+  ui_->crcCalcSaveResultPushButton->setToolTipDuration(TIPS_DURATION_MS);
 }
 
 
@@ -805,4 +805,3 @@ MainWindow::registerDataType()
   qRegisterMetaType<quint64>("quint64");
   qRegisterMetaType<QByteArray>("QByteArray");
 }
-

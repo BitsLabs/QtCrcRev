@@ -19,7 +19,7 @@
   TypeName&operator=(const TypeName&) = delete
 
 /// List of input data type, case insensitive
-enum class CrcDataType : quint32
+enum class CrcDataType : quint8
 {
   kDATATYPE_HEX_STRING    = 0,  ///< applied to both file input and direct input, only 0-9 and A-F are allowed.
   kDATATYPE_ASCII_STRING  = 1,  ///< applied to both file input and direct input, EOL will be ignored, all other whitespaces remain.
@@ -30,7 +30,7 @@ enum class CrcDataType : quint32
 
 
 /// List of supported numeral system
-enum class NumeralSystem : quint32
+enum class NumeralSystem : quint8
 {
   kNUMERAL_SYSTEM_HEX  = 0,     ///< Hexadecimal numerals
   kNUMERAL_SYSTEM_DEC  = 1,     ///< Decimal numerals
@@ -41,11 +41,29 @@ enum class NumeralSystem : quint32
 
 
 /// List of tabs
-enum class TabIndex : quint32
+enum class TabIndex : quint8
 {
   kTAB_INDEX_CRC_CALULATOR = 0,     ///< CRC Calculator tab
   kTAB_INDEX_CRC_FINDER    = 1,     ///< CRC finder tab
   kTAB_INDEX_MAX           = 2
+};
+
+
+enum class CrcSolverType : quint8
+{
+  kTYPE_CALC,
+  kTYPE_FIND,
+  kTYPE_UNKNOWN
+};
+
+
+enum class CrcSolverState : quint8
+{
+  kSTATE_NULL    = 0,
+  kSTATE_READY   = 1,
+  kSTATE_PAUSED  = 2,
+  kSTATE_WORKING = 3,
+  kSTATE_UNKNOWN = 4
 };
 
 

@@ -7,7 +7,7 @@
 WorkInProgressDialog::WorkInProgressDialog(QWidget *parent)
   : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
   , ui(new Ui::WorkInProgressDialog)
-  , m_paused(false)
+  , paused_(false)
 {
   ui->setupUi(this);
   connect(ui->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
@@ -39,29 +39,29 @@ WorkInProgressDialog::on_updateGuiInfo(const QString        &op,
 
   switch (runningstate)
   {
-    case CrcSolverState::kCRC_SOLVER_STATE_READY:
+    case CrcSolverState::kSTATE_READY:
       ui->wipPausePushButton->setEnabled(false);
       ui->wipBackgroundPushButton->setEnabled(false);
       ui->wipStopPushButton->setEnabled(false);
       ui->wipClosePushButton->setFocus();
       break;
 
-    case CrcSolverState::kCRC_SOLVER_STATE_PAUSED:
+    case CrcSolverState::kSTATE_PAUSED:
       ui->wipPausePushButton->setEnabled(true);
       ui->wipPausePushButton->setText(tr("Resume"));
       ui->wipStopPushButton->setEnabled(true);
       ui->wipBackgroundPushButton->setEnabled(false);
       ui->wipPausePushButton->setFocus();
-      m_paused = true;
+      paused_ = true;
       break;
 
-    case CrcSolverState::kCRC_SOLVER_STATE_WORKING:
+    case CrcSolverState::kSTATE_WORKING:
       ui->wipPausePushButton->setEnabled(true);
       ui->wipPausePushButton->setText(tr("Pause"));
       ui->wipBackgroundPushButton->setEnabled(true);
       ui->wipStopPushButton->setEnabled(true);
       ui->wipClosePushButton->setFocus();
-      m_paused = false;
+      paused_ = false;
       break;
 
     default:
@@ -69,8 +69,8 @@ WorkInProgressDialog::on_updateGuiInfo(const QString        &op,
       ui->wipBackgroundPushButton->setEnabled(false);
       ui->wipStopPushButton->setEnabled(false);
       ui->wipClosePushButton->setFocus();
-  }
-}
+  } // switch
+} // WorkInProgressDialog::on_updateGuiInfo
 
 
 void
@@ -88,33 +88,34 @@ WorkInProgressDialog::on_wipClosePushButton_clicked()
 void
 WorkInProgressDialog::on_wipPausePushButton_clicked()
 {
-  if (!m_paused)
+  if (!paused_)
   {
 // ui->wipPausePushButton->setText(tr("Resume"));
-    m_paused = true;
+    paused_ = true;
   }
   else
   {
     // ui->wipPausePushButton->setText(tr("Pause"));
-    m_paused = false;
+    paused_ = false;
   }
 
-  emit wipPausePushButtonClicked(m_paused);
-  LOG_INFO("  emit wipPausePushButtonClicked(%d)", m_paused);
+  emit wipPausePushButtonClicked(paused_);
+
+  LOG_INFO("  emit wipPausePushButtonClicked(%d)", paused_);
 }
 
 
 wipDialogType
 WorkInProgressDialog::type() const
 {
-  return m_type;
+  return type_;
 }
 
 
 void
 WorkInProgressDialog::setType(const wipDialogType &type)
 {
-  m_type = type;
+  type_ = type;
 }
 
 
@@ -134,4 +135,18 @@ WorkInProgressDialog::on_wipStopPushButton_clicked()
   }
 
   emit wipStopPushButtonClicked();
+}
+
+
+bool
+WorkInProgressDialog::paused() const
+{
+  return paused_;
+}
+
+
+void
+WorkInProgressDialog::setPaused(bool paused)
+{
+  paused_ = paused;
 }

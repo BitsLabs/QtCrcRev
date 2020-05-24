@@ -164,6 +164,7 @@ private:
   bool crcFinderValidateInitFinalStr(const QString &str, bool init, int width);
   bool crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, int width, int id1, int id2);
   void crcCalcUpdateInputDataCombox(const bool isFileInput);
+  QByteArray processCrcCalcDirectInputText();
 public slots:
   void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
   void on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
@@ -194,7 +195,7 @@ private slots:
   void on_openFileMenu();
   void on_openRecentFileMenu();
   void on_aboutMenu();
-  void on_crcCalcExportToFilePushButton_clicked(bool checked);
+  void on_crcCalcSaveResultPushButton_clicked();
   void on_crcToolButton_clicked();
   void on_hashToolButton_clicked();
   void on_utilsToolButton_clicked();

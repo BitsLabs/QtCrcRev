@@ -45,8 +45,8 @@ void
 MainWindow::on_crcFinderStartPushButton_clicked()
 {
   // confirm the stop requst if we are still in searching process
-  if (  (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
-     || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING))
+  if (  (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
+     || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING))
   {
     crcFinderConfirmStopSearch();
     return;
@@ -162,7 +162,7 @@ MainWindow::on_crcFinderStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
     runCrcSearchPolyThreads(data1,
                             data2,
                             crcFinderTab_.widthVal(),
@@ -211,7 +211,7 @@ MainWindow::on_crcFinderStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
 
     if (l1 == l2)
     {
@@ -344,7 +344,7 @@ MainWindow::on_crcFinderSearchCompleted(int tag)
         QMessageBox::information(this, QCoreApplication::applicationName(), msg);
       }
 
-      m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_READY;
+      m_crcFinderSolverState = CrcSolverState::kSTATE_READY;
     }
   }
   else
@@ -412,8 +412,8 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
   if (  thread
      && thread->isRunning()
      && solver
-     && (  (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_PAUSED)
-        || (m_crcFinderSolverState == CrcSolverState::kCRC_SOLVER_STATE_WORKING)))
+     && (  (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
+        || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING)))
   {
     WorkInProgressDialog *wipdialog = new (std::nothrow) WorkInProgressDialog(this);
     // need refactor this piece into a function
@@ -508,11 +508,11 @@ MainWindow::on_crcWipPausePushButtonClicked(bool paused)
 {
   if (paused)
   {
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_PAUSED;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_PAUSED;
   }
   else
   {
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
   }
 
   emit pauseCrcPolySearchSig(paused);
@@ -961,7 +961,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     int  tag = (total << 8) | i;
     emit startCrcSearchPolySig(data1, data2, width, polystart, polyend, refin, refout, tag);
     ui_->crcFinderStartPushButton->setText("Stop Search");
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
   }
 } // MainWindow::runCrcSearchPolyThreads
 
@@ -1056,6 +1056,6 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
     int  tag = (total << 8) | i;
     emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
     ui_->crcFinderStartPushButton->setText("Stop Search");
-    m_crcFinderSolverState = CrcSolverState::kCRC_SOLVER_STATE_WORKING;
+    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
   }
 } // MainWindow::runCrcSearchParamsThreads

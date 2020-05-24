@@ -68,4 +68,5 @@ QByteArray             QByteArrayXor(const QByteArray &op1, const QByteArray &op
 QByteArray             AsciiString2BinaryStr(const QByteArray &ba);
 QByteArray             AsciiBinaryStr2HexStr(const QByteArray &ba);
 QString                Bytes2BinaryStr(const QByteArray &ba);
+QString                HexString2BinaryStr(const QString hexstr);
 } // namespace utils

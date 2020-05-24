@@ -81,17 +81,6 @@ enum class CrcPolyRepr
   kCRC_POLY_REPR_UNKNOWN
 };
 
-
-enum class CrcSolverState
-{
-  kCRC_SOLVER_STATE_NULL,
-  kCRC_SOLVER_STATE_READY,
-  kCRC_SOLVER_STATE_PAUSED,
-  kCRC_SOLVER_STATE_WORKING,
-  kCRC_SOLVER_STATE_UNKNOWN
-};
-
-
 Q_DECLARE_METATYPE(CrcSolverState);
 
 enum class CrcMethod
@@ -102,14 +91,6 @@ enum class CrcMethod
 };
 
 
-enum class CrcSolverType
-{
-  kCRC_SOLVER_TYPE_CALC,
-  kCRC_SOLVER_TYPE_FIND,
-  kCRC_SOLVER_TYPE_UNKNOWN
-};
-
-
 class CrcSolver : public QObject
 {
   Q_OBJECT
@@ -117,38 +98,64 @@ public:
   CrcSolver();
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
-  uint128_t      calcCRC(const QByteArray &inData, std::size_t &processed);
-  uint128_t      calcCRC(const QString &filename, const CrcDataType type, std::size_t &bytes);
-  uint128_t      calculateCheck();
-  quint64        *getLookupTable() const;
-  quint64        *getReflectedLookupTable() const;
-  QString        getLookupTableStr() const;
-  QString        getSlicingBy8LookupTableStr() const;
-  bool           exportLookupTableToFile(const QString &filename);
-  bool           generateSourceCodeToFile(const QString &dirname, const QString &name);
-  void           setupCrcModel(const CrcParams &param);
+  uint128_t          calcCRC(const QByteArray &inData, std::size_t &processed);
+  uint128_t          calcCRC(const QString &filename, const CrcDataType type, std::size_t &bytes);
+  uint128_t          calculateCheck();
+  quint64            *getLookupTable() const;
+  quint64            *getReflectedLookupTable() const;
+  QString            getLookupTableStr() const;
+  QString            getSlicingBy8LookupTableStr() const;
+  bool               exportLookupTableToFile(const QString &filename);
+  bool               generateSourceCodeToFile(const QString &dirname, const QString &name);
+  void               setupCrcModel(const CrcParams &param);
 
-  bool           getId() const;
-  void           setId(int id);
+  bool               getId() const;
+  void               setId(int id);
 
-  CrcSolverState getState() const;
-  void           setState(const CrcSolverState &state);
+  CrcSolverState     getState() const;
+  void               setState(const CrcSolverState &state);
 
-  CrcSolverType  getType() const;
-  void           setType(const CrcSolverType &type);
+  CrcSolverType      getType() const;
+  void               setType(const CrcSolverType &type);
+  QString            getModelName() const;
+  void               setModelName(const QString &modelName);
+
+  model_t            getModel() const;
+  void               setModel(const model_t &model);
+
+  int                getMyId() const;
+  void               setMyId(int myId);
+
+  QVector<uint128_t> getTableByte128() const;
+  void               setTableByte128(const QVector<uint128_t> &tableByte128);
+
+  QVector<uint128_t> getTableWord128() const;
+  void               setTableWord128(const QVector<uint128_t> &tableWord128);
+
+  QVector<uint128_t> getTable128() const;
+  void               setTable128(const QVector<uint128_t> &table128);
+
+  int                getTblIdxWidth() const;
+  void               setTblIdxWidth(int tblIdxWidth);
+
+  int                getSliceBy() const;
+  void               setSliceBy(int sliceBy);
+
+  int                getCrcShift() const;
+  void               setCrcShift(int crcShift);
 private:
-  QString            m_modelName;
-  model_t            m_model;
-  int                m_myId;
-  CrcSolverType      m_type;
-  CrcSolverState     m_state;
-  QVector<uint128_t> m_table_byte128;
-  QVector<uint128_t> m_table_word128;
-  QVector<uint128_t> m_table128;
-  quint64            m_table64[256];
-  int                m_tblIdxWidth;
-  int                m_sliceBy;
-  int                m_crcShift;
+  QString            modelName_;
+  model_t            model_;
+  int                myId_;
+  CrcSolverType      type_;
+  CrcSolverState     state_;
+  QVector<uint128_t> tableByte128_;
+  QVector<uint128_t> tableWord128_;
+  QVector<uint128_t> table128_;
+  quint64            table64_[256];
+  int                tblIdxWidth_;
+  int                sliceBy_;
+  int                crcShift_;
 signals:
   void dumpQByteArrayDoneSig(const QString &text);
   void crcCalculationDoneSig(const uint128_t &result, std::size_t processed, bool reason);
