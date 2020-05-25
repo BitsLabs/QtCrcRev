@@ -1118,13 +1118,10 @@ MainWindow::on_crcCalcSaveResultPushButton_clicked()
     {
       case CrcDataType::kDATATYPE_ASCII_STRING:
         contents += QString(crcCalcTab_.getDirectInputData().toStdString().c_str());
-        contents += "\n";
         break;
 
       case CrcDataType::kDATATYPE_BINARY_STRING:
         contents += utils::Bytes2BinaryStr(crcCalcTab_.getDirectInputData());
-        contents += "\n";
-
         break;
 
       case CrcDataType::kDATATYPE_HEX_STRING:
@@ -1136,6 +1133,7 @@ MainWindow::on_crcCalcSaveResultPushButton_clicked()
     }
   }
 
+  contents += "\n";
   contents += "Data Type : " + constants::kInputDataTypeMap[crcCalcTab_.getInputDataType()] + "\n";
   contents += "\n";
   contents += "CRC Value (HEX): 0x" + crcCalcTab_.getCrcResultHexStr();
@@ -1143,7 +1141,8 @@ MainWindow::on_crcCalcSaveResultPushButton_clicked()
 
   contents += "CRC Value (BIN): " + crcCalcTab_.getCrcResultBinStr();
   contents += "\n";
-  LOG_INFO("content for file is: %s", contents.toStdString().c_str());
+
+  contents += "\n######################## END ########################\n";
 
   QString fileName =
     QFileDialog::getSaveFileName(this,
