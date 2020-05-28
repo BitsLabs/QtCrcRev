@@ -125,7 +125,7 @@ private:
   void        crcCalcUpdateParamsGroupUI(const CrcParams &params);
   void        polyReprentationRadioButtonClicked(const CrcPolyRepr &rep);
   void        initValueTypeRadioButtonClicked(const bool &isdirect);
-  CrcPolyRepr getCurrentGuiPolyRep() const;
+  CrcPolyRepr getCurrentSelectedPolyRep() const;
   bool        isCurrentGuiInitDirect() const;
   CrcDataType crcCalcGetCurrentDataTypeOption() const;
   bool        textFileHasMultipleLines(const QString &fileName);
@@ -175,8 +175,8 @@ public slots:
   void on_updateStatusBarMessage(const QString &message, const int timeout);
   void crcFinderSearchThreadsFinished();
 private slots:
-  void on_crcResetPushButton_clicked();
-  void on_crcCalculatePushButton_clicked();
+  void on_crcCalcResetPushButton_clicked();
+  void on_crcCalcCalculatePushButton_clicked();
   void on_crcCalcShowLookupTablePushButton_clicked();
   void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
   void on_polyNormalRepRadioButton_clicked(bool checked);
@@ -289,7 +289,6 @@ private:
   CrcCalcTab     crcCalcTab_;
   CrcFinderTab   crcFinderTab_;
   // TODO need assign state for each tab
-  bool           m_crcIsCalculating;
   CrcSolverState m_crcFinderSolverState;
   bool           m_crcFinderShowResultsDialog;
 }; // class MainWindow

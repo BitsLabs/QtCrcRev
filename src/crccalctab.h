@@ -56,109 +56,110 @@ public:
   QString                                   getAlgorithmName() const;
   void                                      setAlgorithmParameters(const CrcParams &params);
   CrcParams                                 getAlgorithmParameters() const;
+
   void                                      clearInputData();
-  std::shared_ptr<QMap<QString, CrcParams>> getAlgorithmsMap() const;
+  std::shared_ptr<QMap<QString, CrcParams>> algorithmsMap() const;
   void                                      setAlgorithmsMap(const std::shared_ptr<QMap<QString,
                                                                                         CrcParams>> &algorithmsMap);
-  const std::vector<CrcParams>              &getAlgorithms() const;
+  const std::vector<CrcParams>              &algorithms() const;
   void                                      setAlgorithms(const std::vector<CrcParams> &algorithms);
 
-  QString                                   getHexDumpStr() const;
+  QString                                   hexDumpStr() const;
   void                                      setHexDumpStr(const QString &hexDumpStr);
 
-  QString                                   getRawDirectInputString() const;
+  QString                                   rawDirectInputString() const;
   void                                      setRawDirectInputString(const QString &rawDirectInputString);
 
-  CrcDataType                               getRawDirectInputDataType() const;
+  CrcDataType                               rawDirectInputDataType() const;
   void                                      setRawDirectInputDataType(CrcDataType rawDirectInputDataType);
 
-  QString                                   getActivePolyStr() const;
+  QString                                   activePolyStr() const;
   void                                      setActivePolyStr(const QString &activePolyStr);
 
-  CrcPolyRepr                               getActivePolyRep() const;
+  CrcPolyRepr                               activePolyRep() const;
   void                                      setActivePolyRep(const CrcPolyRepr &activePolyRep);
 
-  uint128_t                                 getCrcResultVal() const;
+  uint128_t                                 crcResultVal() const;
   void                                      setCrcResultVal(const uint128_t &crcResultVal);
 
-  QString                                   getCrcResultHexStr() const;
+  QString                                   crcResultHexStr() const;
   void                                      setCrcResultHexStr(const QString &crcResultHexStr);
 
-  QString                                   getCrcResultOctStr() const;
+  QString                                   crcResultOctStr() const;
   void                                      setCrcResultOctStr(const QString &crcResultOctStr);
 
-  QString                                   getCrcResultBinStr() const;
+  QString                                   crcResultBinStr() const;
   void                                      setCrcResultBinStr(const QString &crcResultBinStr);
 
-  QByteArray                                getInputRawData() const;
+  QByteArray                                inputRawData() const;
   void                                      setInputRawData(const QByteArray &inputRawData);
   void                                      clearInputRawData();
-  QByteArray                                getDirectInputPreviewData() const;
+  QByteArray                                directInputPreviewData() const;
   void                                      setDirectInputPreviewData(const QByteArray &directInputPreviewData);
-  QByteArray                                getDirectInputData() const;
+  QByteArray                                directInputData() const;
   void                                      setDirectInputData(const QByteArray &directInputData);
-  QString                                   getWidthStr() const;
+  QString                                   widthStr() const;
   void                                      setWidthStr(const QString &widthStr);
 
-  QString                                   getActiveInitStr() const;
+  QString                                   activeInitStr() const;
   void                                      setActiveInitStr(const QString &activeInitStr);
 
-  QString                                   getXorOutStr() const;
+  QString                                   xorOutStr() const;
   void                                      setXorOutStr(const QString &xorOutStr);
 
-  QString                                   getCheckStr() const;
+  QString                                   checkStr() const;
   void                                      setCheckStr(const QString &checkStr);
-  bool                                      getReflectInput() const;
+  bool                                      reflectInput() const;
   void                                      setReflectInput(bool reflectInput);
 
-  bool                                      getReflectOutput() const;
+  bool                                      reflectOutput() const;
   void                                      setReflectOutput(bool reflectOutput);
 
-  bool                                      getActiveInitIsDirect() const;
+  bool                                      activeInitIsDirect() const;
   void                                      setActiveInitIsDirect(bool activeInitIsDirect);
-  CrcParams                                 getInputParams() const;
+  CrcParams                                 inputParams() const;
   void                                      setInputParams(const CrcParams &inputParams);
-  uint128_t                                 getActivePolyValue() const;
+  uint128_t                                 activePolyValue() const;
   void                                      setActivePolyValue(const uint128_t &activePolyValue);
-  uint128_t                                 getNormalPolyValue() const;
+  uint128_t                                 normalPolyValue() const;
   void                                      setNormalPolyValue(const uint128_t &normalPolyValue);
-  CrcSolverState                            getState() const;
+  CrcSolverState                            state() const;
   void                                      setState(const CrcSolverState &state);
 
-  QString                                   getCrcResultDecStr() const;
+  QString                                   crcResultDecStr() const;
   void                                      setCrcResultDecStr(const QString &crcResultDecStr);
 
-  uint128_t                                 getHighBit() const;
+  uint128_t                                 highBit() const;
   void                                      setHighBit(const uint128_t &highBit);
 
-  uint128_t                                 getCrcMask() const;
+  uint128_t                                 crcMask() const;
   void                                      setCrcMask(const uint128_t &crcMask);
 
-  uint128_t                                 getCheckValue() const;
+  uint128_t                                 checkValue() const;
   void                                      setCheckValue(const uint128_t &checkValue);
 
-  uint128_t                                 getXorOutValue() const;
+  uint128_t                                 xorOutValue() const;
   void                                      setXorOutValue(const uint128_t &xorOutValue);
 
-  uint128_t                                 getNondirectInitValue() const;
+  uint128_t                                 nondirectInitValue() const;
   void                                      setNondirectInitValue(const uint128_t &nondirectInitValue);
 
-  uint128_t                                 getDirectInitValue() const;
+  uint128_t                                 directInitValue() const;
   void                                      setDirectInitValue(const uint128_t &directInitValue);
 
-  uint128_t                                 getKoopmanPolyValue() const;
+  uint128_t                                 koopmanPolyValue() const;
   void                                      setKoopmanPolyValue(const uint128_t &koopmanPolyValue);
 
-  uint128_t                                 getReciprocalPolyValue() const;
+  uint128_t                                 reciprocalPolyValue() const;
   void                                      setReciprocalPolyValue(const uint128_t &reciprocalPolyValue);
 
-  uint128_t                                 getReversedPolyValue() const;
+  uint128_t                                 reversedPolyValue() const;
   void                                      setReversedPolyValue(const uint128_t &reversedPolyValue);
 
-  quint8                                    getWidthValue() const;
+  quint8                                    widthValue() const;
   void                                      setWidthValue(const quint8 &widthValue);
 
-  QString                                   getInputFileBaseDir() const;
+  QString                                   inputFileBaseDir() const;
   void                                      setInputFileBaseDir(const QString &inputFileBaseDir);
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcCalcTab);

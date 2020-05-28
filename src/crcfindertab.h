@@ -10,57 +10,74 @@ class CrcFinderTab
 {
 public:
   explicit CrcFinderTab();
-  quint8     widthVal() const;
-  void       setWidthVal(const quint8 &widthVal);
+  quint8         widthVal() const;
+  void           setWidthVal(const quint8 &widthVal);
 
-  quint64    polyStartVal() const;
-  void       setPolyStartVal(const quint64 &polyStartVal);
+  quint64        polyStartVal() const;
+  void           setPolyStartVal(const quint64 &polyStartVal);
 
-  quint64    polyEndVal() const;
-  void       setPolyEndVal(const quint64 &polyEndVal);
+  quint64        polyEndVal() const;
+  void           setPolyEndVal(const quint64 &polyEndVal);
 
-  quint64    initVal() const;
-  void       setInitVal(const quint64 &initVal);
+  quint64        initVal() const;
+  void           setInitVal(const quint64 &initVal);
 
-  quint64    xorVal() const;
-  void       setXorVal(const quint64 &xorVal);
+  quint64        xorVal() const;
+  void           setXorVal(const quint64 &xorVal);
 
-  QByteArray data1Val() const;
-  void       setData1Val(const QByteArray &data1Val);
+  QByteArray     data1Val() const;
+  void           setData1Val(const QByteArray &data1Val);
 
-  QByteArray data2Val() const;
-  void       setData2Val(const QByteArray &data2Val);
+  QByteArray     data2Val() const;
+  void           setData2Val(const QByteArray &data2Val);
 
-  QByteArray data3Val() const;
-  void       setData3Val(const QByteArray &data3Val);
+  QByteArray     data3Val() const;
+  void           setData3Val(const QByteArray &data3Val);
 
-  bool       reflectInVal() const;
-  void       setReflectInVal(bool reflectInVal);
+  bool           searchPolyOnly() const;
+  void           setSearchPolyOnly(bool searchPolyOnly);
+  ErrorCode      validateWidthStr(const QString &widthstr);
+  ErrorCode      validateStartPolyStr(const QString &str, const int width);
+  ErrorCode      validateEndPolyStr(const QString &str, const int width);
+  ErrorCode      validateInitStr(const QString &str, const int width);
+  ErrorCode      validateXorOutStr(const QString &str, const int width);
+  quint64        crcMsb() const;
+  void           setCrcMsb(const quint64 &crcMsb);
 
-  bool       reflectOutVal() const;
-  void       setReflectOutVal(bool reflectOutVal);
+  quint64        crcMask() const;
+  void           setCrcMask(const quint64 &crcMask);
 
-  bool       searchPolyOnly() const;
-  void       setSearchPolyOnly(bool searchPolyOnly);
-  ErrorCode  validateWidthStr(const QString &widthstr);
-  ErrorCode  validateStartPolyStr(const QString &str, const int width);
-  ErrorCode  validateEndPolyStr(const QString &str, const int width);
-  ErrorCode  validateInitStr(const QString &str, const int width);
-  ErrorCode  validateXorOutStr(const QString &str, const int width);
+  bool           reflectOut() const;
+  void           setReflectOut(bool reflectOut);
+
+  bool           reflectIn() const;
+  void           setReflectIn(bool reflectIn);
+
+  QByteArray     data3Bytes() const;
+  void           setData3Bytes(const QByteArray &data3Bytes);
+
+  QByteArray     data2Bytes() const;
+  void           setData2Bytes(const QByteArray &data2Bytes);
+
+  QByteArray     data1Bytes() const;
+  void           setData1Bytes(const QByteArray &data1Bytes);
+  CrcSolverState state() const;
+  void           setState(const CrcSolverState &state);
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcFinderTab);
-  std::vector<CrcParams> m_results;
-  quint8     m_widthVal;
-  quint64    m_polyStartVal;
-  quint64    m_polyEndVal;
-  quint64    m_initVal;
-  quint64    m_xorVal;
-  QByteArray m_data1Bytes;
-  QByteArray m_data2Bytes;
-  QByteArray m_data3Bytes;
-  bool       m_reflectInVal;
-  bool       m_reflectOutVal;
-  bool       m_searchPolyOnly;
-  quint64    m_crcmask;
-  quint64    m_crcmsb;
+  std::vector<CrcParams> results_;
+  quint8         widthVal_;
+  quint64        polyStartVal_;
+  quint64        polyEndVal_;
+  quint64        initVal_;
+  quint64        xorVal_;
+  QByteArray     data1Bytes_;
+  QByteArray     data2Bytes_;
+  QByteArray     data3Bytes_;
+  bool           reflectIn_;
+  bool           reflectOut_;
+  bool           searchPolyOnly_;
+  quint64        crcMask_;
+  quint64        crcMsb_;
+  CrcSolverState state_;
 }; // class CrcFinderTab

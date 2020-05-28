@@ -11,13 +11,14 @@
 using uint128_t = boost::multiprecision::uint128_t;
 
 CrcCalcTab::CrcCalcTab()
-  : state_(CrcSolverState::kSTATE_NULL)
+  : state_(CrcSolverState::kSTATE_READY)
 {
 }
 
 
 CrcCalcTab::~CrcCalcTab()
 {
+  state_ = CrcSolverState::kSTATE_NULL;
 }
 
 
@@ -160,27 +161,8 @@ CrcCalcTab::setInputDataType(const CrcDataType type)
 void
 CrcCalcTab::setInputDataType(const QString &dataType)
 {
-  if (dataType.startsWith(constants::kPlainHexString, Qt::CaseInsensitive))
-  {
-    inputDataType_ = CrcDataType::kDATATYPE_HEX_STRING;
-  }
-  else if (dataType.startsWith(constants::kBinaryData, Qt::CaseInsensitive))
-  {
-    inputDataType_ = CrcDataType::kDATATYPE_BINARY_DATA;
-  }
-  else if (dataType.startsWith(constants::kPlainASCIIString, Qt::CaseInsensitive))
-  {
-    inputDataType_ = CrcDataType::kDATATYPE_ASCII_STRING;
-  }
-  else if (dataType.startsWith(constants::kPlainBinaryString, Qt::CaseInsensitive))
-  {
-    inputDataType_ = CrcDataType::kDATATYPE_BINARY_STRING;
-  }
-  else
-  {
-    inputDataType_ = CrcDataType::kDATATYPE_UNKNOWN;
-  }
-} // CrcCalcTab::setInputDataType
+  inputDataType_ = constants::kInputDataTypeMap.key(dataType, CrcDataType::kDATATYPE_UNKNOWN);
+}
 
 
 void
@@ -424,7 +406,7 @@ CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 
 
 QString
-CrcCalcTab::getInputFileBaseDir() const
+CrcCalcTab::inputFileBaseDir() const
 {
   return inputFileBaseDir_;
 }
@@ -438,7 +420,7 @@ CrcCalcTab::setInputFileBaseDir(const QString &inputFileBaseDir)
 
 
 quint8
-CrcCalcTab::getWidthValue() const
+CrcCalcTab::widthValue() const
 {
   return widthValue_;
 }
@@ -452,7 +434,7 @@ CrcCalcTab::setWidthValue(const quint8 &widthValue)
 
 
 uint128_t
-CrcCalcTab::getReversedPolyValue() const
+CrcCalcTab::reversedPolyValue() const
 {
   return reversedPolyValue_;
 }
@@ -466,7 +448,7 @@ CrcCalcTab::setReversedPolyValue(const uint128_t &reversedPolyValue)
 
 
 uint128_t
-CrcCalcTab::getReciprocalPolyValue() const
+CrcCalcTab::reciprocalPolyValue() const
 {
   return reciprocalPolyValue_;
 }
@@ -480,7 +462,7 @@ CrcCalcTab::setReciprocalPolyValue(const uint128_t &reciprocalPolyValue)
 
 
 uint128_t
-CrcCalcTab::getKoopmanPolyValue() const
+CrcCalcTab::koopmanPolyValue() const
 {
   return koopmanPolyValue_;
 }
@@ -494,7 +476,7 @@ CrcCalcTab::setKoopmanPolyValue(const uint128_t &koopmanPolyValue)
 
 
 uint128_t
-CrcCalcTab::getDirectInitValue() const
+CrcCalcTab::directInitValue() const
 {
   return directInitValue_;
 }
@@ -508,7 +490,7 @@ CrcCalcTab::setDirectInitValue(const uint128_t &directInitValue)
 
 
 uint128_t
-CrcCalcTab::getNondirectInitValue() const
+CrcCalcTab::nondirectInitValue() const
 {
   return nondirectInitValue_;
 }
@@ -522,7 +504,7 @@ CrcCalcTab::setNondirectInitValue(const uint128_t &nondirectInitValue)
 
 
 uint128_t
-CrcCalcTab::getXorOutValue() const
+CrcCalcTab::xorOutValue() const
 {
   return xorOutValue_;
 }
@@ -536,7 +518,7 @@ CrcCalcTab::setXorOutValue(const uint128_t &xorOutValue)
 
 
 uint128_t
-CrcCalcTab::getCheckValue() const
+CrcCalcTab::checkValue() const
 {
   return checkValue_;
 }
@@ -550,7 +532,7 @@ CrcCalcTab::setCheckValue(const uint128_t &checkValue)
 
 
 uint128_t
-CrcCalcTab::getCrcMask() const
+CrcCalcTab::crcMask() const
 {
   return crcMask_;
 }
@@ -564,7 +546,7 @@ CrcCalcTab::setCrcMask(const uint128_t &crcMask)
 
 
 uint128_t
-CrcCalcTab::getHighBit() const
+CrcCalcTab::highBit() const
 {
   return highBit_;
 }
@@ -578,7 +560,7 @@ CrcCalcTab::setHighBit(const uint128_t &highBit)
 
 
 QString
-CrcCalcTab::getCrcResultDecStr() const
+CrcCalcTab::crcResultDecStr() const
 {
   return crcResultDecStr_;
 }
@@ -592,7 +574,7 @@ CrcCalcTab::setCrcResultDecStr(const QString &crcResultDecStr)
 
 
 CrcSolverState
-CrcCalcTab::getState() const
+CrcCalcTab::state() const
 {
   return state_;
 }
@@ -606,7 +588,7 @@ CrcCalcTab::setState(const CrcSolverState &state)
 
 
 uint128_t
-CrcCalcTab::getNormalPolyValue() const
+CrcCalcTab::normalPolyValue() const
 {
   return normalPolyValue_;
 }
@@ -620,7 +602,7 @@ CrcCalcTab::setNormalPolyValue(const uint128_t &normalPolyValue)
 
 
 uint128_t
-CrcCalcTab::getActivePolyValue() const
+CrcCalcTab::activePolyValue() const
 {
   return activePolyValue_;
 }
@@ -634,7 +616,7 @@ CrcCalcTab::setActivePolyValue(const uint128_t &activePolyValue)
 
 
 CrcParams
-CrcCalcTab::getInputParams() const
+CrcCalcTab::inputParams() const
 {
   return inputParams_;
 }
@@ -648,7 +630,7 @@ CrcCalcTab::setInputParams(const CrcParams &inputParams)
 
 
 bool
-CrcCalcTab::getActiveInitIsDirect() const
+CrcCalcTab::activeInitIsDirect() const
 {
   return activeInitIsDirect_;
 }
@@ -662,7 +644,7 @@ CrcCalcTab::setActiveInitIsDirect(bool activeInitIsDirect)
 
 
 bool
-CrcCalcTab::getReflectOutput() const
+CrcCalcTab::reflectOutput() const
 {
   return reflectOutput_;
 }
@@ -676,7 +658,7 @@ CrcCalcTab::setReflectOutput(bool reflectOutput)
 
 
 bool
-CrcCalcTab::getReflectInput() const
+CrcCalcTab::reflectInput() const
 {
   return reflectInput_;
 }
@@ -690,7 +672,7 @@ CrcCalcTab::setReflectInput(bool reflectInput)
 
 
 QString
-CrcCalcTab::getCheckStr() const
+CrcCalcTab::checkStr() const
 {
   return checkStr_;
 }
@@ -704,7 +686,7 @@ CrcCalcTab::setCheckStr(const QString &checkStr)
 
 
 QString
-CrcCalcTab::getXorOutStr() const
+CrcCalcTab::xorOutStr() const
 {
   return xorOutStr_;
 }
@@ -718,7 +700,7 @@ CrcCalcTab::setXorOutStr(const QString &xorOutStr)
 
 
 QString
-CrcCalcTab::getActiveInitStr() const
+CrcCalcTab::activeInitStr() const
 {
   return activeInitStr_;
 }
@@ -732,7 +714,7 @@ CrcCalcTab::setActiveInitStr(const QString &activeInitStr)
 
 
 QString
-CrcCalcTab::getWidthStr() const
+CrcCalcTab::widthStr() const
 {
   return widthStr_;
 }
@@ -746,7 +728,7 @@ CrcCalcTab::setWidthStr(const QString &widthStr)
 
 
 QByteArray
-CrcCalcTab::getDirectInputData() const
+CrcCalcTab::directInputData() const
 {
   return directInputData_;
 }
@@ -760,7 +742,7 @@ CrcCalcTab::setDirectInputData(const QByteArray &directInputData)
 
 
 QByteArray
-CrcCalcTab::getDirectInputPreviewData() const
+CrcCalcTab::directInputPreviewData() const
 {
   return directInputPreviewData_;
 }
@@ -774,7 +756,7 @@ CrcCalcTab::setDirectInputPreviewData(const QByteArray &directInputPreviewData)
 
 
 QByteArray
-CrcCalcTab::getInputRawData() const
+CrcCalcTab::inputRawData() const
 {
   return directInputPreviewData_;
 }
@@ -795,7 +777,7 @@ CrcCalcTab::clearInputRawData()
 
 
 QString
-CrcCalcTab::getCrcResultBinStr() const
+CrcCalcTab::crcResultBinStr() const
 {
   return crcResultBinStr_;
 }
@@ -809,7 +791,7 @@ CrcCalcTab::setCrcResultBinStr(const QString &crcResultBinStr)
 
 
 QString
-CrcCalcTab::getCrcResultOctStr() const
+CrcCalcTab::crcResultOctStr() const
 {
   return crcResultOctStr_;
 }
@@ -823,7 +805,7 @@ CrcCalcTab::setCrcResultOctStr(const QString &crcResultOctStr)
 
 
 QString
-CrcCalcTab::getCrcResultHexStr() const
+CrcCalcTab::crcResultHexStr() const
 {
   return crcResultHexStr_;
 }
@@ -837,7 +819,7 @@ CrcCalcTab::setCrcResultHexStr(const QString &crcResultHexStr)
 
 
 uint128_t
-CrcCalcTab::getCrcResultVal() const
+CrcCalcTab::crcResultVal() const
 {
   return crcResultVal_;
 }
@@ -851,7 +833,7 @@ CrcCalcTab::setCrcResultVal(const uint128_t &crcResultVal)
 
 
 CrcPolyRepr
-CrcCalcTab::getActivePolyRep() const
+CrcCalcTab::activePolyRep() const
 {
   return activePolyRep_;
 }
@@ -865,7 +847,7 @@ CrcCalcTab::setActivePolyRep(const CrcPolyRepr &activePolyRep)
 
 
 QString
-CrcCalcTab::getActivePolyStr() const
+CrcCalcTab::activePolyStr() const
 {
   return activePolyStr_;
 }
@@ -879,7 +861,7 @@ CrcCalcTab::setActivePolyStr(const QString &activePolyStr)
 
 
 CrcDataType
-CrcCalcTab::getRawDirectInputDataType() const
+CrcCalcTab::rawDirectInputDataType() const
 {
   return rawDirectInputDataType_;
 }
@@ -893,7 +875,7 @@ CrcCalcTab::setRawDirectInputDataType(CrcDataType rawDirectInputDataType)
 
 
 QString
-CrcCalcTab::getRawDirectInputString() const
+CrcCalcTab::rawDirectInputString() const
 {
   return rawDirectInputString_;
 }
@@ -907,7 +889,7 @@ CrcCalcTab::setRawDirectInputString(const QString &rawDirectInputString)
 
 
 QString
-CrcCalcTab::getHexDumpStr() const
+CrcCalcTab::hexDumpStr() const
 {
   return hexDumpStr_;
 }
@@ -921,7 +903,7 @@ CrcCalcTab::setHexDumpStr(const QString &hexDumpStr)
 
 
 const std::vector<CrcParams>&
-CrcCalcTab::getAlgorithms() const
+CrcCalcTab::algorithms() const
 {
   return algorithms_;
 }
@@ -935,7 +917,7 @@ CrcCalcTab::setAlgorithms(const std::vector<CrcParams> &algorithms)
 
 
 std::shared_ptr<QMap<QString, CrcParams>>
-CrcCalcTab::getAlgorithmsMap() const
+CrcCalcTab::algorithmsMap() const
 {
   return algorithmsMap_;
 }

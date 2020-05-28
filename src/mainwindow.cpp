@@ -59,7 +59,6 @@ namespace {
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
-  , m_crcIsCalculating(false)
   , m_crcFinderSolverState(CrcSolverState::kSTATE_READY)
   , m_crcFinderShowResultsDialog(true)
 {
@@ -243,13 +242,6 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-  if (crcCalcSolver_)
-  {
-    crcCalcSolver_->disconnect();
-    delete crcCalcSolver_;
-    crcCalcSolver_ = nullptr;
-  }
-
   while (!m_crcFinderThreadsList.isEmpty())
   {
     QThread *t = m_crcFinderThreadsList.takeFirst();
@@ -259,13 +251,8 @@ MainWindow::~MainWindow()
       if (t->isRunning())
       {
         t->requestInterruption();
-        QThread::usleep(50);
+        QThread::msleep(500);
         t->quit();
-        t->wait();
-      }
-      else
-      {
-        // LOG_INFO("Thread %p is not running", t);
       }
 
       delete t;
@@ -280,14 +267,18 @@ MainWindow::~MainWindow()
   if (m_crcCalcThread.isRunning())
   {
     m_crcCalcThread.requestInterruption();
-    QThread::usleep(100);
+    QThread::msleep(500);
     m_crcCalcThread.quit();
-    m_crcCalcThread.wait();
+  }
+
+  if (crcCalcSolver_)
+  {
+    crcCalcSolver_->disconnect();
+    delete crcCalcSolver_;
+    crcCalcSolver_ = nullptr;
   }
 
   delete ui_;
-  // delete m_lookuptableWindow;
-  // delete m_wipDialog;
 }
 
 
@@ -319,13 +310,13 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
   ui_->algorithmsComboBox->clear();
   crcCalcTab_.setAlgorithmsMap(algorithsmmap);
 
-  for (auto item : crcCalcTab_.getAlgorithms())
+  for (auto item : crcCalcTab_.algorithms())
   {
     ui_->algorithmsComboBox->addItem(item.name);
   }
 
   // reset all the fields
-  on_crcResetPushButton_clicked();
+  on_crcCalcResetPushButton_clicked();
 
   return true;
 }
@@ -334,14 +325,14 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
 void
 MainWindow::closeEvent(QCloseEvent *event)
 {
-  if (  m_crcIsCalculating
+  if (  (crcCalcTab_.state() == CrcSolverState::kSTATE_WORKING)
      || (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
      || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
                             QCoreApplication::applicationName(),
-                            tr("There are still some tasks are running, do you really want to exit?\n"),
+                            tr("There are some tasks are still running, do you really want to exit?\n"),
                             QMessageBox::No | QMessageBox::Yes,
                             QMessageBox::No);
 
@@ -362,6 +353,8 @@ MainWindow::closeEvent(QCloseEvent *event)
            && t->isRunning())
         {
           t->requestInterruption();
+          QThread::msleep(500);
+          t->quit();
         }
 
         CrcSolver *solver = m_crcFinderSolverList[i];
@@ -372,7 +365,13 @@ MainWindow::closeEvent(QCloseEvent *event)
         }
       }
 
-      QThread::currentThread()->msleep(500);
+      if (m_crcCalcThread.isRunning())
+      {
+        m_crcCalcThread.requestInterruption();
+        QThread::msleep(500);
+        m_crcCalcThread.quit();
+      }
+
       writeSettings();
       event->accept();
     }

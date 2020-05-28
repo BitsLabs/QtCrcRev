@@ -8,154 +8,126 @@ CrcFinderTab::CrcFinderTab()
 quint8
 CrcFinderTab::widthVal() const
 {
-  return m_widthVal;
+  return widthVal_;
 }
 
 
 void
 CrcFinderTab::setWidthVal(const quint8 &widthVal)
 {
-  m_widthVal = widthVal;
+  widthVal_ = widthVal;
 }
 
 
 quint64
 CrcFinderTab::polyStartVal() const
 {
-  return m_polyStartVal;
+  return polyStartVal_;
 }
 
 
 void
 CrcFinderTab::setPolyStartVal(const quint64 &polyStartVal)
 {
-  m_polyStartVal = polyStartVal;
+  polyStartVal_ = polyStartVal;
 }
 
 
 quint64
 CrcFinderTab::polyEndVal() const
 {
-  return m_polyEndVal;
+  return polyEndVal_;
 }
 
 
 void
 CrcFinderTab::setPolyEndVal(const quint64 &polyEndVal)
 {
-  m_polyEndVal = polyEndVal;
+  polyEndVal_ = polyEndVal;
 }
 
 
 quint64
 CrcFinderTab::initVal() const
 {
-  return m_initVal;
+  return initVal_;
 }
 
 
 void
 CrcFinderTab::setInitVal(const quint64 &initVal)
 {
-  m_initVal = initVal;
+  initVal_ = initVal;
 }
 
 
 quint64
 CrcFinderTab::xorVal() const
 {
-  return m_xorVal;
+  return xorVal_;
 }
 
 
 void
 CrcFinderTab::setXorVal(const quint64 &xorVal)
 {
-  m_xorVal = xorVal;
+  xorVal_ = xorVal;
 }
 
 
 QByteArray
 CrcFinderTab::data1Val() const
 {
-  return m_data1Bytes;
+  return data1Bytes_;
 }
 
 
 void
 CrcFinderTab::setData1Val(const QByteArray &data1Val)
 {
-  m_data1Bytes = data1Val;
+  data1Bytes_ = data1Val;
 }
 
 
 QByteArray
 CrcFinderTab::data2Val() const
 {
-  return m_data2Bytes;
+  return data2Bytes_;
 }
 
 
 void
 CrcFinderTab::setData2Val(const QByteArray &data2Val)
 {
-  m_data2Bytes = data2Val;
+  data2Bytes_ = data2Val;
 }
 
 
 QByteArray
 CrcFinderTab::data3Val() const
 {
-  return m_data3Bytes;
+  return data3Bytes_;
 }
 
 
 void
 CrcFinderTab::setData3Val(const QByteArray &data3Val)
 {
-  m_data3Bytes = data3Val;
-}
-
-
-bool
-CrcFinderTab::reflectInVal() const
-{
-  return m_reflectInVal;
-}
-
-
-void
-CrcFinderTab::setReflectInVal(bool reflectInVal)
-{
-  m_reflectInVal = reflectInVal;
-}
-
-
-bool
-CrcFinderTab::reflectOutVal() const
-{
-  return m_reflectOutVal;
-}
-
-
-void
-CrcFinderTab::setReflectOutVal(bool reflectOutVal)
-{
-  m_reflectOutVal = reflectOutVal;
+  data3Bytes_ = data3Val;
 }
 
 
 bool
 CrcFinderTab::searchPolyOnly() const
 {
-  return m_searchPolyOnly;
+  return searchPolyOnly_;
 }
 
 
 void
 CrcFinderTab::setSearchPolyOnly(bool searchPolyOnly)
 {
-  m_searchPolyOnly = searchPolyOnly;
+  searchPolyOnly_ = searchPolyOnly;
 }
 
 
@@ -180,9 +152,9 @@ CrcFinderTab::validateWidthStr(const QString &widthstr)
   }
   else
   {
-    m_widthVal = static_cast<quint8>(width);
-    m_crcmask  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
-    m_crcmsb   = Q_UINT64_C(1) << (width - 1);
+    widthVal_ = static_cast<quint8>(width);
+    crcMask_  = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
+    crcMsb_   = Q_UINT64_C(1) << (width - 1);
     return ErrorCode::kERROR_NO_ERROR;
   }
 } // CrcFinderTab::validateWidthStr
@@ -210,12 +182,12 @@ CrcFinderTab::validateStartPolyStr(const QString &str, const int width)
     return ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 
-  if (val != (m_crcmask & val))
+  if (val != (crcMask_ & val))
   {
     return ErrorCode::kERROR_CRC_FINDER_POLY_START_IS_OUT_OF_RANGE;
   }
 
-  m_polyStartVal = val;
+  polyStartVal_ = val;
   return ErrorCode::kERROR_NO_ERROR;
 } // CrcFinderTab::validateStartPolyStr
 
@@ -242,12 +214,12 @@ CrcFinderTab::validateEndPolyStr(const QString &str, const int width)
     return ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 
-  if (val != (m_crcmask & val))
+  if (val != (crcMask_ & val))
   {
     return ErrorCode::kERROR_CRC_FINDER_POLY_END_IS_OUT_OF_RANGE;
   }
 
-  m_polyEndVal = val;
+  polyEndVal_ = val;
   return ErrorCode::kERROR_NO_ERROR;
 } // CrcFinderTab::validateEndPolyStr
 
@@ -274,12 +246,12 @@ CrcFinderTab::validateInitStr(const QString &str, const int width)
     return ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 
-  if (val != (m_crcmask & val))
+  if (val != (crcMask_ & val))
   {
     return ErrorCode::kERROR_CRC_FINDER_INIT_IS_OUT_OF_RANGE;
   }
 
-  m_initVal = val;
+  initVal_ = val;
   return ErrorCode::kERROR_NO_ERROR;
 } // CrcFinderTab::validateInitStr
 
@@ -306,11 +278,119 @@ CrcFinderTab::validateXorOutStr(const QString &str, const int width)
     return ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE;
   }
 
-  if (val != (m_crcmask & val))
+  if (val != (crcMask_ & val))
   {
     return ErrorCode::kERROR_CRC_FINDER_XOROUT_IS_OUT_OF_RANGE;
   }
 
-  m_xorVal = val;
+  xorVal_ = val;
   return ErrorCode::kERROR_NO_ERROR;
+} // CrcFinderTab::validateXorOutStr
+
+
+quint64
+CrcFinderTab::crcMsb() const
+{
+  return crcMsb_;
+}
+
+
+void
+CrcFinderTab::setCrcMsb(const quint64 &crcMsb)
+{
+  crcMsb_ = crcMsb;
+}
+
+
+quint64
+CrcFinderTab::crcMask() const
+{
+  return crcMask_;
+}
+
+
+void
+CrcFinderTab::setCrcMask(const quint64 &crcMask)
+{
+  crcMask_ = crcMask;
+}
+
+
+bool
+CrcFinderTab::reflectOut() const
+{
+  return reflectOut_;
+}
+
+
+void
+CrcFinderTab::setReflectOut(bool reflectOut)
+{
+  reflectOut_ = reflectOut;
+}
+
+
+bool
+CrcFinderTab::reflectIn() const
+{
+  return reflectIn_;
+}
+
+
+void
+CrcFinderTab::setReflectIn(bool reflectIn)
+{
+  reflectIn_ = reflectIn;
+}
+
+
+QByteArray
+CrcFinderTab::data3Bytes() const
+{
+  return data3Bytes_;
+}
+
+
+void
+CrcFinderTab::setData3Bytes(const QByteArray &data3Bytes)
+{
+  data3Bytes_ = data3Bytes;
+}
+
+
+QByteArray
+CrcFinderTab::data2Bytes() const
+{
+  return data2Bytes_;
+}
+
+
+void
+CrcFinderTab::setData2Bytes(const QByteArray &data2Bytes)
+{
+  data2Bytes_ = data2Bytes;
+}
+
+
+QByteArray
+CrcFinderTab::data1Bytes() const
+{
+  return data1Bytes_;
+}
+
+
+void
+CrcFinderTab::setData1Bytes(const QByteArray &data1Bytes)
+{
+  data1Bytes_ = data1Bytes;
+}
+
+CrcSolverState CrcFinderTab::state() const
+{
+  return state_;
+}
+
+void CrcFinderTab::setState(const CrcSolverState &state)
+{
+  state_ = state;
 } // CrcFinderTab::validateXorOutStr
