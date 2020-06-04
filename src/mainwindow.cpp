@@ -439,6 +439,7 @@ MainWindow::on_testsignale()
 void
 MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray &data)
 {
+  UNUSED_VAR(data);
   // crcCalcTab_.setPreviewData(data);
   // pushHexDumpQByteArrayOnThread(data);
   ui_->crcCalcHexViewCheckBox->setChecked(true);
@@ -678,7 +679,6 @@ void
 MainWindow::resizeEvent(QResizeEvent *event)
 {
   QMainWindow::resizeEvent(event);
-  LOG_INFO("main window size [%d %d]", this->geometry().width(), this->geometry().height());
 }
 
 

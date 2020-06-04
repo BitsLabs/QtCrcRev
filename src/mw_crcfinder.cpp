@@ -359,6 +359,7 @@ MainWindow::on_crcFinderSearchCompleted(int tag)
 void
 MainWindow::on_crcFinderSearchParamsDone(int tag)
 {
+  UNUSED_VAR(tag);
 }
 
 
@@ -836,6 +837,16 @@ MainWindow::searchCrcParams(QByteArray &data1,
                             bool       refin,
                             bool       refout)
 {
+  UNUSED_VAR(data1);
+  UNUSED_VAR(data2);
+  UNUSED_VAR(data3);
+  UNUSED_VAR(width);
+  UNUSED_VAR(startpoly);
+  UNUSED_VAR(endpoly);
+  UNUSED_VAR(initval);
+  UNUSED_VAR(xorval);
+  UNUSED_VAR(refin);
+  UNUSED_VAR(refout);
 }
 
 

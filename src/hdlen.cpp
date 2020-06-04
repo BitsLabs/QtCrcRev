@@ -143,10 +143,10 @@ std::ostream& operator <<(std::ostream& hout, const HDLen& hval)
   Count_t weightNum = 3;
   while(weightNum <= BitCount(hval.hPoly)+1)
   { if(hval.hDLengths[weightNum] == unusedValue)
-	{ hout << separator << "?"; // ensures '{' and then ',' list separators
-	} else
-	{ hout << separator << hval.hDLengths[weightNum];
-	}
+        { hout << separator << "?"; // ensures '{' and then ',' list separators
+        } else
+        { hout << separator << hval.hDLengths[weightNum];
+        }
     separator = ',';
     weightNum++;
   } // end while
@@ -255,7 +255,7 @@ class CRCpoly{
     HDLen * HDArray = NULL;               // HDLen array for this poly
     UndetectedClass * Undetected = NULL;  // Undetected bit array for this poly
     Flag_t  cDivXP1 = 0;       // flag true if divisible by x+1
-	char unused[7] = "";  // alignment padding
+    //char unused[7] = "";  // alignment padding
 
     inline Flag_t CheckAccum(                    // Helper multiple bit FCS detection
                     Poly_t accum, Length_t len, Count_t recursionsLeft);
@@ -264,7 +264,7 @@ class CRCpoly{
                     Poly_t accumulator, Length_t maxLen, Count_t recursionsLeft);
     Length_t FindHD(Count_t hdGoal);      // Base case for iteration
 #ifdef OPTZ
-	inline Flag_t CheckLastTwo(           // Helper last two bit detection
+        inline Flag_t CheckLastTwo(           // Helper last two bit detection
                     Poly_t newAccumulator, Length_t len);
     Length_t FindHD3();                   // Optimized helper for HD=3 case
     Length_t FindHD4();                   // Optimized helper for HD=4 case
@@ -281,8 +281,8 @@ class CRCpoly{
     void   PolyHD(                        // Iterate across all HDs in search
                    Poly_t polyx, Count_t startHD, Count_t maxHD);
 
- 	      CRCpoly(const CRCpoly&);
-	  CRCpoly&    operator =(const CRCpoly&);
+              CRCpoly(const CRCpoly&);
+          CRCpoly&    operator =(const CRCpoly&);
 };
 
 // Shallow copy is OK for this class
@@ -628,8 +628,8 @@ void CRCpoly::PolyHD(const Poly_t polyx, Count_t startHD, Count_t maxHD)
    // Find HD for requested HD range
    for (Count_t currentHD = startHD;
         (currentHD <= maxHD) && (currentHD <= maxNumWeights);
-		currentHD++
-	    )
+                currentHD++
+            )
    { FindHD(currentHD);
    }
 

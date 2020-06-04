@@ -81,6 +81,7 @@ enum class CrcPolyRepr
   kCRC_POLY_REPR_UNKNOWN
 };
 
+
 Q_DECLARE_METATYPE(CrcSolverState);
 
 enum class CrcMethod
@@ -99,7 +100,7 @@ public:
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
   uint128_t          calcCRC(const QByteArray &inData, std::size_t &processed);
-  uint128_t          calcCRC(const QString &filename, const CrcDataType type, std::size_t &bytes);
+  uint128_t          calcCRC(const QString &filename, const CrcDataType type, std::size_t flag, std::size_t &processed);
   uint128_t          calculateCheck();
   quint64            *getLookupTable() const;
   quint64            *getReflectedLookupTable() const;
@@ -206,13 +207,13 @@ public slots:
   void        on_pauseCrcSearch(bool paused);
 private:
   const quint8*removeBOM(const quint8 *data, qint32 &size);
-  uint128_t   calcCRC4AsciiFile(const QString &filename, const std::size_t flag);
-  uint128_t   calcCRC4AsciiFile128(const QString &filename, const std::size_t flag);
-  quint64     calcCRC4AsciiFile64(const QString &filename, const std::size_t flag);
+  uint128_t   calcCRC4AsciiFile(const QString &filename, const std::size_t flag, std::size_t &processed);
+  uint128_t   calcCRC4AsciiFile128(const QString &filename, const std::size_t flag, std::size_t &processed);
+  quint64     calcCRC4AsciiFile64(const QString &filename, const std::size_t flag, std::size_t &processed);
 
-  uint128_t   calcCRC4HexFile(const QString &filename);
-  uint128_t   calcCRC4HexFile128(const QString &filename);
-  quint64     calcCRC4HexFile64(const QString &filename);
+  uint128_t   calcCRC4HexFile(const QString &filename, std::size_t &processed);
+  uint128_t   calcCRC4HexFile128(const QString &filename, std::size_t &processed);
+  quint64     calcCRC4HexFile64(const QString &filename, std::size_t &processed);
 
   uint128_t   calcCRC4BinaryFile(const QString &filename, const CrcDataType datatype, std::size_t &processedBytes);
   uint128_t   calcCRC4BinaryFile128(const QString &filename, const CrcDataType datatype, std::size_t &processedBytes);

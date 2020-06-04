@@ -13,6 +13,8 @@
 #include <QtCore/qglobal.h>
 #include <QMetaType>
 
+#define UNUSED_VAR(x)    (void)x
+
 /// Macro used to disable the copy and assignment constructor
 #define DISALLOW_COPY_AND_ASSIGN(TypeName) \
   TypeName(const TypeName&) = delete;      \

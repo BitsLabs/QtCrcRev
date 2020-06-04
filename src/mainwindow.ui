@@ -725,39 +725,6 @@ QGroupBox::title {
                <string>CRC Output</string>
               </property>
               <layout class="QGridLayout" name="gridLayout_4">
-               <item row="0" column="0">
-                <widget class="QLabel" name="crcResultLabel">
-                 <property name="text">
-                  <string>CRC:</string>
-                 </property>
-                 <property name="alignment">
-                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-                 </property>
-                 <property name="buddy">
-                  <cstring>crcCalcResultLineEdit</cstring>
-                 </property>
-                </widget>
-               </item>
-               <item row="1" column="0">
-                <spacer name="horizontalSpacer_15">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item row="1" column="1">
-                <widget class="QPushButton" name="crcCpToClpBtn">
-                 <property name="text">
-                  <string>Copy To Clipboard </string>
-                 </property>
-                </widget>
-               </item>
                <item row="1" column="2">
                 <spacer name="horizontalSpacer_14">
                  <property name="orientation">
@@ -771,15 +738,24 @@ QGroupBox::title {
                  </property>
                 </spacer>
                </item>
-               <item row="1" column="3">
-                <widget class="QPushButton" name="crcCalcSaveResultPushButton">
+               <item row="0" column="1" colspan="4">
+                <widget class="QLineEdit" name="crcCalcResultLineEdit"/>
+               </item>
+               <item row="0" column="0">
+                <widget class="QLabel" name="crcResultLabel">
                  <property name="text">
-                  <string>Save Result</string>
+                  <string>CRC:</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                 </property>
+                 <property name="buddy">
+                  <cstring>crcCalcResultLineEdit</cstring>
                  </property>
                 </widget>
                </item>
-               <item row="1" column="4">
-                <spacer name="horizontalSpacer_13">
+               <item row="0" column="5">
+                <spacer name="horizontalSpacer_3">
                  <property name="orientation">
                   <enum>Qt::Horizontal</enum>
                  </property>
@@ -791,25 +767,19 @@ QGroupBox::title {
                  </property>
                 </spacer>
                </item>
-               <item row="1" column="5">
-                <widget class="QPushButton" name="crcCalcShowLookupTablePushButton">
-                 <property name="text">
-                  <string>Show Lookup Table</string>
-                 </property>
+               <item row="0" column="7">
+                <widget class="QComboBox" name="crcCalcResultNumSysComboBox">
+                 <item>
+                  <property name="text">
+                   <string>Hexadecimal</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>Binary</string>
+                  </property>
+                 </item>
                 </widget>
-               </item>
-               <item row="1" column="6">
-                <spacer name="horizontalSpacer_12">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
                </item>
                <item row="1" column="7">
                 <widget class="QPushButton" name="crcGenerateSourceCodePushButton">
@@ -831,18 +801,51 @@ QGroupBox::title {
                  </property>
                 </spacer>
                </item>
-               <item row="0" column="7">
-                <widget class="QComboBox" name="crcCalResultNumSysComboBox">
-                 <item>
-                  <property name="text">
-                   <string>Hexadecimal</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>Binary</string>
-                  </property>
-                 </item>
+               <item row="1" column="5" colspan="2">
+                <spacer name="horizontalSpacer_12">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="1" column="0">
+                <spacer name="horizontalSpacer_15">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>40</width>
+                   <height>20</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
+               <item row="0" column="6">
+                <widget class="QLabel" name="label_4">
+                 <property name="text">
+                  <string>Format: </string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="1">
+                <widget class="QPushButton" name="crcCpToClpBtn">
+                 <property name="text">
+                  <string>Copy To Clipboard </string>
+                 </property>
+                </widget>
+               </item>
+               <item row="1" column="3">
+                <widget class="QPushButton" name="crcCalcSaveResultPushButton">
+                 <property name="text">
+                  <string>Save Result</string>
+                 </property>
                 </widget>
                </item>
                <item row="0" column="8">
@@ -857,22 +860,6 @@ QGroupBox::title {
                   </size>
                  </property>
                 </spacer>
-               </item>
-               <item row="0" column="6">
-                <spacer name="horizontalSpacer_3">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                 <property name="sizeHint" stdset="0">
-                  <size>
-                   <width>40</width>
-                   <height>20</height>
-                  </size>
-                 </property>
-                </spacer>
-               </item>
-               <item row="0" column="1" colspan="5">
-                <widget class="QLineEdit" name="crcCalcResultLineEdit"/>
                </item>
               </layout>
              </widget>
@@ -1919,7 +1906,6 @@ QGroupBox::title {
   <tabstop>crcCalcResultLineEdit</tabstop>
   <tabstop>crcCpToClpBtn</tabstop>
   <tabstop>crcCalcSaveResultPushButton</tabstop>
-  <tabstop>crcCalcShowLookupTablePushButton</tabstop>
   <tabstop>crcGenerateSourceCodePushButton</tabstop>
   <tabstop>crcCalcResetPushButton</tabstop>
   <tabstop>crcCalcCalculatePushButton</tabstop>
@@ -1951,10 +1937,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="crcAlgorithmsGrp"/>
-  <buttongroup name="crcPolyRepGrp"/>
   <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcPolyRepGrp"/>
   <buttongroup name="buttonGroup"/>
  </buttongroups>
 </ui>

@@ -44,7 +44,6 @@
 #include <QMutex>
 #include <QLabel>
 #include <stdint.h>
-#include "crclookuptabledialog.h"
 #include "workinprogressdialog.h"
 #include "crcsolver.h"
 #include "crcworker.h"
@@ -156,41 +155,41 @@ private:
                        quint64    xorval,
                        bool       refin,
                        bool       refout);
-  void clearCrcFinderResultFields();
-  bool crcFinderValidateInputData(QByteArray &data, const int &width, const int &dataid);
-  bool crcFinderValidateWidthStr(const QString &widthstr);
-  void crcFinderConfirmStopSearch();
-  bool crcFinderValidatePolyStr(const QString &polystr, bool start, int width);
-  bool crcFinderValidateInitFinalStr(const QString &str, bool init, int width);
-  bool crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, int width, int id1, int id2);
-  void crcCalcUpdateInputDataCombox(const bool isFileInput);
+  void       clearCrcFinderResultFields();
+  bool       crcFinderValidateInputData(QByteArray &data, const int &width, const int &dataid);
+  bool       crcFinderValidateWidthStr(const QString &widthstr);
+  void       crcFinderConfirmStopSearch();
+  bool       crcFinderValidatePolyStr(const QString &polystr, bool start, int width);
+  bool       crcFinderValidateInitFinalStr(const QString &str, bool init, int width);
+  bool       crcFinderValidateSameLenData(QByteArray &data1, QByteArray &data2, int width, int id1, int id2);
+  void       crcCalcUpdateInputDataCombox(const bool isFileInput);
   QByteArray processCrcCalcDirectInputText();
 public slots:
-  void on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
-  void on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
-  void on_testsignale();
-  void on_updateDirectInputPlainTextEditContent(const QByteArray &data);
-  void on_updateBytesProcessed(quint64 processed, quint64 total);
-  void on_memoryAllocationFailure(std::size_t requestsize);
-  void on_updateStatusBarMessage(const QString &message, const int timeout);
-  void crcFinderSearchThreadsFinished();
+  void       on_openFileReadFailed(const QString &filename, const QString &error, const QString &extra);
+  void       on_openFileWriteFailed(const QString &filename, const QString &error, const QString &extra);
+  void       on_testsignale();
+  void       on_updateDirectInputPlainTextEditContent(const QByteArray &data);
+  void       on_updateBytesProcessed(quint64 processed, quint64 total);
+  void       on_memoryAllocationFailure(std::size_t requestsize);
+  void       on_updateStatusBarMessage(const QString &message, const int timeout);
+  void       crcFinderSearchThreadsFinished();
 private slots:
-  void on_crcCalcResetPushButton_clicked();
-  void on_crcCalcCalculatePushButton_clicked();
-  void on_crcCalcShowLookupTablePushButton_clicked();
-  void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
-  void on_polyNormalRepRadioButton_clicked(bool checked);
-  void on_polyReciprocalRepRadioButton_clicked(bool checked);
-  void on_polyReversedRepRadioButton_clicked(bool checked);
-  void on_polyKoopmanRepRadioButton_clicked(bool checked);
-  void on_algorithmsComboBox_currentIndexChanged(const int index);
-  void on_customAlgorithmRadioButton_toggled(bool checked);
-  void on_nondirectInitRadioButton_clicked(bool checked);
-  void on_directInitRadioButton_clicked(bool checked);
-  void on_crcCalcOpenFilePushButton_clicked();
-  void on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
-  void on_crcCpToClpBtn_clicked();
-  //void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
+  void       on_crcCalcResetPushButton_clicked();
+  void       on_crcCalcCalculatePushButton_clicked();
+  void       on_predefinedAlgorithmsRadioButton_toggled(bool checked);
+  void       on_polyNormalRepRadioButton_clicked(bool checked);
+  void       on_polyReciprocalRepRadioButton_clicked(bool checked);
+  void       on_polyReversedRepRadioButton_clicked(bool checked);
+  void       on_polyKoopmanRepRadioButton_clicked(bool checked);
+  void       on_algorithmsComboBox_currentIndexChanged(const int index);
+  void       on_customAlgorithmRadioButton_toggled(bool checked);
+  void       on_nondirectInitRadioButton_clicked(bool checked);
+  void       on_directInitRadioButton_clicked(bool checked);
+  void       on_crcCalcOpenFilePushButton_clicked();
+  void       on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
+  void       on_crcCpToClpBtn_clicked();
+
+  // void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
   void on_openFileMenu();
   void on_openRecentFileMenu();
@@ -220,7 +219,7 @@ private slots:
   void on_crcWipStopPushButtonClicked();
   void on_crcWipPausePushButtonClicked(bool paused);
   void crcWipBackgroundPushButtonClicked();
-  void on_crcCalResultNumSysComboBox_currentIndexChanged(const QString &arg1);
+  void on_crcCalcResultNumSysComboBox_currentIndexChanged(const QString &arg1);
   void on_crcCalcUpdatePreviewText(CrcDataType datatype, bool fromfile);
   void on_crcCalcInputFromFileRadioButton_toggled(bool checked);
   void on_crcCalcDirectInputRadioButton_toggled(bool checked);
@@ -290,5 +289,5 @@ private:
   CrcFinderTab   crcFinderTab_;
   // TODO need assign state for each tab
   CrcSolverState m_crcFinderSolverState;
-  bool           m_crcFinderShowResultsDialog;
+  bool m_crcFinderShowResultsDialog;
 }; // class MainWindow

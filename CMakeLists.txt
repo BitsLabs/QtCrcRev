@@ -126,7 +126,6 @@ set(CMAKE_AUTORCC ON)
 # generate ui forms into header files
 qt5_wrap_ui(UIS_HDRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.ui
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/crclookuptabledialog.ui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.ui
 )
 
@@ -197,6 +196,13 @@ add_executable(${PROJECT_NAME} ${GUI_TYPE}
     ${CRCANY_SRC_FILES}
     ${CRCANY_HDR_FILES}
 )
+
+target_compile_options(${PROJECT_NAME} PRIVATE
+     $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
+          -Wall -Wextra -Werror>
+     $<$<CXX_COMPILER_ID:MSVC>:
+          /W4>)
+
 
 #Link the executable to the Qt 5 widgets library.
 target_link_libraries(${PROJECT_NAME} Qt5::Widgets Qt5::Concurrent)

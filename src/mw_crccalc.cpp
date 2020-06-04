@@ -40,19 +40,21 @@ MainWindow::on_crcCalcUpdatePreviewText(CrcDataType datatype, bool fromfile)
 
 
 void
-MainWindow::on_crcCalResultNumSysComboBox_currentIndexChanged(const QString &arg1)
+MainWindow::on_crcCalcResultNumSysComboBox_currentIndexChanged(const QString &arg1)
 {
-  if (arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
+  if (!arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
+  {
+    ui_->crcCalcResultLineEdit->setText(crcCalcTab_.crcResultHexStr());
+  }
+  else if (!arg1.compare("Decimal", Qt::CaseSensitivity::CaseInsensitive))
   {
   }
-  else if (arg1.compare("Decimal", Qt::CaseSensitivity::CaseInsensitive))
+  else if (!arg1.compare("Octal", Qt::CaseSensitivity::CaseInsensitive))
   {
   }
-  else if (arg1.compare("Octal", Qt::CaseSensitivity::CaseInsensitive))
+  else if (!arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
   {
-  }
-  else if (arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
-  {
+    ui_->crcCalcResultLineEdit->setText(crcCalcTab_.crcResultBinStr());
   }
 }
 
@@ -186,7 +188,8 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 void
 MainWindow::on_crcCalcHexViewCheckBox_clicked(bool checked)
 {
-  if (checked)
+  if (  checked
+     && !ui_->crcCalcInputFromFileRadioButton->isChecked())
   {
     ui_->crcCalcCalculatePushButton->setEnabled(false);
   }
@@ -381,10 +384,6 @@ MainWindow::on_crcCalcInputDataComboBox_currentIndexChanged(int index)
 {
   Q_UNUSED(index)
 
-  auto datatype = crcCalcGetCurrentDataTypeOption();
-
-  LOG_TRACE("current DataType is %s", constants::kInputDataTypeMap.value(datatype).toStdString().c_str());
-
   // if the input is from file and file name is non-empty
   if (  ui_->crcCalcInputFromFileRadioButton->isChecked()
      && !ui_->crcCalcInputFilePathLineEdit->text().isEmpty())
@@ -449,21 +448,11 @@ MainWindow::crcCalcUpdateInputDataCombox(bool isFileInput)
 {
   if (isFileInput)
   {
-    LOG_TRACE("Updating combobox for file");
     ui_->crcCalcInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_DATA]);
-#if 0
-    ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[InputDataType::kDATATYPE_HEX_STRING]);
-    ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[InputDataType::kDATATYPE_BINARY_DATA]);
-    ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[InputDataType::kDATATYPE_ASCII_STRING]);
-#endif
   }
   else
   {
-    LOG_TRACE("Updating combobox for direct input");
-    // ui_->crcCalcInputDataComboBox->clear();
-    // ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[InputDataType::kDATATYPE_HEX_STRING]);
     ui_->crcCalcInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
-    // ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[InputDataType::kDATATYPE_ASCII_STRING]);
   }
 }
 
@@ -484,7 +473,6 @@ MainWindow::processCrcCalcDirectInputText()
 
     case CrcDataType::kDATATYPE_ASCII_STRING:
       res = ui_->crcCalcInputPlainTextEdit->toPlainText().toUtf8();
-      LOG_INFO("read ascii text size %d bytes", res.size());
       break;
 
     case CrcDataType::kDATATYPE_BINARY_STRING:
@@ -534,13 +522,23 @@ MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed
 
   crcCalcTab_.setCrcResultHexStr(resultstr);
   crcCalcTab_.setCrcResultBinStr(utils::HexString2BinaryStr(resultstr));
-  ui_->crcCalcResultLineEdit->setText(resultstr);
+
+  if (ui_->crcCalcResultNumSysComboBox->currentIndex() == 0)
+  {
+    ui_->crcCalcResultLineEdit->setText(crcCalcTab_.crcResultHexStr());
+  }
+  else
+  {
+    ui_->crcCalcResultLineEdit->setText(crcCalcTab_.crcResultBinStr());
+  }
+
   ui_->crcCalcResultLineEdit->setReadOnly(true);
 
   ui_->crcCalcCalculatePushButton->setEnabled(true);
   ui_->crcCalcInputPlainTextEdit->setEnabled(true);
   ui_->crcCalcInputPlainTextEdit->setReadOnly(false);
   ui_->crcCalcCalculatePushButton->setText("Calculate");
+  ui_->crcCalcResultNumSysComboBox->setEnabled(true);
 
   if (!cancelled)
   {
@@ -1006,6 +1004,14 @@ MainWindow::on_crcCalcResetPushButton_clicked()
     crcCalcUpdateParamsGroupUI(t);
   }
 
+  // reset all the values
+  crcCalcTab_.setInputFileDir(".");
+  crcCalcTab_.setInputFileName("");
+  crcCalcTab_.clearInputData();
+  crcCalcTab_.setCrcResultVal(0);
+  crcCalcTab_.setCrcResultHexStr("");
+  crcCalcTab_.setCrcResultBinStr("");
+
   ui_->crcCalcDirectInputRadioButton->setChecked(true);
   ui_->crcCalcInputFilePathLineEdit->clear();
   ui_->crcCalcResultLineEdit->clear();
@@ -1015,11 +1021,7 @@ MainWindow::on_crcCalcResetPushButton_clicked()
   ui_->crcCalcInputDataComboBox->setCurrentIndex(0);
   ui_->crcCalcInputDataComboBox->setEnabled(true);
   ui_->crcCalcCalculatePushButton->setEnabled(true);
-
-  // reset all the values
-  crcCalcTab_.setInputFileDir(".");
-  crcCalcTab_.setInputFileName("");
-  crcCalcTab_.clearInputData();
+  ui_->crcCalcResultNumSysComboBox->setCurrentIndex(0);
 } // MainWindow::on_crcCalcResetPushButton_clicked
 
 
@@ -1375,6 +1377,7 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
     if (ui_->crcCalcRemoveLineEndingsCheckBox->isChecked())
     {
       flag |= constants::kFlagRemoveLineEndings;
+      LOG_INFO("set flag kFlagRemoveLineEndings");
     }
 
     ui_->crcCalcResultLineEdit->setText("calculating ...");
@@ -1382,6 +1385,7 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
     // disable the GUI input
     ui_->crcCalcCalculatePushButton->setText("Stop");
     ui_->crcCalcInputPlainTextEdit->setReadOnly(true);
+    ui_->crcCalcResultNumSysComboBox->setEnabled(false);
 
     // start calculation
     runCrcCalculationThread(crcCalcTab_.getAlgorithmParameters(),
@@ -1393,7 +1397,12 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
   else
   {   // data is from direct input plaintextedit
     QByteArray text = processCrcCalcDirectInputText();
-    LOG_INFO("text.size = %d", text.size());
+
+    if (crcCalcTab_.directInputData().size() == 0)
+    {
+      return;
+    }
+
     runCrcCalculationThread(crcCalcTab_.getAlgorithmParameters(),
                             "",
                             CrcDataType::kDATATYPE_ASCII_STRING,
@@ -1404,63 +1413,12 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
 
 
 void
-MainWindow::on_crcCalcShowLookupTablePushButton_clicked()
-{
-  if (crcCalcWidthInputIsValid())
-  {
-    if (crcCalcTab_.getParamWidthValue() > 64)
-    {
-      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 bits or less."));
-      ui_->crcCalcParamWidthValueLineEdit->setFocus();
-      return;
-    }
-  }
-  else
-  {
-    return;
-  }
-
-  if (  !crcCalcPolyInputIsValid()
-     || !crcCalcInitInputIsValid()
-     || !crcCalcXorOutInputIsValid())
-  {
-    return;
-  }
-
-  CrcLookupTableDialog *lut = new (std::nothrow) CrcLookupTableDialog(this);
-
-  if (!lut)
-  {
-    return;
-  }
-
-  lut->setAttribute(Qt::WA_DeleteOnClose, true);
-  crcCalcSolver_->setupCrcModel(crcCalcTab_.getAlgorithmParameters());
-  lut->updateLutStr(crcCalcSolver_->getLookupTableStr(), crcCalcSolver_->getSlicingBy8LookupTableStr());
-  lut->updateCRCModelInfo(crcCalcTab_.getAlgorithmParameters());
-
-  if (lut->isMinimized() == true)
-  {
-    lut->showNormal();
-  }
-  else
-  {
-    lut->show();
-  }
-
-  lut->raise();
-  lut->activateWindow();
-} // MainWindow::on_crcCalcShowLookupTablePushButton_clicked
-
-
-void
 MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
 {
   if (checked)
   {
     ui_->crcParamGrpBox->setEnabled(false);
     ui_->algorithmsComboBox->setEnabled(true);
-    ui_->crcCalcShowLookupTablePushButton->setEnabled(true);
     ui_->crcCheckValueLabel->setEnabled(true);
     ui_->crcCalcResultLineEdit->clear();
     int index = ui_->algorithmsComboBox->currentIndex();
@@ -1708,7 +1666,7 @@ MainWindow::crcCalcUpdateFilePreview(const QString     &filename,
       break;
 
     default:
-      LOG_WARN("unsupported data type :%d", type);
+      LOG_WARN("unsupported data type :%d", int(type));
   } // switch
 
   if (hexview)
@@ -1788,6 +1746,7 @@ MainWindow::on_crcCalcInputFromFileRadioButton_toggled(bool checked)
 
     // enable this gadget
     ui_->crcCalcRemoveLineEndingsCheckBox->setEnabled(true);
+    ui_->crcCalcCalculatePushButton->setEnabled(true);
 
     // clear the status bar message
     statusBar()->clearMessage();
@@ -1806,6 +1765,7 @@ MainWindow::on_crcCalcDirectInputRadioButton_toggled(bool checked)
     ui_->crcCalcOpenFilePushButton->setDisabled(true);
     ui_->crcCalcInputFilePathLineEdit->clear();
     ui_->crcCalcInputDataComboBox->setEnabled(true);
+    ui_->crcCalcInputDataComboBox->setCurrentIndex(0);
 
     // clear the input area
     ui_->crcCalcInputPlainTextEdit->clear();
