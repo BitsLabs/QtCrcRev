@@ -224,6 +224,8 @@ private slots:
   void on_crcCalcInputFromFileRadioButton_toggled(bool checked);
   void on_crcCalcDirectInputRadioButton_toggled(bool checked);
   void on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked);
+  void on_crcFinderResetPushButton_clicked();
+
 signals:
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,

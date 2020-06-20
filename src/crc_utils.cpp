@@ -989,38 +989,6 @@ hexdump(const char *src, const int size, const int linechars, char *buffer)
   }
 } // hexdump
 
-
-void *
-requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize)
-{
-  void *pointer = nullptr;
-
-  while (true)
-  {
-    pointer = ::operator new(maxsize, std::nothrow);
-
-    if (pointer != nullptr)
-    {
-      actualsize = maxsize;
-      break;
-    }
-
-    if (maxsize > minsize)
-    {
-      maxsize = maxsize - (maxsize - minsize) / 2;
-    }
-    else
-    {
-      actualsize = 0;
-      pointer    = nullptr;
-      break;
-    }
-  }
-
-  return pointer;
-} // requestMemory
-
-
 quint64
 extractCrcValue(const QByteArray &ba, const int bits)
 {

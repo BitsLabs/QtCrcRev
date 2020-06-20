@@ -536,7 +536,12 @@ MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed
 
   ui_->crcCalcCalculatePushButton->setEnabled(true);
   ui_->crcCalcInputPlainTextEdit->setEnabled(true);
-  ui_->crcCalcInputPlainTextEdit->setReadOnly(false);
+
+  if (ui_->crcCalcDirectInputRadioButton->isChecked())
+  {
+    ui_->crcCalcInputPlainTextEdit->setReadOnly(false);
+  }
+
   ui_->crcCalcCalculatePushButton->setText("Calculate");
   ui_->crcCalcResultNumSysComboBox->setEnabled(true);
 
@@ -550,6 +555,17 @@ MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed
   }
 
   crcCalcTab_.setState(CrcSolverState::kSTATE_READY);
+  // enable the buttons
+  ui_->crcInputGrpBox->setEnabled(true);
+  ui_->crcTypesGrpBox->setEnabled(true);
+  ui_->crcOutputGrpBox->setEnabled(true);
+
+  if (ui_->customAlgorithmRadioButton->isChecked())
+  {
+    ui_->crcParamGrpBox->setEnabled(true);
+  }
+
+  ui_->crcCalcResetPushButton->setEnabled(true);
 } // MainWindow::on_crcCalculationDone
 
 
@@ -1387,6 +1403,18 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
     ui_->crcCalcInputPlainTextEdit->setReadOnly(true);
     ui_->crcCalcResultNumSysComboBox->setEnabled(false);
 
+    // disable the buttons
+    ui_->crcInputGrpBox->setEnabled(false);
+    ui_->crcTypesGrpBox->setEnabled(false);
+    ui_->crcOutputGrpBox->setEnabled(false);
+
+    if (ui_->customAlgorithmRadioButton->isChecked())
+    {
+      ui_->crcParamGrpBox->setEnabled(false);
+    }
+
+    ui_->crcCalcResetPushButton->setEnabled(false);
+
     // start calculation
     runCrcCalculationThread(crcCalcTab_.getAlgorithmParameters(),
                             crcCalcTab_.getInputFileName(),
@@ -1402,6 +1430,18 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
     {
       return;
     }
+
+    // disable the buttons
+    ui_->crcInputGrpBox->setEnabled(false);
+    ui_->crcTypesGrpBox->setEnabled(false);
+    ui_->crcOutputGrpBox->setEnabled(false);
+
+    if (ui_->customAlgorithmRadioButton->isChecked())
+    {
+      ui_->crcParamGrpBox->setEnabled(false);
+    }
+
+    ui_->crcCalcResetPushButton->setEnabled(false);
 
     runCrcCalculationThread(crcCalcTab_.getAlgorithmParameters(),
                             "",

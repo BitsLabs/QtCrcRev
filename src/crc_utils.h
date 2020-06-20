@@ -56,7 +56,6 @@ uint128_t              reverse128(const uint128_t x, unsigned n);
 void                   decompose128(const uint128_t &x, quint64 &msb, quint64 &lsb);
 void                   hexdump2(const QByteArray &iba, QByteArray &oba);
 void                   hexdump(const char *addr, const int size, const int linechars, char *buffer);
-void                   *requestMemory(std::size_t maxsize, std::size_t minsize, std::size_t &actualsize);
 quint64                extractCrcValue(char *data, const int len, const int width);
 quint64                extractCrcValue(const QByteArray &ba, const int width);
 QString                secondsToDhms(quint64 duration);

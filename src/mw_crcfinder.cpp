@@ -1066,7 +1066,31 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
 
     int  tag = (total << 8) | i;
     emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
-    ui_->crcFinderStartPushButton->setText("Stop Search");
     m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
   }
 } // MainWindow::runCrcSearchParamsThreads
+
+
+void
+MainWindow::on_crcFinderResetPushButton_clicked()
+{
+  ui_->crcFinderInputData1PlainTextEdit->clear();
+  ui_->crcFinderInputData2PlainTextEdit->clear();
+  ui_->crcFinderInputData3PlainTextEdit->clear();
+
+  ui_->crcFinderWidthValueComboBox->setCurrentIndex(0);
+  ui_->crcFinderPolyStartValueLineEdit->clear();
+  ui_->crcFinderPolyEndValueLineEdit->clear();
+  ui_->crcFinderInitValueLineEdit->clear();
+  ui_->crcFinderXorOutValueLineEdit->clear();
+  ui_->crcFinderRefinCheckBox->setChecked(false);
+  ui_->crcFinderRefoutCheckBox->setChecked(false);
+
+  ui_->crcFinderResultComboBox->clear();
+  ui_->crcFinderResultWidthValueLineEdit->clear();
+  ui_->crcFinderResultInitValueLineEdit->clear();
+  ui_->crcFinderResultXorOutValueLineEdit->clear();
+  ui_->crcFinderResultPolyValueLineEdit->clear();
+  ui_->crcFinderResultRefinValueLineEdit->clear();
+  ui_->crcFinderResultRefoutValueLineEdit->clear();
+} // MainWindow::on_crcFinderResetPushButton_clicked
