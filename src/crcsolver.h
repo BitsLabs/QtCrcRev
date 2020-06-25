@@ -159,7 +159,7 @@ private:
   int                crcShift_;
 signals:
   void dumpQByteArrayDoneSig(const QString &text);
-  void crcCalculationDoneSig(const uint128_t &result, std::size_t processed, bool reason);
+  void crcCalculationDoneSig(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool reason);
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString &filename, const QString &error, const QString &extra);
   void openFileWriteFailedSig(const QString &filename, const QString &error, const QString &extra);

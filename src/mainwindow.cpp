@@ -454,10 +454,11 @@ MainWindow::on_updateBytesProcessed(quint64 processed, quint64 total)
   QString processedstr  = QString("%1").arg(processed, totalstr.size(), 10, QChar(' '));
   double  percentage    = double(processed / double(total) * 100);
   QString percentagestr = QString("%1%").arg(percentage, 5, 'f', 2, QChar(' '));
-  QString text = "Processed " + processedstr + " bytes, total " +
+  QString text = "Processing " + processedstr + " bytes, total " +
                  QString::number(total, 10) + " bytes (" + percentagestr + ")";
 
-  ui_->crcCalcResultLineEdit->setText(text);
+  //ui_->crcCalcResultLineEdit->setText(text);
+  statusBar()->showMessage(text);
 }
 
 

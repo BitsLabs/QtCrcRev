@@ -108,7 +108,7 @@ Info(const char *message, const Args& ... args)
 
 #define LOG_SETUP(func, fmt, ...)                                                           \
   do {                                                                                      \
-    char buf__[1024];                                                                       \
+    char buf__[4096];                                                                       \
     snprintf(buf__, sizeof(buf__), "[%s:%d] " fmt, __FILENAME__, __LINE__, ## __VA_ARGS__); \
     func(buf__);                                                                            \
   } while (0)

@@ -265,13 +265,13 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
   if (flag & constants::kFlagInputFromFile)
   {
     res = calcCRC(filename, fileType, flag, processed);
+    emit crcCalculationDoneSig(res, QFileInfo(filename).size(), processed, 0);
   }
   else
   {
     res = calcCRC(bytes, processed);
+    emit crcCalculationDoneSig(res, bytes.size(), processed, 0);
   }
-
-  emit crcCalculationDoneSig(res, processed, 0);
 }
 
 

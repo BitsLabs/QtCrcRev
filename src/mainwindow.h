@@ -186,8 +186,11 @@ private slots:
   void       on_nondirectInitRadioButton_clicked(bool checked);
   void       on_directInitRadioButton_clicked(bool checked);
   void       on_crcCalcOpenFilePushButton_clicked();
-  void       on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled);
-  void       on_crcCpToClpBtn_clicked();
+  void       on_crcCalculationDone(const uint128_t &result,
+                                   std::size_t     totalsize,
+                                   std::size_t     processed,
+                                   bool            cancelled);
+  void on_crcCpToClpBtn_clicked();
 
   // void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
@@ -225,7 +228,6 @@ private slots:
   void on_crcCalcDirectInputRadioButton_toggled(bool checked);
   void on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked);
   void on_crcFinderResetPushButton_clicked();
-
 signals:
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,

@@ -255,6 +255,8 @@ MainWindow::on_crcCalcHexViewCheckBox_clicked(bool checked)
       QByteArray hexba;
       utils::hexdump2(crcCalcTab_.directInputData(), hexba);
       ui_->crcCalcInputPlainTextEdit->setPlainText(hexba.toStdString().c_str());
+      QString statusmsg = QString("Data size: %1 bytes").arg(crcCalcTab_.directInputData().size());
+      statusBar()->showMessage(statusmsg);
     }
     else
     {
@@ -282,6 +284,8 @@ MainWindow::on_crcCalcHexViewCheckBox_clicked(bool checked)
       }
 
       ui_->crcCalcInputPlainTextEdit->setPlainText(text.toStdString().c_str());
+      QString statusmsg = QString("Data size: %1 bytes").arg(crcCalcTab_.directInputData().size());
+      statusBar()->showMessage(statusmsg);
     }
   }
 } // MainWindow::on_crcCalcHexViewCheckBox_clicked
@@ -510,7 +514,7 @@ MainWindow::setCrcCalcInitRadioButtonChecked(bool direct)
 
 
 void
-MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed, bool cancelled)
+MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool cancelled)
 {
   m_crcCalcThread.quit();
   m_crcCalcThread.wait();
@@ -547,11 +551,11 @@ MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t processed
 
   if (!cancelled)
   {
-    statusBar()->showMessage(QString(tr("CRC calculation completed, processed %1 bytes")).arg(processed), 2000);
+    statusBar()->showMessage(QString(tr("Completed! Processed %1 of %2 bytes")).arg(processed).arg(totalsize));
   }
   else
   {
-    statusBar()->showMessage(QString(tr("CRC calculation cancelled, processed %1 bytes")).arg(processed), 2000);
+    statusBar()->showMessage(QString(tr("Cancelled! Processed %1 of %2 bytes")).arg(processed).arg(totalsize));
   }
 
   crcCalcTab_.setState(CrcSolverState::kSTATE_READY);
@@ -1717,20 +1721,28 @@ MainWindow::crcCalcUpdateFilePreview(const QString     &filename,
   }
   else
   {
-    // LOG_TRACE("%s", outputstring.toStdString().c_str());
     ui_->crcCalcInputPlainTextEdit->setPlainText(outputstring.toStdString().c_str());
   }
 
   QFileInfo fileinfo(filename);
   qint64    totalsize = fileinfo.size();
   QString   mimetype  = getFileMimeType(filename);
+  QString   statusmsg;
 
-  // INDENT_DISABLE
-  QString   statusmsg = QString("File type: %1, size: %2 bytes, previewing the first %3 bytes")
-                          .arg(mimetype)
-                          .arg(totalsize)
-                          .arg(ba.size());
-  // INDENT_ENABLE
+  if (hexview)
+  {
+    statusmsg = QString("File type: %1, size: %2 bytes, pre-reviewing %3 bytes")
+                  .arg(mimetype)
+                  .arg(totalsize)
+                  .arg(ba.size());
+  }
+  else
+  {
+    statusmsg = QString("File type: %1, size: %2 bytes")
+                  .arg(mimetype)
+                  .arg(totalsize);
+  }
+
   statusBar()->showMessage(statusmsg, 0);
   cursor.setShape(Qt::ArrowCursor);
 } // MainWindow::crcCalcUpdateFilePreview
