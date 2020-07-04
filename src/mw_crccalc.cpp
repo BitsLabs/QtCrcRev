@@ -1484,6 +1484,8 @@ MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
 void
 MainWindow::on_polyNormalRepRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
@@ -1494,6 +1496,8 @@ MainWindow::on_polyNormalRepRadioButton_clicked(bool checked)
 void
 MainWindow::on_polyReciprocalRepRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL);
@@ -1504,6 +1508,8 @@ MainWindow::on_polyReciprocalRepRadioButton_clicked(bool checked)
 void
 MainWindow::on_polyReversedRepRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_REVERSED);
@@ -1514,6 +1520,8 @@ MainWindow::on_polyReversedRepRadioButton_clicked(bool checked)
 void
 MainWindow::on_polyKoopmanRepRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN);
@@ -1528,6 +1536,8 @@ MainWindow::on_algorithmsComboBox_currentIndexChanged(const int index)
   {
     crcCalcTab_.setAlgorithmParameters(crcCalcTab_.algorithms()[index]);
     crcCalcUpdateParamsGroupUI(crcCalcTab_.getAlgorithmParameters());
+    // clear current calculation result
+    ui_->crcCalcResultLineEdit->clear();
   }
 }
 
@@ -1612,6 +1622,8 @@ MainWindow::initValueTypeRadioButtonClicked(const bool &isdirect)
 void
 MainWindow::on_nondirectInitRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     initValueTypeRadioButtonClicked(false);
@@ -1622,6 +1634,8 @@ MainWindow::on_nondirectInitRadioButton_clicked(bool checked)
 void
 MainWindow::on_directInitRadioButton_clicked(bool checked)
 {
+  ui_->crcCalcResultLineEdit->clear();
+
   if (checked)
   {
     initValueTypeRadioButtonClicked(true);
@@ -1920,3 +1934,67 @@ MainWindow::on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked)
     crcCalcUpdateFilePreview(filename, datatype, hexview, ignorews);
   }
 } // MainWindow::on_crcCalcRemoveLineEndingsCheckBox_clicked
+
+
+void
+MainWindow::on_crcCalcParamWidthValueLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_crcCalcParamPolyValueLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_paramInitValueLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_paramXorOutValueLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_paramCheckValueLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_crcCalcInputFilePathLineEdit_textChanged(const QString &arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_paramRefinCheckBox_stateChanged(int arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_paramRefoutCheckBox_stateChanged(int arg1)
+{
+  Q_UNUSED(arg1);
+  ui_->crcCalcResultLineEdit->clear();
+}

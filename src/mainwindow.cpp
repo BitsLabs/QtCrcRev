@@ -457,7 +457,7 @@ MainWindow::on_updateBytesProcessed(quint64 processed, quint64 total)
   QString text = "Processing " + processedstr + " bytes, total " +
                  QString::number(total, 10) + " bytes (" + percentagestr + ")";
 
-  //ui_->crcCalcResultLineEdit->setText(text);
+  // ui_->crcCalcResultLineEdit->setText(text);
   statusBar()->showMessage(text);
 }
 

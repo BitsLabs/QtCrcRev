@@ -228,6 +228,14 @@ private slots:
   void on_crcCalcDirectInputRadioButton_toggled(bool checked);
   void on_crcCalcRemoveLineEndingsCheckBox_clicked(bool checked);
   void on_crcFinderResetPushButton_clicked();
+  void on_crcCalcParamWidthValueLineEdit_textChanged(const QString &arg1);
+  void on_crcCalcParamPolyValueLineEdit_textChanged(const QString &arg1);
+  void on_paramInitValueLineEdit_textChanged(const QString &arg1);
+  void on_paramXorOutValueLineEdit_textChanged(const QString &arg1);
+  void on_paramCheckValueLineEdit_textChanged(const QString &arg1);
+  void on_crcCalcInputFilePathLineEdit_textChanged(const QString &arg1);
+  void on_paramRefinCheckBox_stateChanged(int arg1);
+  void on_paramRefoutCheckBox_stateChanged(int arg1);
 signals:
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,
