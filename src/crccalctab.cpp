@@ -38,7 +38,8 @@ CrcCalcTab::setParamWidthString(const QString &widthstr)
       widthStr_ = ws;
       inputParams_.width = static_cast<quint8>(width);
       widthValue_        = static_cast<quint8>(width);
-      setMaskAndHighBitValue(static_cast<const quint8>(width));
+      const quint8 w = width;
+      setMaskAndHighBitValue(w);
       status = ErrorCode::kERROR_NO_ERROR;
     }
     else

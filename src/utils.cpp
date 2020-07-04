@@ -36,7 +36,7 @@ bitShiftLeft128(uint64_t *ah, uint64_t *al, const uint8_t n)
     *ah = (*al << (n - BITS64));
     *al = 0;
   }
-}
+} // bitShiftLeft128
 
 
 void
@@ -70,7 +70,7 @@ bitShiftRight128(uint64_t *ah, uint64_t *al, const uint8_t n)
     *al = (*ah >> (n - BITS64));
     *ah = 0;
   }
-}
+} // bitShiftRight128
 
 
 void
@@ -80,8 +80,9 @@ reflectByte(uint8_t *a)
 
   for (int i = 0; i < CHAR_BIT - 1; i++)
   {
-    *a >>= 1;
-    res  = (res <<= 1) | (*a & 0x01);
+    *a  >>= 1;
+    res <<= 1;
+    res  |= (*a & 0x01);
   }
 
   *a = res;
@@ -188,8 +189,6 @@ reflectBits128(uint64_t *ah, uint64_t *al, const uint8_t n)
  * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse  0x8408
  *
  */
-
-
 void
 polyNormalReverse64(uint64_t *a, const uint8_t w)
 {
@@ -211,8 +210,6 @@ polyReverseNormal64(uint64_t *a, const uint8_t w)
  * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse                0x8408
  *
  */
-
-
 void
 polyNormalReciprocal64(uint64_t *a, const uint8_t w)
 {
@@ -388,9 +385,12 @@ polyKoopmanNormal128(uint64_t *ah, uint64_t *al, const uint8_t w)
     *ah = *ah & m;
   }
 }
+
+
 /*INDENT-OFF*/
-static const char *bit_rep[16] ={  "0000", "0001", "0010", "0011",  "0100", "0101", "0110", "0111",
-  "1000", "1001", "1010", "1011",  "1100", "1101", "1110", "1111"};
+static const char *bit_rep[16] =
+{ "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111", "1000", "1001", "1010", "1011", "1100", "1101",
+  "1110", "1111" };
 /*INDENT-ON*/
 
 
@@ -424,4 +424,4 @@ printBinary(uint64_t a)
   }
 
   printf("\n");
-}
+} // printBinary

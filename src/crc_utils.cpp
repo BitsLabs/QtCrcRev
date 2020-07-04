@@ -112,8 +112,9 @@ reflectByte(quint8 &a)
 
   for (int i = 0; i < CHAR_BIT - 1; i++)
   {
-    a >>= 1;
-    res = (res <<= 1) | (a & 0x01);
+    a   >>= 1;
+    res <<= 1;
+    res  |= (a & 0x01);
   }
 
   a = res;
@@ -988,6 +989,7 @@ hexdump(const char *src, const int size, const int linechars, char *buffer)
     buffer += 1;
   }
 } // hexdump
+
 
 quint64
 extractCrcValue(const QByteArray &ba, const int bits)

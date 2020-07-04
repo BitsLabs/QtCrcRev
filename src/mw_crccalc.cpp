@@ -912,7 +912,7 @@ MainWindow::crcCalcUpdateParamsGroupUI(const CrcParams &params) // TODO: do we n
 
   if (params.refin)
   {
-    ui_->paramRefinCheckBox->setChecked(Qt::CheckState::Checked);
+    ui_->paramRefinCheckBox->setCheckState(Qt::CheckState::Checked);
   }
   else
   {
@@ -921,11 +921,11 @@ MainWindow::crcCalcUpdateParamsGroupUI(const CrcParams &params) // TODO: do we n
 
   if (params.refout)
   {
-    ui_->paramRefoutCheckBox->setChecked(Qt::CheckState::Checked);
+    ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Checked);
   }
   else
   {
-    ui_->paramRefoutCheckBox->setChecked(Qt::CheckState::Unchecked);
+    ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Unchecked);
   }
 } // MainWindow::crcCalcUpdateParamsGroupUI
 
