@@ -44,16 +44,23 @@ MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(const QString &ar
 void
 MainWindow::on_crcFinderStartPushButton_clicked()
 {
-  // confirm the stop requst if we are still in searching process
-  if (  (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
-     || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING))
+  if (crcFinderTab_.state() == CrcSolverState::kSTATE_WORKING)
   {
-    crcFinderConfirmStopSearch();
+    // send out signal to pause current solver
+
     return;
   }
-  else
+
+  if (crcFinderTab_.state() == CrcSolverState::kSTATE_PAUSED)
   {
-    // LOG_DEBUG("%s, m_crcSearchSolverState = %d", __FUNCTION__, m_crcFinderSolverState);
+    // send out signal to resume current solver
+
+    return;
+  }
+
+  if (crcFinderTab_.state() != CrcSolverState::kSTATE_READY)
+  {
+    return;
   }
 
   // check width is valid
@@ -162,7 +169,7 @@ MainWindow::on_crcFinderStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
+    crcFinderTab_.setState(CrcSolverState::kSTATE_WORKING);
     runCrcSearchPolyThreads(data1,
                             data2,
                             crcFinderTab_.widthVal(),
@@ -211,7 +218,7 @@ MainWindow::on_crcFinderStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->crcFinderRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->crcFinderRefoutCheckBox->isChecked() ? true : false;
-    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
+    crcFinderTab_.setState(CrcSolverState::kSTATE_WORKING);
 
     if (l1 == l2)
     {
@@ -328,23 +335,23 @@ MainWindow::on_crcFinderSearchCompleted(int tag)
   if (  (mid >= 0)
      && (mid < total))
   {
-    m_crcFinderThreadsList[mid]->quit();
-    m_crcFinderThreadsList[mid]->wait();
+    crcFinderThreads_[mid]->quit();
+    crcFinderThreads_[mid]->wait();
 
-    m_crcFinderThreadsStatus &= (~(1 << mid));
-    LOG_INFO("m_crcFinderSearchTasksStatus = 0x%02x, my id = %02d", m_crcFinderThreadsStatus, mid);
+    crcFinderThreadsStatus_ &= (~(1 << mid));
+    LOG_INFO("m_crcFinderSearchTasksStatus = 0x%02x, my id = %02d", crcFinderThreadsStatus_, mid);
 
-    if (m_crcFinderThreadsStatus == 0)
+    if (crcFinderThreadsStatus_ == 0)
     {
       ui_->crcFinderStartPushButton->setText(tr("Start"));
 
       if (m_crcFinderShowResultsDialog)
       {
-        QString msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(m_crcFinderResult.size());
+        QString msg = QString(tr("Search Completed.\nFind %1 matched CRC model(s)")).arg(crcFinderResults_.size());
         QMessageBox::information(this, QCoreApplication::applicationName(), msg);
       }
 
-      m_crcFinderSolverState = CrcSolverState::kSTATE_READY;
+      crcFinderTab_.setState(CrcSolverState::kSTATE_READY);
     }
   }
   else
@@ -368,19 +375,19 @@ MainWindow::on_crcFinderSearchPolyNewPoly(CrcParams param)
 {
   LOG_INFO("%s: received signal poly: %llX,", __FUNCTION__, param.poly);
 
-  for (int i = 0; i < m_crcFinderResult.size(); i++)
+  for (int i = 0; i < crcFinderResults_.size(); i++)
   {
-    if (  (param.width == m_crcFinderResult[i].width)
-       && (param.refin == m_crcFinderResult[i].refin)
-       && (param.refout == m_crcFinderResult[i].refout)
-       && (param.poly_h == m_crcFinderResult[i].poly_h)
-       && (param.poly == m_crcFinderResult[i].poly))
+    if (  (param.width == crcFinderResults_[i].width)
+       && (param.refin == crcFinderResults_[i].refin)
+       && (param.refout == crcFinderResults_[i].refout)
+       && (param.poly_h == crcFinderResults_[i].poly_h)
+       && (param.poly == crcFinderResults_[i].poly))
     {
       return;
     }
   }
 
-  m_crcFinderResult.push_back(param);
+  crcFinderResults_.push_back(param);
   ui_->crcFinderResultComboBox->addItem(param.name);
   ui_->crcFinderResultComboBox->setCurrentText(param.name);
 }
@@ -407,14 +414,14 @@ MainWindow::crcFinderSearchThreadsFinished()
 void
 MainWindow::on_crcFinderShowStatusPushButton_clicked()
 {
-  CrcSolver *solver = m_crcFinderSolverList[0];
-  QThread   *thread = m_crcFinderThreadsList[0];
+  CrcSolver *solver = crcFinderSolvers_[0];
+  QThread   *thread = crcFinderThreads_[0];
 
   if (  thread
      && thread->isRunning()
      && solver
-     && (  (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
-        || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING)))
+     && (  (crcFinderTab_.state() == CrcSolverState::kSTATE_PAUSED)
+        || (crcFinderTab_.state() == CrcSolverState::kSTATE_WORKING)))
   {
     WorkInProgressDialog *wipdialog = new (std::nothrow) WorkInProgressDialog(this);
     // need refactor this piece into a function
@@ -454,7 +461,7 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
                                   "00:00:00",
                                   "00:00:00",
                                   "00:00:00",
-                                  m_crcFinderSolverState);
+                                  crcFinderTab_.state());
       wipdialog->showNormal();
       wipdialog->raise();
       wipdialog->activateWindow();
@@ -464,7 +471,7 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
   {
     QMessageBox::information(this,
                              QCoreApplication::applicationName(),
-                             tr("There is no searching task running currently."));
+                             tr("Currently there is no searching task running."));
     return;
   }
 } // MainWindow::on_crcFinderShowStatusPushButton_clicked
@@ -473,9 +480,9 @@ MainWindow::on_crcFinderShowStatusPushButton_clicked()
 void
 MainWindow::on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1)
 {
-  for (int i = 0; i < m_crcFinderResult.size(); i++)
+  for (int i = 0; i < crcFinderResults_.size(); i++)
   {
-    CrcParams param = m_crcFinderResult[i];
+    CrcParams param = crcFinderResults_[i];
 
     if (param.name.contains(arg1, Qt::CaseInsensitive))
     {
@@ -494,11 +501,11 @@ MainWindow::on_crcFinderResultComboBox_currentIndexChanged(const QString &arg1)
 void
 MainWindow::on_crcWipStopPushButtonClicked()
 {
-  for (int i = 0; i < m_crcFinderThreadsList.size(); i++)
+  for (int i = 0; i < crcFinderThreads_.size(); i++)
   {
-    if (m_crcFinderThreadsList[i]->isRunning())
+    if (crcFinderThreads_[i]->isRunning())
     {
-      m_crcFinderThreadsList[i]->requestInterruption();
+      crcFinderThreads_[i]->requestInterruption();
     }
   }
 }
@@ -509,11 +516,11 @@ MainWindow::on_crcWipPausePushButtonClicked(bool paused)
 {
   if (paused)
   {
-    m_crcFinderSolverState = CrcSolverState::kSTATE_PAUSED;
+    crcFinderTab_.setState(CrcSolverState::kSTATE_PAUSED);
   }
   else
   {
-    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
+    crcFinderTab_.setState(CrcSolverState::kSTATE_WORKING);
   }
 
   emit pauseCrcPolySearchSig(paused);
@@ -561,7 +568,7 @@ MainWindow::crcFinderConfirmStopSearch()
   }
 
   // continue to send signals to stop the search threads
-  for (auto &thread: m_crcFinderThreadsList)
+  for (auto &thread: crcFinderThreads_)
   {
     if (  thread
        && thread->isRunning())
@@ -690,8 +697,8 @@ MainWindow::crcFinderValidateInitFinalStr(const QString &inputstr, bool init, in
                 QMessageBox::critical(this,
                                       QCoreApplication::applicationName(),
                                       QString(tr("Xor Initial Value '%1' is invalid:\n%2"))
-                                          .arg(inputstr)
-                                          .arg(ErrorCodeString(status)));
+                                        .arg(inputstr)
+                                        .arg(ErrorCodeString(status)));
         /*INDENT_ENABLE*/
         res = false;
       }
@@ -854,7 +861,7 @@ void
 MainWindow::clearCrcFinderResultFields()
 {
   // clear previous search result
-  m_crcFinderResult.clear();
+  crcFinderResults_.clear();
   ui_->crcFinderResultComboBox->clear();
   ui_->crcFinderResultWidthValueLineEdit->clear();
   ui_->crcFinderResultInitValueLineEdit->clear();
@@ -902,17 +909,17 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const bool       refin,
                                     const bool       refout)
 {
-  int total = m_crcFinderSolverList.size();
+  int total = crcFinderSolvers_.size();
 
   for (int i = 0; i < total; i++)
   {
-    CrcSolver *solver = m_crcFinderSolverList[i];
+    CrcSolver *solver = crcFinderSolvers_[i];
     solver->setId(i);
-    QThread   *thread = m_crcFinderThreadsList[i];
+    QThread   *thread = crcFinderThreads_[i];
     thread->setObjectName(QString("polysearchthread%1").arg(i));
     solver->moveToThread(thread);
     thread->start();
-    m_crcFinderThreadsStatus |= (1 << i);
+    crcFinderThreadsStatus_ |= (1 << i);
     connect(this, &MainWindow::startCrcSearchPolySig, solver, &CrcSolver::on_startCrcPolySearch, Qt::UniqueConnection);
     connect(solver,
             &CrcSolver::crcFinderSearchCompletedSig,
@@ -971,8 +978,8 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
 
     int  tag = (total << 8) | i;
     emit startCrcSearchPolySig(data1, data2, width, polystart, polyend, refin, refout, tag);
-    ui_->crcFinderStartPushButton->setText("Stop Search");
-    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
+    ui_->crcFinderStartPushButton->setText("Pause");
+    crcFinderTab_.setState(CrcSolverState::kSTATE_WORKING);
   }
 } // MainWindow::runCrcSearchPolyThreads
 
@@ -989,17 +996,17 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
                                       const bool       refin,
                                       const bool       refout)
 {
-  int total = m_crcFinderSolverList.size();
+  int total = crcFinderSolvers_.size();
 
   for (int i = 0; i < total; i++)
   {
-    CrcSolver *solver = m_crcFinderSolverList[i];
+    CrcSolver *solver = crcFinderSolvers_[i];
     solver->setId(i);
-    QThread   *t = m_crcFinderThreadsList[i];
+    QThread   *t = crcFinderThreads_[i];
     t->setObjectName(QString("polysearchthread%1").arg(i));
     solver->moveToThread(t);
     t->start();
-    m_crcFinderThreadsStatus |= (1 << i);
+    crcFinderThreadsStatus_ |= (1 << i);
     connect(this,
             &MainWindow::startCrcSearchParamsSig,
             solver,
@@ -1066,7 +1073,7 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
 
     int  tag = (total << 8) | i;
     emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
-    m_crcFinderSolverState = CrcSolverState::kSTATE_WORKING;
+    crcFinderTab_.setState(CrcSolverState::kSTATE_WORKING);
   }
 } // MainWindow::runCrcSearchParamsThreads
 
@@ -1093,4 +1100,28 @@ MainWindow::on_crcFinderResetPushButton_clicked()
   ui_->crcFinderResultPolyValueLineEdit->clear();
   ui_->crcFinderResultRefinValueLineEdit->clear();
   ui_->crcFinderResultRefoutValueLineEdit->clear();
+  on_crcFinderWidthValueComboBox_currentIndexChanged(0);
 } // MainWindow::on_crcFinderResetPushButton_clicked
+
+
+void
+MainWindow::on_crcFinderWidthValueComboBox_currentIndexChanged(int index)
+{
+  Q_UNUSED(index);
+  bool ok    = false;
+  int  width = ui_->crcFinderWidthValueComboBox->currentText().toInt(&ok, 10);
+
+  if (ok)
+  {
+    quint64 minval = 1;
+    quint64 maxval = (((Q_UINT64_C(1) << (width - 1)) - 1) << 1) | 1;
+    ui_->crcFinderPolyEndValueLineEdit->setText(QString::number(maxval, 16).toUpper());
+    ui_->crcFinderPolyStartValueLineEdit->setText(QString::number(minval, 16).toUpper());
+  }
+}
+
+
+void
+MainWindow::on_crcFinderStopPushButton_clicked()
+{
+}

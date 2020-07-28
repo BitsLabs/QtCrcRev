@@ -6,17 +6,17 @@
 
 WorkInProgressDialog::WorkInProgressDialog(QWidget *parent)
   : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
-  , ui(new Ui::WorkInProgressDialog)
+  , wipUi_(new Ui::WorkInProgressDialog)
   , paused_(false)
 {
-  ui->setupUi(this);
-  connect(ui->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
+  wipUi_->setupUi(this);
+  connect(wipUi_->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
 }
 
 
 WorkInProgressDialog::~WorkInProgressDialog()
 {
-  delete ui;
+  delete wipUi_;
 }
 
 
@@ -29,46 +29,46 @@ WorkInProgressDialog::on_updateGuiInfo(const QString        &op,
                                        const QString        &total,
                                        const CrcSolverState runningstate)
 {
-  ui->wipOpNameLabel->setText(op);
-  ui->wipExtraInfoLabel->setText(extra);
-  ui->wipProgressBar->setValue(static_cast<int>(percentage));
-  ui->wipPercentageLabel->setText(QString::number(percentage, 'f', 2) + "%");
-  ui->wipElapsedTimeLabel->setText(elapsed);
-  ui->wipRemainTimeLabel->setText(remain);
-  ui->wipTotalTimeLabel->setText(total);
+  wipUi_->wipOpNameLabel->setText(op);
+  wipUi_->wipExtraInfoLabel->setText(extra);
+  wipUi_->wipProgressBar->setValue(static_cast<int>(percentage));
+  wipUi_->wipPercentageLabel->setText(QString::number(percentage, 'f', 2) + "%");
+  wipUi_->wipElapsedTimeLabel->setText(elapsed);
+  wipUi_->wipRemainTimeLabel->setText(remain);
+  wipUi_->wipTotalTimeLabel->setText(total);
 
   switch (runningstate)
   {
     case CrcSolverState::kSTATE_READY:
-      ui->wipPausePushButton->setEnabled(false);
-      ui->wipBackgroundPushButton->setEnabled(false);
-      ui->wipStopPushButton->setEnabled(false);
-      ui->wipClosePushButton->setFocus();
+      wipUi_->wipPausePushButton->setEnabled(false);
+      wipUi_->wipBackgroundPushButton->setEnabled(false);
+      wipUi_->wipStopPushButton->setEnabled(false);
+      wipUi_->wipClosePushButton->setFocus();
       break;
 
     case CrcSolverState::kSTATE_PAUSED:
-      ui->wipPausePushButton->setEnabled(true);
-      ui->wipPausePushButton->setText(tr("Resume"));
-      ui->wipStopPushButton->setEnabled(true);
-      ui->wipBackgroundPushButton->setEnabled(false);
-      ui->wipPausePushButton->setFocus();
+      wipUi_->wipPausePushButton->setEnabled(true);
+      wipUi_->wipPausePushButton->setText(tr("Resume"));
+      wipUi_->wipStopPushButton->setEnabled(true);
+      wipUi_->wipBackgroundPushButton->setEnabled(false);
+      wipUi_->wipPausePushButton->setFocus();
       paused_ = true;
       break;
 
     case CrcSolverState::kSTATE_WORKING:
-      ui->wipPausePushButton->setEnabled(true);
-      ui->wipPausePushButton->setText(tr("Pause"));
-      ui->wipBackgroundPushButton->setEnabled(true);
-      ui->wipStopPushButton->setEnabled(true);
-      ui->wipClosePushButton->setFocus();
+      wipUi_->wipPausePushButton->setEnabled(true);
+      wipUi_->wipPausePushButton->setText(tr("Pause"));
+      wipUi_->wipBackgroundPushButton->setEnabled(true);
+      wipUi_->wipStopPushButton->setEnabled(true);
+      wipUi_->wipClosePushButton->setFocus();
       paused_ = false;
       break;
 
     default:
-      ui->wipPausePushButton->setEnabled(false);
-      ui->wipBackgroundPushButton->setEnabled(false);
-      ui->wipStopPushButton->setEnabled(false);
-      ui->wipClosePushButton->setFocus();
+      wipUi_->wipPausePushButton->setEnabled(false);
+      wipUi_->wipBackgroundPushButton->setEnabled(false);
+      wipUi_->wipStopPushButton->setEnabled(false);
+      wipUi_->wipClosePushButton->setFocus();
   } // switch
 } // WorkInProgressDialog::on_updateGuiInfo
 

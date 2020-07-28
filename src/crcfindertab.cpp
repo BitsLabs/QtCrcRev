@@ -1,6 +1,7 @@
 #include "crcfindertab.h"
 
 CrcFinderTab::CrcFinderTab()
+  : state_(CrcSolverState::kSTATE_READY)
 {
 }
 
@@ -385,12 +386,16 @@ CrcFinderTab::setData1Bytes(const QByteArray &data1Bytes)
   data1Bytes_ = data1Bytes;
 }
 
-CrcSolverState CrcFinderTab::state() const
+
+CrcSolverState
+CrcFinderTab::state() const
 {
   return state_;
 }
 
-void CrcFinderTab::setState(const CrcSolverState &state)
+
+void
+CrcFinderTab::setState(const CrcSolverState &state)
 {
   state_ = state;
 } // CrcFinderTab::validateXorOutStr

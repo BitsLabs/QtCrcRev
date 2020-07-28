@@ -59,7 +59,6 @@ namespace {
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
-  , m_crcFinderSolverState(CrcSolverState::kSTATE_READY)
   , m_crcFinderShowResultsDialog(true)
 {
   setWindowTitle(PRODUCT_PRODUCT_NAME);
@@ -221,8 +220,8 @@ MainWindow::MainWindow(QWidget *parent)
     if (  t
        && solver)
     {
-      m_crcFinderThreadsList.push_back(t);
-      m_crcFinderSolverList.push_back(solver);
+      crcFinderThreads_.push_back(t);
+      crcFinderSolvers_.push_back(solver);
     }
     else
     {
@@ -242,9 +241,9 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-  while (!m_crcFinderThreadsList.isEmpty())
+  while (!crcFinderThreads_.isEmpty())
   {
-    QThread *t = m_crcFinderThreadsList.takeFirst();
+    QThread *t = crcFinderThreads_.takeFirst();
 
     if (t)
     {
@@ -259,16 +258,16 @@ MainWindow::~MainWindow()
     }
   }
 
-  while (!m_crcFinderSolverList.isEmpty())
+  while (!crcFinderSolvers_.isEmpty())
   {
-    delete m_crcFinderSolverList.takeFirst();
+    delete crcFinderSolvers_.takeFirst();
   }
 
-  if (m_crcCalcThread.isRunning())
+  if (crcCalcThread_.isRunning())
   {
-    m_crcCalcThread.requestInterruption();
+    crcCalcThread_.requestInterruption();
     QThread::msleep(500);
-    m_crcCalcThread.quit();
+    crcCalcThread_.quit();
   }
 
   if (crcCalcSolver_)
@@ -326,8 +325,8 @@ void
 MainWindow::closeEvent(QCloseEvent *event)
 {
   if (  (crcCalcTab_.state() == CrcSolverState::kSTATE_WORKING)
-     || (m_crcFinderSolverState == CrcSolverState::kSTATE_PAUSED)
-     || (m_crcFinderSolverState == CrcSolverState::kSTATE_WORKING))
+     || (crcFinderTab_.state() == CrcSolverState::kSTATE_PAUSED)
+     || (crcFinderTab_.state() == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -345,9 +344,9 @@ MainWindow::closeEvent(QCloseEvent *event)
     {
       m_crcFinderShowResultsDialog = false;
 
-      for (int i = 0; i < m_crcFinderThreadsList.size(); i++)
+      for (int i = 0; i < crcFinderThreads_.size(); i++)
       {
-        QThread *t = m_crcFinderThreadsList[i];
+        QThread *t = crcFinderThreads_[i];
 
         if (  t
            && t->isRunning())
@@ -357,7 +356,7 @@ MainWindow::closeEvent(QCloseEvent *event)
           t->quit();
         }
 
-        CrcSolver *solver = m_crcFinderSolverList[i];
+        CrcSolver *solver = crcFinderSolvers_[i];
 
         if (solver)
         {
@@ -365,11 +364,11 @@ MainWindow::closeEvent(QCloseEvent *event)
         }
       }
 
-      if (m_crcCalcThread.isRunning())
+      if (crcCalcThread_.isRunning())
       {
-        m_crcCalcThread.requestInterruption();
+        crcCalcThread_.requestInterruption();
         QThread::msleep(500);
-        m_crcCalcThread.quit();
+        crcCalcThread_.quit();
       }
 
       writeSettings();

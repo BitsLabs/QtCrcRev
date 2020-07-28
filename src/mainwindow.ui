@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -1209,6 +1209,9 @@ QGroupBox::title {
                    <property name="maxLength">
                     <number>16</number>
                    </property>
+                   <property name="placeholderText">
+                    <string>1</string>
+                   </property>
                   </widget>
                  </item>
                  <item row="2" column="3">
@@ -1551,6 +1554,9 @@ QGroupBox::title {
                   <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
                    <property name="maxLength">
                     <number>16</number>
+                   </property>
+                   <property name="placeholderText">
+                    <string>3</string>
                    </property>
                   </widget>
                  </item>
@@ -1917,10 +1923,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
+  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcInitValueGrp"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="buttonGroup"/>
+  <buttongroup name="crcInputGrp"/>
  </buttongroups>
 </ui>

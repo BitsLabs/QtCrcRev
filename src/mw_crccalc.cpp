@@ -516,8 +516,8 @@ MainWindow::setCrcCalcInitRadioButtonChecked(bool direct)
 void
 MainWindow::on_crcCalculationDone(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool cancelled)
 {
-  m_crcCalcThread.quit();
-  m_crcCalcThread.wait();
+  crcCalcThread_.quit();
+  crcCalcThread_.wait();
 
   quint64 hi, low;
 
@@ -1348,9 +1348,9 @@ MainWindow::on_crcCalcCalculatePushButton_clicked()
 {
   if (crcCalcTab_.state() == CrcSolverState::kSTATE_WORKING)
   {
-    if (m_crcCalcThread.isRunning())
+    if (crcCalcThread_.isRunning())
     {
-      m_crcCalcThread.requestInterruption();
+      crcCalcThread_.requestInterruption();
     }
 
     return;
@@ -1776,8 +1776,8 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
   // m_progressBar->showNormal();
 
   crcCalcSolver_->setupCrcModel(model);
-  crcCalcSolver_->moveToThread(&m_crcCalcThread);
-  m_crcCalcThread.start();
+  crcCalcSolver_->moveToThread(&crcCalcThread_);
+  crcCalcThread_.start();
   crcCalcTab_.setState(CrcSolverState::kSTATE_WORKING);
   emit startCrcCalculationSig(filename, filetype, data, flag);
 }

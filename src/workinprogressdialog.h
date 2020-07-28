@@ -41,7 +41,7 @@ signals:
   void wipPausePushButtonClicked(bool pause);
   void wipBackgroundPushButtonClicked();
 private:
-  Ui::WorkInProgressDialog *ui;
+  Ui::WorkInProgressDialog *wipUi_;
   wipDialogType type_;
   bool paused_;
 }; // class WorkInProgressDialog

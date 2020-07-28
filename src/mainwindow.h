@@ -236,6 +236,9 @@ private slots:
   void on_crcCalcInputFilePathLineEdit_textChanged(const QString &arg1);
   void on_paramRefinCheckBox_stateChanged(int arg1);
   void on_paramRefoutCheckBox_stateChanged(int arg1);
+  void on_crcFinderWidthValueComboBox_currentIndexChanged(int index);
+  void on_crcFinderStopPushButton_clicked();
+
 signals:
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,
@@ -270,11 +273,11 @@ private:
 
   // crc solver
   CrcSolver          *crcCalcSolver_;
-  QThread            m_crcCalcThread;
-  QList<QThread *>   m_crcFinderThreadsList;
-  QList<CrcParams>   m_crcFinderResult;
-  QList<CrcSolver *> m_crcFinderSolverList;
-  quint32            m_crcFinderThreadsStatus;
+  QThread            crcCalcThread_;
+  QList<QThread *>   crcFinderThreads_;
+  QList<CrcParams>   crcFinderResults_;
+  QList<CrcSolver *> crcFinderSolvers_;
+  quint32            crcFinderThreadsStatus_;
 
 
   // menus
@@ -299,7 +302,5 @@ private:
   // different tabs and state...
   CrcCalcTab     crcCalcTab_;
   CrcFinderTab   crcFinderTab_;
-  // TODO need assign state for each tab
-  CrcSolverState m_crcFinderSolverState;
   bool m_crcFinderShowResultsDialog;
 }; // class MainWindow
