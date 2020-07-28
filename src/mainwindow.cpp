@@ -147,16 +147,8 @@ MainWindow::MainWindow(QWidget *parent)
             this,
             &MainWindow::on_openFileReadFailed,
             Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::ccCalculateDoneSig,
-            this,
-            &MainWindow::on_ccCalculateDone,
-            Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::progressBarUpdatedSig,
-            this,
-            &MainWindow::on_progressUpdated,
-            Qt::UniqueConnection);
+    connect(ccSolver_, &CrcSolver::ccCalculateDoneSig, this, &MainWindow::on_ccCalculateDone, Qt::UniqueConnection);
+    connect(ccSolver_, &CrcSolver::progressBarUpdatedSig, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
     connect(ccSolver_,
             &CrcSolver::crcDataUpdateSig,
             this,
@@ -178,11 +170,7 @@ MainWindow::MainWindow(QWidget *parent)
             &CrcSolver::on_startCrcCalculation,
             Qt::UniqueConnection);
 #if 1
-    connect(this,
-            &MainWindow::ccUpdatePreviewText,
-            this,
-            &MainWindow::on_ccUpdatePreviewText,
-            Qt::UniqueConnection);
+    connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
 #endif
   }
   else

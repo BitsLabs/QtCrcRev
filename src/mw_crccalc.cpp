@@ -1115,8 +1115,8 @@ MainWindow::on_ccSaveResultPushButton_clicked()
     contents += "Initial Value type        : Non-direct\n";
   }
 
-  contents += "Final Xor Value           : " + utils::uint128ToHexString(ccTab_.xorOutValue(),
-                                                                         ccTab_.widthValue()) + "\n";
+  contents += "Final Xor Value           : " +
+              utils::uint128ToHexString(ccTab_.xorOutValue(), ccTab_.widthValue()) + "\n";
 
   if (ccTab_.reflectInput())
   {
@@ -1675,10 +1675,8 @@ MainWindow::ccValidateInputFilename()
 
 
 void
-MainWindow::ccUpdateFilePreview(const QString     &filename,
-                                     const CrcDataType type,
-                                     const bool        hexview,
-                                     const bool        ignorews)
+MainWindow::ccUpdateFilePreview(const QString &filename, const CrcDataType type, const bool hexview,
+                                const bool ignorews)
 {
   QByteArray ba;
   QString    outputstring;

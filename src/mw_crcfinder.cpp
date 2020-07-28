@@ -170,13 +170,7 @@ MainWindow::on_cfStartPushButton_clicked()
     bool refin  = ui_->cfRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->cfRefoutCheckBox->isChecked() ? true : false;
     cfTab_.setState(CrcSolverState::kSTATE_WORKING);
-    runCrcSearchPolyThreads(data1,
-                            data2,
-                            cfTab_.widthVal(),
-                            cfTab_.polyStartVal(),
-                            cfTab_.polyEndVal(),
-                            refin,
-                            refout);
+    runCrcSearchPolyThreads(data1, data2, cfTab_.widthVal(), cfTab_.polyStartVal(), cfTab_.polyEndVal(), refin, refout);
   }
   else
   {
@@ -921,11 +915,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     thread->start();
     cfThreadsStatus_ |= (1 << i);
     connect(this, &MainWindow::startCrcSearchPolySig, solver, &CrcSolver::on_startCrcPolySearch, Qt::UniqueConnection);
-    connect(solver,
-            &CrcSolver::cfSearchCompletedSig,
-            this,
-            &MainWindow::on_cfSearchCompleted,
-            Qt::UniqueConnection);
+    connect(solver, &CrcSolver::cfSearchCompletedSig, this, &MainWindow::on_cfSearchCompleted, Qt::UniqueConnection);
     connect(solver,
             &CrcSolver::cfSearchPolyNewPolySig,
             this,
@@ -1012,11 +1002,7 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
             solver,
             &CrcSolver::on_startCrcParamsSearch,
             Qt::UniqueConnection);
-    connect(solver,
-            &CrcSolver::cfSearchParamsDoneSig,
-            this,
-            &MainWindow::on_cfSearchCompleted,
-            Qt::UniqueConnection);
+    connect(solver, &CrcSolver::cfSearchParamsDoneSig, this, &MainWindow::on_cfSearchCompleted, Qt::UniqueConnection);
 
     connect(solver,
             &CrcSolver::cfSearchParamsNewParamSig,

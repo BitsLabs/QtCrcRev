@@ -14,4 +14,3 @@
     "assigning the x^{i} through x^{0} coefficients of one polynomial to the x^{0} through x^{i} coefficients of a new polynomial")
 #define TIPS_KOOPMAN_POLYNOMIAL           tr( \
     "msbit-first, the most significant bit represents the coefficient of x^{n} and the least significant bit represents the coefficient of x^{1}")
-

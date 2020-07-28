@@ -29,8 +29,6 @@ public:
   {
     return m_enabled;
   }
-
-
 public:
   Logger();
 
@@ -91,7 +89,7 @@ public:
       m_fileLogger->error(message, args...);
     }
   }
-};
+}; // class Logger
 
 
 // macro

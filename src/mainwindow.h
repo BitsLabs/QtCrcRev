@@ -78,9 +78,9 @@ protected:
   bool eventFilter(QObject *obj, QEvent *ev);
 private:
   void ccUpdateFilePreview(const QString     &filename,
-                                const CrcDataType type,
-                                const bool        hexview,
-                                const bool        ignorews);
+                           const CrcDataType type,
+                           const bool        hexview,
+                           const bool        ignorews);
   void runCrcCalculationThread(const CrcParams   &model,
                                const QString     &filename,
                                const CrcDataType filetype,
@@ -186,11 +186,8 @@ private slots:
   void       on_nondirectInitRadioButton_clicked(bool checked);
   void       on_directInitRadioButton_clicked(bool checked);
   void       on_ccOpenFilePushButton_clicked();
-  void       on_ccCalculateDone(const uint128_t &result,
-                                   std::size_t     totalsize,
-                                   std::size_t     processed,
-                                   bool            cancelled);
-  void on_crcCpToClpBtn_clicked();
+  void       on_ccCalculateDone(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool cancelled);
+  void       on_crcCpToClpBtn_clicked();
 
   // void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
   void on_progressUpdated(const int progress);
@@ -238,7 +235,6 @@ private slots:
   void on_paramRefoutCheckBox_stateChanged(int arg1);
   void on_cfWidthValueComboBox_currentIndexChanged(int index);
   void on_cfStopPushButton_clicked();
-
 signals:
   void startCrcCalculationSig(const QString     &fileName,
                               const CrcDataType type,
@@ -300,7 +296,7 @@ private:
   QAction *m_recentFileActs[kMAX_RECENT_FILES];
 
   // different tabs and state...
-  CrcCalcTab     ccTab_;
-  CrcFinderTab   cfTab_;
-  bool m_cfShowResultsDialog;
+  CrcCalcTab   ccTab_;
+  CrcFinderTab cfTab_;
+  bool         m_cfShowResultsDialog;
 }; // class MainWindow
