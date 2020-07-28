@@ -265,12 +265,12 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
   if (flag & constants::kFlagInputFromFile)
   {
     res = calcCRC(filename, fileType, flag, processed);
-    emit crcCalculationDoneSig(res, QFileInfo(filename).size(), processed, 0);
+    emit ccCalculateDoneSig(res, QFileInfo(filename).size(), processed, 0);
   }
   else
   {
     res = calcCRC(bytes, processed);
-    emit crcCalculationDoneSig(res, bytes.size(), processed, 0);
+    emit ccCalculateDoneSig(res, bytes.size(), processed, 0);
   }
 }
 
@@ -316,7 +316,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
   if (data1.size() != data2.size())
   {
     LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
-    emit crcFinderSearchCompletedSig(tag);
+    emit cfSearchCompletedSig(tag);
     state_ = CrcSolverState::kSTATE_READY;
     return;
   }
@@ -324,7 +324,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
   if (  !myStart
      || !myEnd)
   {
-    emit crcFinderSearchCompletedSig(tag);
+    emit cfSearchCompletedSig(tag);
     state_ = CrcSolverState::kSTATE_READY;
 
     return;
@@ -396,7 +396,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
       if (  (crc1lo == crc1)
          && (crc2lo == crc2))
       {
-        emit crcFinderSearchPolyNewPolySig(param);
+        emit cfSearchPolyNewPolySig(param);
       }
     }
 
@@ -515,7 +515,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                             .arg(width, 2, 10, QChar('0'))
                             .arg(poly, (width + 3) / 4, 16, QChar('0')).toUpper();
         // INDENT_ENABLE
-        emit crcFinderSearchPolyNewPolySig(param);
+        emit cfSearchPolyNewPolySig(param);
       }
     }
 
@@ -592,7 +592,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
                              CrcSolverState::kSTATE_READY);
   }
 
-  emit crcFinderSearchCompletedSig(tag);
+  emit cfSearchCompletedSig(tag);
   // LOG_INFO("emit crcSearchPolyDone(%x)", tag);
   state_ = CrcSolverState::kSTATE_READY;
 } // CrcSolver::on_startCrcPolySearch
@@ -640,7 +640,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
     if (data1.size() != data2.size())
     {
       LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
-      emit crcFinderSearchCompletedSig(tag);
+      emit cfSearchCompletedSig(tag);
       state_ = CrcSolverState::kSTATE_READY;
       return;
     }
@@ -648,7 +648,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
     if (  !mys
        || !mye)
     {
-      emit crcFinderSearchCompletedSig(tag);
+      emit cfSearchCompletedSig(tag);
       state_ = CrcSolverState::kSTATE_READY;
 
       return;
@@ -728,7 +728,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
            && (crc2lo == crc2)
            && (crc3lo == crc3))
         {
-          emit crcFinderSearchParamsNewParamSig(param);
+          emit cfSearchParamsNewParamSig(param);
         }
       }
 
@@ -836,7 +836,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
           // verify the params with all three data
 
 
-          // emit crcFinderSearchPolyNewPoly(param);
+          // emit cfSearchPolyNewPoly(param);
         }
       }
 
@@ -914,7 +914,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
                                CrcSolverState::kSTATE_READY);
     }
 
-    emit crcFinderSearchCompletedSig(tag);
+    emit cfSearchCompletedSig(tag);
     // LOG_INFO("emit crcSearchPolyDone(%x)", tag);
     state_ = CrcSolverState::kSTATE_READY;
   }

@@ -59,7 +59,7 @@ namespace {
 MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
-  , m_crcFinderShowResultsDialog(true)
+  , m_cfShowResultsDialog(true)
 {
   setWindowTitle(PRODUCT_PRODUCT_NAME);
   ui_->setupUi(this);
@@ -77,7 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
   ui_->stackedWidget->layout()->setContentsMargins(6, 6, 6, 6);
   ui_->topframe->layout()->setContentsMargins(2, 2, 2, 2);
   ui_->crcCmdFrame->layout()->setContentsMargins(2, 2, 2, 2);
-  ui_->crcCalcTab->layout()->setContentsMargins(2, 2, 2, 2);
+  ui_->ccTab->layout()->setContentsMargins(2, 2, 2, 2);
   ui_->pageCRC->layout()->setContentsMargins(2, 2, 2, 2);
 #endif
   // show the crc frame first
@@ -91,7 +91,7 @@ MainWindow::MainWindow(QWidget *parent)
   readSettings();
 
   // setup hex input filter
-  ui_->crcCalcParamPolyValueLineEdit->setValidator(&constants::kHex128Validator);
+  ui_->ccParamPolyValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramInitValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramXorOutValueLineEdit->setValidator(&constants::kHex128Validator);
 
@@ -100,31 +100,31 @@ MainWindow::MainWindow(QWidget *parent)
   ui_->predefinedAlgorithmsRadioButton->setChecked(true);
   ui_->polyNormalRepRadioButton->setChecked(true);
   ui_->directInitRadioButton->setChecked(true);
-  ui_->crcCalcInputFilePathLineEdit->setReadOnly(true);
+  ui_->ccInputFilePathLineEdit->setReadOnly(true);
 
   // let's use direct input first
-  ui_->crcCalcDirectInputRadioButton->setChecked(true);
-  ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_ASCII_STRING]);
-  ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
-  ui_->crcCalcInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_HEX_STRING]);
+  ui_->ccDirectInputRadioButton->setChecked(true);
+  ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_ASCII_STRING]);
+  ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
+  ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_HEX_STRING]);
 
-  if (crcCalcGetCurrentDataTypeOption() == CrcDataType::kDATATYPE_ASCII_STRING)
+  if (ccGetCurrentDataTypeOption() == CrcDataType::kDATATYPE_ASCII_STRING)
   {
-    ui_->crcCalcInputPlainTextEdit->setPlainText("123456789");
+    ui_->ccInputPlainTextEdit->setPlainText("123456789");
   }
-  else if (crcCalcGetCurrentDataTypeOption() == CrcDataType::kDATATYPE_HEX_STRING)
+  else if (ccGetCurrentDataTypeOption() == CrcDataType::kDATATYPE_HEX_STRING)
   {
     QByteArray ba = QByteArray("123456789");
-    ui_->crcCalcInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
+    ui_->ccInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
   }
 
   // set the textedit font as monotype font
-  ui_->crcCalcInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  // ui->crcCalcResultLineEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  ui_->ccInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  // ui->ccResultLineEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
   ui_->algorithmsComboBox->clear();
 
   // set the crc result lineedit to be readonly.
-  ui_->crcCalcResultLineEdit->setReadOnly(true);
+  ui_->ccResultLineEdit->setReadOnly(true);
 
   registerDataType();
   setupTooltips();
@@ -133,55 +133,55 @@ MainWindow::MainWindow(QWidget *parent)
   setupToolButtons();
 
   // setup connections
-  crcCalcSolver_ = new (std::nothrow) CrcSolver;
+  ccSolver_ = new (std::nothrow) CrcSolver;
 
-  if (crcCalcSolver_)
+  if (ccSolver_)
   {
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::openFileWriteFailedSig,
             this,
             &MainWindow::on_openFileWriteFailed,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::openFileReadFailedSig,
             this,
             &MainWindow::on_openFileReadFailed,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
-            &CrcSolver::crcCalculationDoneSig,
+    connect(ccSolver_,
+            &CrcSolver::ccCalculateDoneSig,
             this,
-            &MainWindow::on_crcCalculationDone,
+            &MainWindow::on_ccCalculateDone,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::progressBarUpdatedSig,
             this,
             &MainWindow::on_progressUpdated,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::crcDataUpdateSig,
             this,
             &MainWindow::on_updateDirectInputPlainTextEditContent,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::updateProcessedBytesSig,
             this,
             &MainWindow::on_updateBytesProcessed,
             Qt::UniqueConnection);
-    connect(crcCalcSolver_,
+    connect(ccSolver_,
             &CrcSolver::memoryAllocationFailedSig,
             this,
             &MainWindow::on_memoryAllocationFailure,
             Qt::UniqueConnection);
     connect(this,
             &MainWindow::startCrcCalculationSig,
-            crcCalcSolver_,
+            ccSolver_,
             &CrcSolver::on_startCrcCalculation,
             Qt::UniqueConnection);
 #if 1
     connect(this,
-            &MainWindow::crcCalcUpdatePreviewText,
+            &MainWindow::ccUpdatePreviewText,
             this,
-            &MainWindow::on_crcCalcUpdatePreviewText,
+            &MainWindow::on_ccUpdatePreviewText,
             Qt::UniqueConnection);
 #endif
   }
@@ -192,17 +192,17 @@ MainWindow::MainWindow(QWidget *parent)
   }
 
   // install event filter
-  ui_->crcCalcInputPlainTextEdit->installEventFilter(this);
-  ui_->crcCalcInputFilePathLineEdit->installEventFilter(this);
+  ui_->ccInputPlainTextEdit->installEventFilter(this);
+  ui_->ccInputFilePathLineEdit->installEventFilter(this);
 
 
   // crc finder input filter
-  ui_->crcFinderPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->crcFinderPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->crcFinderInitValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->crcFinderXorOutValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui_->cfPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui_->cfPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui_->cfInitValueLineEdit->setValidator(&constants::kHex64Validator);
+  ui_->cfXorOutValueLineEdit->setValidator(&constants::kHex64Validator);
 
-  ui_->crcFinderSearchPolyRadioButton->setChecked(true);
+  ui_->cfSearchPolyRadioButton->setChecked(true);
 
   // create search threads
   int maxthreads = QThread::idealThreadCount();
@@ -220,8 +220,8 @@ MainWindow::MainWindow(QWidget *parent)
     if (  t
        && solver)
     {
-      crcFinderThreads_.push_back(t);
-      crcFinderSolvers_.push_back(solver);
+      cfThreads_.push_back(t);
+      cfSolvers_.push_back(solver);
     }
     else
     {
@@ -241,9 +241,9 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-  while (!crcFinderThreads_.isEmpty())
+  while (!cfThreads_.isEmpty())
   {
-    QThread *t = crcFinderThreads_.takeFirst();
+    QThread *t = cfThreads_.takeFirst();
 
     if (t)
     {
@@ -258,23 +258,23 @@ MainWindow::~MainWindow()
     }
   }
 
-  while (!crcFinderSolvers_.isEmpty())
+  while (!cfSolvers_.isEmpty())
   {
-    delete crcFinderSolvers_.takeFirst();
+    delete cfSolvers_.takeFirst();
   }
 
-  if (crcCalcThread_.isRunning())
+  if (ccThread_.isRunning())
   {
-    crcCalcThread_.requestInterruption();
+    ccThread_.requestInterruption();
     QThread::msleep(500);
-    crcCalcThread_.quit();
+    ccThread_.quit();
   }
 
-  if (crcCalcSolver_)
+  if (ccSolver_)
   {
-    crcCalcSolver_->disconnect();
-    delete crcCalcSolver_;
-    crcCalcSolver_ = nullptr;
+    ccSolver_->disconnect();
+    delete ccSolver_;
+    ccSolver_ = nullptr;
   }
 
   delete ui_;
@@ -307,15 +307,15 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
   }
 
   ui_->algorithmsComboBox->clear();
-  crcCalcTab_.setAlgorithmsMap(algorithsmmap);
+  ccTab_.setAlgorithmsMap(algorithsmmap);
 
-  for (auto item : crcCalcTab_.algorithms())
+  for (auto item : ccTab_.algorithms())
   {
     ui_->algorithmsComboBox->addItem(item.name);
   }
 
   // reset all the fields
-  on_crcCalcResetPushButton_clicked();
+  on_ccResetPushButton_clicked();
 
   return true;
 }
@@ -324,9 +324,9 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
 void
 MainWindow::closeEvent(QCloseEvent *event)
 {
-  if (  (crcCalcTab_.state() == CrcSolverState::kSTATE_WORKING)
-     || (crcFinderTab_.state() == CrcSolverState::kSTATE_PAUSED)
-     || (crcFinderTab_.state() == CrcSolverState::kSTATE_WORKING))
+  if (  (ccTab_.state() == CrcSolverState::kSTATE_WORKING)
+     || (cfTab_.state() == CrcSolverState::kSTATE_PAUSED)
+     || (cfTab_.state() == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -342,11 +342,11 @@ MainWindow::closeEvent(QCloseEvent *event)
     }
     else
     {
-      m_crcFinderShowResultsDialog = false;
+      m_cfShowResultsDialog = false;
 
-      for (int i = 0; i < crcFinderThreads_.size(); i++)
+      for (int i = 0; i < cfThreads_.size(); i++)
       {
-        QThread *t = crcFinderThreads_[i];
+        QThread *t = cfThreads_[i];
 
         if (  t
            && t->isRunning())
@@ -356,7 +356,7 @@ MainWindow::closeEvent(QCloseEvent *event)
           t->quit();
         }
 
-        CrcSolver *solver = crcFinderSolvers_[i];
+        CrcSolver *solver = cfSolvers_[i];
 
         if (solver)
         {
@@ -364,11 +364,11 @@ MainWindow::closeEvent(QCloseEvent *event)
         }
       }
 
-      if (crcCalcThread_.isRunning())
+      if (ccThread_.isRunning())
       {
-        crcCalcThread_.requestInterruption();
+        ccThread_.requestInterruption();
         QThread::msleep(500);
-        crcCalcThread_.quit();
+        ccThread_.quit();
       }
 
       writeSettings();
@@ -386,7 +386,7 @@ MainWindow::closeEvent(QCloseEvent *event)
 bool
 MainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
-  if (obj == ui_->crcCalcInputPlainTextEdit)
+  if (obj == ui_->ccInputPlainTextEdit)
   {
     if (ev->type() == QEvent::FocusOut)
     {
@@ -397,12 +397,12 @@ MainWindow::eventFilter(QObject *obj, QEvent *ev)
       // do nothing currently
     }
   }
-  else if (obj == ui_->crcCalcInputFilePathLineEdit)
+  else if (obj == ui_->ccInputFilePathLineEdit)
   {
     if (ev->type() == QEvent::FocusIn)
     {
-      ui_->crcCalcInputFromFileRadioButton->setEnabled(true);
-      ui_->crcCalcInputFromFileRadioButton->setChecked(true);
+      ui_->ccInputFromFileRadioButton->setEnabled(true);
+      ui_->ccInputFromFileRadioButton->setChecked(true);
     }
   }
 
@@ -439,10 +439,10 @@ void
 MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray &data)
 {
   UNUSED_VAR(data);
-  // crcCalcTab_.setPreviewData(data);
+  // ccTab_.setPreviewData(data);
   // pushHexDumpQByteArrayOnThread(data);
-  ui_->crcCalcHexViewCheckBox->setChecked(true);
-  ui_->crcCalcInputPlainTextEdit->setReadOnly(true);
+  ui_->ccHexViewCheckBox->setChecked(true);
+  ui_->ccInputPlainTextEdit->setReadOnly(true);
 }
 
 
@@ -456,7 +456,7 @@ MainWindow::on_updateBytesProcessed(quint64 processed, quint64 total)
   QString text = "Processing " + processedstr + " bytes, total " +
                  QString::number(total, 10) + " bytes (" + percentagestr + ")";
 
-  // ui_->crcCalcResultLineEdit->setText(text);
+  // ui_->ccResultLineEdit->setText(text);
   statusBar()->showMessage(text);
 }
 
@@ -497,9 +497,9 @@ MainWindow::on_openFileMenu()
 
   if (!fileName.isEmpty())
   {
-    crcCalcTab_.setInputFileName(fileName);
-    ui_->crcCalcInputFromFileRadioButton->setChecked(true);
-    ui_->crcCalcInputFilePathLineEdit->setText(fileName);
+    ccTab_.setInputFileName(fileName);
+    ui_->ccInputFromFileRadioButton->setChecked(true);
+    ui_->ccInputFilePathLineEdit->setText(fileName);
     setCurrentFile(fileName);
   }
 }
@@ -556,7 +556,7 @@ MainWindow::createMenus()
 void
 MainWindow::setCurrentFile(const QString &filename)
 {
-  crcCalcTab_.setInputFileName(filename);
+  ccTab_.setInputFileName(filename);
   setWindowFilePath(filename);
 
   QStringList files = g_appSettings.value(KEY_RECENT_FILES_LIST).toStringList();
@@ -629,9 +629,9 @@ MainWindow::on_openRecentFileMenu()
 
     if (!fileName.isEmpty())
     {
-      crcCalcTab_.setInputFileName(fileName);
-      ui_->crcCalcInputFromFileRadioButton->setChecked(true);
-      ui_->crcCalcInputFilePathLineEdit->setText(fileName);
+      ccTab_.setInputFileName(fileName);
+      ui_->ccInputFromFileRadioButton->setChecked(true);
+      ui_->ccInputFilePathLineEdit->setText(fileName);
       setCurrentFile(fileName);
     }
   }
@@ -764,8 +764,8 @@ MainWindow::setupTooltips()
   ui_->polyKoopmanRepRadioButton->setToolTip(TIPS_KOOPMAN_POLYNOMIAL);
   ui_->polyKoopmanRepRadioButton->setToolTipDuration(TIPS_DURATION_MS);
 
-  ui_->crcCalcSaveResultPushButton->setToolTip(tr("Export result to file"));
-  ui_->crcCalcSaveResultPushButton->setToolTipDuration(TIPS_DURATION_MS);
+  ui_->ccSaveResultPushButton->setToolTip(tr("Export result to file"));
+  ui_->ccSaveResultPushButton->setToolTipDuration(TIPS_DURATION_MS);
 }
 
 

@@ -134,7 +134,7 @@
           <property name="documentMode">
            <bool>true</bool>
           </property>
-          <widget class="QWidget" name="crcCalcTab">
+          <widget class="QWidget" name="ccTab">
            <attribute name="title">
             <string>CRC Calculator</string>
            </attribute>
@@ -349,10 +349,10 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="1" column="1" colspan="10">
-                <widget class="QLineEdit" name="crcCalcParamPolyValueLineEdit"/>
+                <widget class="QLineEdit" name="ccParamPolyValueLineEdit"/>
                </item>
                <item row="0" column="1" colspan="10">
-                <widget class="QLineEdit" name="crcCalcParamWidthValueLineEdit">
+                <widget class="QLineEdit" name="ccParamWidthValueLineEdit">
                  <property name="inputMethodHints">
                   <set>Qt::ImhDigitsOnly</set>
                  </property>
@@ -426,7 +426,7 @@ QGroupBox::title {
                   <string>Width [2-128]:</string>
                  </property>
                  <property name="buddy">
-                  <cstring>crcCalcParamWidthValueLineEdit</cstring>
+                  <cstring>ccParamWidthValueLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -449,7 +449,7 @@ QGroupBox::title {
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                  </property>
                  <property name="buddy">
-                  <cstring>crcCalcParamPolyValueLineEdit</cstring>
+                  <cstring>ccParamPolyValueLineEdit</cstring>
                  </property>
                 </widget>
                </item>
@@ -584,7 +584,7 @@ QGroupBox::title {
               </property>
               <layout class="QGridLayout" name="gridLayout_3">
                <item row="0" column="7" alignment="Qt::AlignTop">
-                <widget class="QPushButton" name="crcCalcOpenFilePushButton">
+                <widget class="QPushButton" name="ccOpenFilePushButton">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -603,7 +603,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="0" colspan="2">
-                <widget class="QRadioButton" name="crcCalcDirectInputRadioButton">
+                <widget class="QRadioButton" name="ccDirectInputRadioButton">
                  <property name="text">
                   <string>Direct Input:</string>
                  </property>
@@ -626,7 +626,7 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="0" column="0">
-                <widget class="QRadioButton" name="crcCalcInputFromFileRadioButton">
+                <widget class="QRadioButton" name="ccInputFromFileRadioButton">
                  <property name="text">
                   <string>F&amp;rom File:</string>
                  </property>
@@ -636,14 +636,14 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="7">
-                <widget class="QCheckBox" name="crcCalcHexViewCheckBox">
+                <widget class="QCheckBox" name="ccHexViewCheckBox">
                  <property name="text">
                   <string>Hex View</string>
                  </property>
                 </widget>
                </item>
                <item row="3" column="0" colspan="8">
-                <widget class="QPlainTextEdit" name="crcCalcInputPlainTextEdit">
+                <widget class="QPlainTextEdit" name="ccInputPlainTextEdit">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
                    <horstretch>0</horstretch>
@@ -662,7 +662,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="4" colspan="2">
-                <widget class="QComboBox" name="crcCalcInputDataComboBox">
+                <widget class="QComboBox" name="ccInputDataComboBox">
                  <property name="sizeAdjustPolicy">
                   <enum>QComboBox::AdjustToContents</enum>
                  </property>
@@ -676,7 +676,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="0" column="1" colspan="6">
-                <widget class="QLineEdit" name="crcCalcInputFilePathLineEdit">
+                <widget class="QLineEdit" name="ccInputFilePathLineEdit">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -689,7 +689,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="2" column="6">
-                <widget class="QCheckBox" name="crcCalcRemoveLineEndingsCheckBox">
+                <widget class="QCheckBox" name="ccRemoveLineEndingsCheckBox">
                  <property name="text">
                   <string>Remove Line Endings</string>
                  </property>
@@ -747,12 +747,12 @@ QGroupBox::title {
                   <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                  </property>
                  <property name="buddy">
-                  <cstring>crcCalcResultLineEdit</cstring>
+                  <cstring>ccResultLineEdit</cstring>
                  </property>
                 </widget>
                </item>
                <item row="0" column="7">
-                <widget class="QComboBox" name="crcCalcResultNumSysComboBox">
+                <widget class="QComboBox" name="ccResultNumSysComboBox">
                  <item>
                   <property name="text">
                    <string>Hexadecimal</string>
@@ -819,7 +819,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="1" column="3">
-                <widget class="QPushButton" name="crcCalcSaveResultPushButton">
+                <widget class="QPushButton" name="ccSaveResultPushButton">
                  <property name="text">
                   <string>Save Result</string>
                  </property>
@@ -839,7 +839,7 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item row="0" column="1" colspan="5">
-                <widget class="QLineEdit" name="crcCalcResultLineEdit"/>
+                <widget class="QLineEdit" name="ccResultLineEdit"/>
                </item>
               </layout>
              </widget>
@@ -884,14 +884,14 @@ QGroupBox::title {
                 </spacer>
                </item>
                <item>
-                <widget class="QPushButton" name="crcCalcResetPushButton">
+                <widget class="QPushButton" name="ccResetPushButton">
                  <property name="text">
                   <string>Reset</string>
                  </property>
                 </widget>
                </item>
                <item>
-                <widget class="QPushButton" name="crcCalcCalculatePushButton">
+                <widget class="QPushButton" name="ccCalculatePushButton">
                  <property name="text">
                   <string>Calculate</string>
                  </property>
@@ -962,7 +962,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <widget class="QComboBox" name="crcFinderResultComboBox"/>
+                  <widget class="QComboBox" name="cfResultComboBox"/>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="label_3">
@@ -972,17 +972,17 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultPolyValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultPolyValueLineEdit"/>
                  </item>
                  <item row="2" column="0">
-                  <widget class="QLabel" name="crcFinderResultInitValueLabel">
+                  <widget class="QLabel" name="cfResultInitValueLabel">
                    <property name="text">
                     <string>Xor Initial Value [Hex]: </string>
                    </property>
                   </widget>
                  </item>
                  <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultInitValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultInitValueLineEdit"/>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="label_7">
@@ -992,7 +992,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultRefinValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultRefinValueLineEdit"/>
                  </item>
                 </layout>
                </item>
@@ -1006,7 +1006,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultWidthValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultWidthValueLineEdit"/>
                  </item>
                  <item row="1" column="0">
                   <widget class="QLabel" name="label_6">
@@ -1019,17 +1019,17 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultCheckValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultCheckValueLineEdit"/>
                  </item>
                  <item row="2" column="0">
-                  <widget class="QLabel" name="crcFinderResultXorOutValueLabel">
+                  <widget class="QLabel" name="cfResultXorOutValueLabel">
                    <property name="text">
                     <string>XorOut Value[Hex]: </string>
                    </property>
                   </widget>
                  </item>
                  <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultXorOutValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultXorOutValueLineEdit"/>
                  </item>
                  <item row="3" column="0">
                   <widget class="QLabel" name="label_8">
@@ -1039,7 +1039,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="1">
-                  <widget class="QLineEdit" name="crcFinderResultRefoutValueLineEdit"/>
+                  <widget class="QLineEdit" name="cfResultRefoutValueLineEdit"/>
                  </item>
                 </layout>
                </item>
@@ -1059,7 +1059,7 @@ QGroupBox::title {
                   </spacer>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderSaveResultsPushButton">
+                  <widget class="QPushButton" name="cfSaveResultsPushButton">
                    <property name="text">
                     <string>Save Results</string>
                    </property>
@@ -1120,28 +1120,28 @@ QGroupBox::title {
                   </spacer>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderResetPushButton">
+                  <widget class="QPushButton" name="cfResetPushButton">
                    <property name="text">
                     <string>Reset</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderStartPushButton">
+                  <widget class="QPushButton" name="cfStartPushButton">
                    <property name="text">
                     <string>Start</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderStopPushButton">
+                  <widget class="QPushButton" name="cfStopPushButton">
                    <property name="text">
                     <string>Stop</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="crcFinderShowStatusPushButton">
+                  <widget class="QPushButton" name="cfShowStatusPushButton">
                    <property name="text">
                     <string>Show Status</string>
                    </property>
@@ -1163,7 +1163,7 @@ QGroupBox::title {
                 </layout>
                </item>
                <item row="6" column="0">
-                <widget class="Line" name="crcFinderData2Line">
+                <widget class="Line" name="cfData2Line">
                  <property name="lineWidth">
                   <number>2</number>
                  </property>
@@ -1175,19 +1175,19 @@ QGroupBox::title {
                <item row="7" column="0">
                 <layout class="QHBoxLayout" name="horizontalLayout_9">
                  <item>
-                  <widget class="QLabel" name="crcFinderData3Label">
+                  <widget class="QLabel" name="cfData3Label">
                    <property name="text">
                     <string>Data 3</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPlainTextEdit" name="crcFinderInputData3PlainTextEdit"/>
+                  <widget class="QPlainTextEdit" name="cfInputData3PlainTextEdit"/>
                  </item>
                 </layout>
                </item>
                <item row="2" column="0">
-                <widget class="Line" name="crcFinderData0Line">
+                <widget class="Line" name="cfData0Line">
                  <property name="lineWidth">
                   <number>2</number>
                  </property>
@@ -1202,7 +1202,7 @@ QGroupBox::title {
                   <enum>QLayout::SetMinimumSize</enum>
                  </property>
                  <item row="1" column="1">
-                  <widget class="QLineEdit" name="crcFinderPolyStartValueLineEdit">
+                  <widget class="QLineEdit" name="cfPolyStartValueLineEdit">
                    <property name="text">
                     <string/>
                    </property>
@@ -1215,7 +1215,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="2" column="3">
-                  <widget class="QLineEdit" name="crcFinderXorOutValueLineEdit">
+                  <widget class="QLineEdit" name="cfXorOutValueLineEdit">
                    <property name="inputMethodHints">
                     <set>Qt::ImhNone</set>
                    </property>
@@ -1225,7 +1225,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <widget class="QComboBox" name="crcFinderWidthValueComboBox">
+                  <widget class="QComboBox" name="cfWidthValueComboBox">
                    <item>
                     <property name="text">
                      <string>2</string>
@@ -1551,7 +1551,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="1" column="3">
-                  <widget class="QLineEdit" name="crcFinderPolyEndValueLineEdit">
+                  <widget class="QLineEdit" name="cfPolyEndValueLineEdit">
                    <property name="maxLength">
                     <number>16</number>
                    </property>
@@ -1561,21 +1561,21 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="2" column="0">
-                  <widget class="QLabel" name="crcFinderInitValueLabel">
+                  <widget class="QLabel" name="cfInitValueLabel">
                    <property name="text">
                     <string>Initial Value (Hex):</string>
                    </property>
                   </widget>
                  </item>
                  <item row="3" column="1">
-                  <widget class="QCheckBox" name="crcFinderRefinCheckBox">
+                  <widget class="QCheckBox" name="cfRefinCheckBox">
                    <property name="text">
                     <string>True     </string>
                    </property>
                   </widget>
                  </item>
                  <item row="2" column="2">
-                  <widget class="QLabel" name="crcFinderXorOutValueLabel">
+                  <widget class="QLabel" name="cfXorOutValueLabel">
                    <property name="text">
                     <string>XorOut Value(Hex):</string>
                    </property>
@@ -1589,7 +1589,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="2" column="1">
-                  <widget class="QLineEdit" name="crcFinderInitValueLineEdit">
+                  <widget class="QLineEdit" name="cfInitValueLineEdit">
                    <property name="maxLength">
                     <number>16</number>
                    </property>
@@ -1603,7 +1603,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="3">
-                  <widget class="QCheckBox" name="crcFinderRefoutCheckBox">
+                  <widget class="QCheckBox" name="cfRefoutCheckBox">
                    <property name="text">
                     <string>True</string>
                    </property>
@@ -1628,19 +1628,19 @@ QGroupBox::title {
                <item row="3" column="0">
                 <layout class="QHBoxLayout" name="horizontalLayout_7">
                  <item>
-                  <widget class="QLabel" name="crcFinderData1Label">
+                  <widget class="QLabel" name="cfData1Label">
                    <property name="text">
                     <string>Data 1</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPlainTextEdit" name="crcFinderInputData1PlainTextEdit"/>
+                  <widget class="QPlainTextEdit" name="cfInputData1PlainTextEdit"/>
                  </item>
                 </layout>
                </item>
                <item row="4" column="0">
-                <widget class="Line" name="crcFinderData1Line">
+                <widget class="Line" name="cfData1Line">
                  <property name="lineWidth">
                   <number>2</number>
                  </property>
@@ -1650,7 +1650,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item row="1" column="0">
-                <widget class="QLabel" name="crcFinderDataTitleLabel">
+                <widget class="QLabel" name="cfDataTitleLabel">
                  <property name="text">
                   <string>Data (Hexadecimal string only, uses 0-9 and A-F and is case insensitive) :</string>
                  </property>
@@ -1659,19 +1659,19 @@ QGroupBox::title {
                <item row="5" column="0">
                 <layout class="QHBoxLayout" name="horizontalLayout_8">
                  <item>
-                  <widget class="QLabel" name="crcFinderData2Label">
+                  <widget class="QLabel" name="cfData2Label">
                    <property name="text">
                     <string>Data 2</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPlainTextEdit" name="crcFinderInputData2PlainTextEdit"/>
+                  <widget class="QPlainTextEdit" name="cfInputData2PlainTextEdit"/>
                  </item>
                 </layout>
                </item>
                <item row="8" column="0">
-                <widget class="Line" name="crcFinderData3Line">
+                <widget class="Line" name="cfData3Line">
                  <property name="lineWidth">
                   <number>2</number>
                  </property>
@@ -1683,7 +1683,7 @@ QGroupBox::title {
                <item row="0" column="0">
                 <layout class="QHBoxLayout" name="horizontalLayout_6">
                  <item>
-                  <widget class="QRadioButton" name="crcFinderSearchPolyRadioButton">
+                  <widget class="QRadioButton" name="cfSearchPolyRadioButton">
                    <property name="text">
                     <string>Search Polynominal </string>
                    </property>
@@ -1693,7 +1693,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item>
-                  <widget class="QRadioButton" name="crcFinderSearchAllRadioButton">
+                  <widget class="QRadioButton" name="cfSearchAllRadioButton">
                    <property name="text">
                     <string>Search All Parameters</string>
                    </property>
@@ -1869,8 +1869,8 @@ QGroupBox::title {
   <tabstop>predefinedAlgorithmsRadioButton</tabstop>
   <tabstop>algorithmsComboBox</tabstop>
   <tabstop>customAlgorithmRadioButton</tabstop>
-  <tabstop>crcCalcParamWidthValueLineEdit</tabstop>
-  <tabstop>crcCalcParamPolyValueLineEdit</tabstop>
+  <tabstop>ccParamWidthValueLineEdit</tabstop>
+  <tabstop>ccParamPolyValueLineEdit</tabstop>
   <tabstop>polyNormalRepRadioButton</tabstop>
   <tabstop>polyReversedRepRadioButton</tabstop>
   <tabstop>polyReciprocalRepRadioButton</tabstop>
@@ -1882,41 +1882,41 @@ QGroupBox::title {
   <tabstop>paramCheckValueLineEdit</tabstop>
   <tabstop>paramRefinCheckBox</tabstop>
   <tabstop>paramRefoutCheckBox</tabstop>
-  <tabstop>crcCalcInputFromFileRadioButton</tabstop>
-  <tabstop>crcCalcInputFilePathLineEdit</tabstop>
-  <tabstop>crcCalcOpenFilePushButton</tabstop>
-  <tabstop>crcCalcDirectInputRadioButton</tabstop>
-  <tabstop>crcCalcInputDataComboBox</tabstop>
-  <tabstop>crcCalcHexViewCheckBox</tabstop>
-  <tabstop>crcCalcInputPlainTextEdit</tabstop>
-  <tabstop>crcCalcResultLineEdit</tabstop>
+  <tabstop>ccInputFromFileRadioButton</tabstop>
+  <tabstop>ccInputFilePathLineEdit</tabstop>
+  <tabstop>ccOpenFilePushButton</tabstop>
+  <tabstop>ccDirectInputRadioButton</tabstop>
+  <tabstop>ccInputDataComboBox</tabstop>
+  <tabstop>ccHexViewCheckBox</tabstop>
+  <tabstop>ccInputPlainTextEdit</tabstop>
+  <tabstop>ccResultLineEdit</tabstop>
   <tabstop>crcCpToClpBtn</tabstop>
-  <tabstop>crcCalcSaveResultPushButton</tabstop>
+  <tabstop>ccSaveResultPushButton</tabstop>
   <tabstop>crcGenerateSourceCodePushButton</tabstop>
-  <tabstop>crcCalcResetPushButton</tabstop>
-  <tabstop>crcCalcCalculatePushButton</tabstop>
-  <tabstop>crcFinderSearchPolyRadioButton</tabstop>
-  <tabstop>crcFinderSearchAllRadioButton</tabstop>
-  <tabstop>crcFinderInputData1PlainTextEdit</tabstop>
-  <tabstop>crcFinderInputData2PlainTextEdit</tabstop>
-  <tabstop>crcFinderInputData3PlainTextEdit</tabstop>
-  <tabstop>crcFinderWidthValueComboBox</tabstop>
-  <tabstop>crcFinderPolyStartValueLineEdit</tabstop>
-  <tabstop>crcFinderPolyEndValueLineEdit</tabstop>
-  <tabstop>crcFinderInitValueLineEdit</tabstop>
-  <tabstop>crcFinderXorOutValueLineEdit</tabstop>
-  <tabstop>crcFinderRefinCheckBox</tabstop>
-  <tabstop>crcFinderRefoutCheckBox</tabstop>
-  <tabstop>crcFinderStartPushButton</tabstop>
-  <tabstop>crcFinderResultComboBox</tabstop>
-  <tabstop>crcFinderResultWidthValueLineEdit</tabstop>
-  <tabstop>crcFinderResultPolyValueLineEdit</tabstop>
-  <tabstop>crcFinderResultInitValueLineEdit</tabstop>
-  <tabstop>crcFinderResultXorOutValueLineEdit</tabstop>
-  <tabstop>crcFinderResultRefinValueLineEdit</tabstop>
-  <tabstop>crcFinderResultRefoutValueLineEdit</tabstop>
-  <tabstop>crcFinderResultCheckValueLineEdit</tabstop>
-  <tabstop>crcFinderSaveResultsPushButton</tabstop>
+  <tabstop>ccResetPushButton</tabstop>
+  <tabstop>ccCalculatePushButton</tabstop>
+  <tabstop>cfSearchPolyRadioButton</tabstop>
+  <tabstop>cfSearchAllRadioButton</tabstop>
+  <tabstop>cfInputData1PlainTextEdit</tabstop>
+  <tabstop>cfInputData2PlainTextEdit</tabstop>
+  <tabstop>cfInputData3PlainTextEdit</tabstop>
+  <tabstop>cfWidthValueComboBox</tabstop>
+  <tabstop>cfPolyStartValueLineEdit</tabstop>
+  <tabstop>cfPolyEndValueLineEdit</tabstop>
+  <tabstop>cfInitValueLineEdit</tabstop>
+  <tabstop>cfXorOutValueLineEdit</tabstop>
+  <tabstop>cfRefinCheckBox</tabstop>
+  <tabstop>cfRefoutCheckBox</tabstop>
+  <tabstop>cfStartPushButton</tabstop>
+  <tabstop>cfResultComboBox</tabstop>
+  <tabstop>cfResultWidthValueLineEdit</tabstop>
+  <tabstop>cfResultPolyValueLineEdit</tabstop>
+  <tabstop>cfResultInitValueLineEdit</tabstop>
+  <tabstop>cfResultXorOutValueLineEdit</tabstop>
+  <tabstop>cfResultRefinValueLineEdit</tabstop>
+  <tabstop>cfResultRefoutValueLineEdit</tabstop>
+  <tabstop>cfResultCheckValueLineEdit</tabstop>
+  <tabstop>cfSaveResultsPushButton</tabstop>
   <tabstop>tabWidget</tabstop>
   <tabstop>tabWidget_2</tabstop>
  </tabstops>

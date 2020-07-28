@@ -159,7 +159,7 @@ private:
   int                crcShift_;
 signals:
   void dumpQByteArrayDoneSig(const QString &text);
-  void crcCalculationDoneSig(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool reason);
+  void ccCalculateDoneSig(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool reason);
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString &filename, const QString &error, const QString &extra);
   void openFileWriteFailedSig(const QString &filename, const QString &error, const QString &extra);
@@ -168,10 +168,10 @@ signals:
   void crcDataUpdateSig(const QByteArray &data);
   void updateProcessedBytesSig(qint64 processed, qint64 totalbytes);
   void memoryAllocationFailedSig(std::size_t requestsize);
-  void crcFinderSearchCompletedSig(int tag);
-  void crcFinderSearchParamsDoneSig(int tag);
-  void crcFinderSearchPolyNewPolySig(CrcParams params);
-  void crcFinderSearchParamsNewParamSig(CrcParams param);
+  void cfSearchCompletedSig(int tag);
+  void cfSearchParamsDoneSig(int tag);
+  void cfSearchPolyNewPolySig(CrcParams params);
+  void cfSearchParamsNewParamSig(CrcParams param);
   void updateStatusBarMsgSig(QString msg, int timeout);
   void updateWipGuiInfoSig(const QString        &op,
                            const QString        &extra,
