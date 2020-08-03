@@ -113,7 +113,7 @@ public:
   bool               getId() const;
   void               setId(int id);
 
-  CrcSolverState     getState() const;
+  CrcSolverState     state() const;
   void               setState(const CrcSolverState &state);
 
   CrcSolverType      getType() const;

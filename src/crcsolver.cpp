@@ -93,7 +93,7 @@ CrcSolver::setId(int id)
 
 
 CrcSolverState
-CrcSolver::getState() const
+CrcSolver::state() const
 {
   return state_;
 }
@@ -262,6 +262,8 @@ CrcSolver::on_startCrcCalculation(const QString     &filename,
   uint128_t   res       = 0;
   std::size_t processed = 0;
 
+  state_ = CrcSolverState::kSTATE_WORKING;
+
   if (flag & constants::kFlagInputFromFile)
   {
     res = calcCRC(filename, fileType, flag, processed);
@@ -289,12 +291,11 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
   int myTotal     = tag >> 8;
   int interrupted = false;
 
-  if (myId_ != id)
+  if (  (myId_ != id)
+     || (state_ != CrcSolverState::kSTATE_READY))
   {
     return;
   }
-
-  // m_stopCrcSearchPoly = false;
 
   state_ = CrcSolverState::kSTATE_WORKING;
   quint64 myStart = 0;
@@ -307,17 +308,16 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
     "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
     static_cast<void *>(QThread::currentThreadId()),
     id,
-    total,
+    myTotal,
     tag,
-    mys,
-    mye);
+    myStart,
+    myEnd);
 #endif
 
   if (data1.size() != data2.size())
   {
     LOG_ERROR("data1.size %d is not the same as data2.size %d", data1.size(), data2.size());
     emit cfSearchCompletedSig(tag);
-    state_ = CrcSolverState::kSTATE_READY;
     return;
   }
 
@@ -325,8 +325,6 @@ CrcSolver::on_startCrcPolySearch(const QByteArray &data1,
      || !myEnd)
   {
     emit cfSearchCompletedSig(tag);
-    state_ = CrcSolverState::kSTATE_READY;
-
     return;
   }
 
@@ -680,13 +678,18 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray &data1,
     QString wipextrainfo = QString(tr("Reflect Input: %1, Reflect Output: %2"))
                              .arg(refin ? "True" : "False")
                              .arg(refout ? "True" : "False");
-    /*INDENT_ENABLE*/
 
     if (myId_ == 0)
     {
-      emit updateWipGuiInfoSig(wipopname, wipextrainfo, 0.0, "00:00:01", "00:00:01", "00:00:01",
+      emit updateWipGuiInfoSig(wipopname,
+                               wipextrainfo,
+                               0.0,
+                               "00:00:01",
+                               "00:00:01",
+                               "00:00:01",
                                CrcSolverState::kSTATE_WORKING);
     }
+    /*INDENT_ENABLE*/
 
     // check predefined algorithms first
     int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);

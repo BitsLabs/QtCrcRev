@@ -11,14 +11,33 @@
 using uint128_t = boost::multiprecision::uint128_t;
 
 CrcCalcTab::CrcCalcTab()
-  : state_(CrcSolverState::kSTATE_READY)
 {
+  solver_ = new (std::nothrow) CrcSolver;
+  Q_ASSERT(solver_);
+
+  thread_ = new (std::nothrow) QThread;
+  Q_ASSERT(thread_);
 }
 
 
 CrcCalcTab::~CrcCalcTab()
 {
-  state_ = CrcSolverState::kSTATE_NULL;
+  if (  thread_
+     && thread_->isRunning())
+  {
+    thread_->requestInterruption();
+    thread_->quit();
+    thread_->wait();
+    delete thread_;
+    thread_ = nullptr;
+  }
+
+  if (solver_)
+  {
+    solver_->disconnect();
+    delete solver_;
+    solver_ = nullptr;
+  }
 }
 
 
@@ -406,6 +425,34 @@ CrcCalcTab::normalizeHexString(const QString &hexstr, bool removeleadingzero)
 }
 
 
+QThread *
+CrcCalcTab::thread() const
+{
+  return thread_;
+}
+
+
+void
+CrcCalcTab::setThread(QThread *thread)
+{
+  thread_ = thread;
+}
+
+
+CrcSolver *
+CrcCalcTab::solver() const
+{
+  return solver_;
+}
+
+
+void
+CrcCalcTab::setSolver(CrcSolver *solver)
+{
+  solver_ = solver;
+}
+
+
 QString
 CrcCalcTab::inputFileBaseDir() const
 {
@@ -571,20 +618,6 @@ void
 CrcCalcTab::setCrcResultDecStr(const QString &crcResultDecStr)
 {
   crcResultDecStr_ = crcResultDecStr;
-}
-
-
-CrcSolverState
-CrcCalcTab::state() const
-{
-  return state_;
-}
-
-
-void
-CrcCalcTab::setState(const CrcSolverState &state)
-{
-  state_ = state;
 }
 
 

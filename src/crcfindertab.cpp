@@ -1,8 +1,73 @@
 #include "crcfindertab.h"
 
 CrcFinderTab::CrcFinderTab()
-  : state_(CrcSolverState::kSTATE_READY)
 {
+  // create search threads
+  int maxthreads = QThread::idealThreadCount();
+
+  if (maxthreads < 4)
+  {
+    maxthreads = 4;
+  }
+
+  for (int i = 0; i < maxthreads * 2; i++)
+  {
+    QThread   *t      = new (std::nothrow) QThread;
+    CrcSolver *solver = new (std::nothrow) CrcSolver;
+
+    if (  t
+       && solver)
+    {
+      threads_.push_back(t);
+      solvers_.push_back(solver);
+    }
+    else
+    {
+      if (t)
+      {
+        delete t;
+      }
+
+      if (solver)
+      {
+        delete solver;
+      }
+    }
+  }
+}
+
+
+CrcFinderTab::~CrcFinderTab()
+{
+  while (!threads_.isEmpty())
+  {
+    QThread *t = threads_.takeFirst();
+
+    if (t)
+    {
+      if (t->isRunning())
+      {
+        t->requestInterruption();
+        QThread::msleep(50);
+        t->quit();
+        t->wait();
+      }
+
+      delete t;
+    }
+  }
+
+  while (!solvers().isEmpty())
+  {
+    auto s = solvers_.takeFirst();
+
+    if (s)
+    {
+      s->disconnect();
+      delete s;
+      s = nullptr;
+    }
+  }
 }
 
 
@@ -387,15 +452,43 @@ CrcFinderTab::setData1Bytes(const QByteArray &data1Bytes)
 }
 
 
-CrcSolverState
-CrcFinderTab::state() const
+QList<CrcSolver *>
+CrcFinderTab::solvers() const
 {
-  return state_;
+  return solvers_;
+}
+
+
+QList<CrcSolver *>&
+CrcFinderTab::solvers_mutable()
+{
+  return solvers_;
 }
 
 
 void
-CrcFinderTab::setState(const CrcSolverState &state)
+CrcFinderTab::setSolvers(const QList<CrcSolver *> &solvers)
 {
-  state_ = state;
+  solvers_ = solvers;
+}
+
+
+QList<QThread *>
+CrcFinderTab::threads() const
+{
+  return threads_;
+}
+
+
+QList<QThread *>&
+CrcFinderTab::threads_mutable()
+{
+  return threads_;
+}
+
+
+void
+CrcFinderTab::setThreads(const QList<QThread *> &threads)
+{
+  threads_ = threads;
 } // CrcFinderTab::validateXorOutStr

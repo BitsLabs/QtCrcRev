@@ -77,6 +77,8 @@ protected:
   void closeEvent(QCloseEvent *event);
   bool eventFilter(QObject *obj, QEvent *ev);
 private:
+  void setupCcConnections(const CrcCalcTab &cctab);
+  void setupCfConnections(const CrcFinderTab &cftab);
   void ccUpdateFilePreview(const QString     &filename,
                            const CrcDataType type,
                            const bool        hexview,
@@ -264,16 +266,10 @@ signals:
   void pauseCrcPolySearchSig(bool pause);
   void ccUpdatePreviewText(CrcDataType datatype, bool fromfile);
 private:
-  Ui::MainWindow *ui_;
-  QClipboard     *clipboard_;
-
-  // crc solver
-  CrcSolver          *ccSolver_;
-  QThread            ccThread_;
-  QList<QThread *>   cfThreads_;
-  QList<CrcParams>   cfResults_;
-  QList<CrcSolver *> cfSolvers_;
-  quint32            cfThreadsStatus_;
+  Ui::MainWindow   *ui_;
+  QClipboard       *clipboard_;
+  QList<CrcParams> cfResults_;
+  quint32 cfThreadsStatus_;
 
 
   // menus

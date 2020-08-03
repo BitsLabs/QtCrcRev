@@ -44,21 +44,23 @@ MainWindow::on_cfWidthValueComboBox_currentIndexChanged(const QString &arg1)
 void
 MainWindow::on_cfStartPushButton_clicked()
 {
-  if (cfTab_.state() == CrcSolverState::kSTATE_WORKING)
+  if (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING)
   {
     // send out signal to pause current solver
-
+    emit pauseCrcPolySearchSig(true);
+    ui_->cfStartPushButton->setText("Resume");
     return;
   }
 
-  if (cfTab_.state() == CrcSolverState::kSTATE_PAUSED)
+  if (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
   {
     // send out signal to resume current solver
-
+    emit pauseCrcPolySearchSig(false);
+    ui_->cfStartPushButton->setText("Pause");
     return;
   }
 
-  if (cfTab_.state() != CrcSolverState::kSTATE_READY)
+  if (cfTab_.solvers()[0]->state() != CrcSolverState::kSTATE_READY)
   {
     return;
   }
@@ -169,7 +171,6 @@ MainWindow::on_cfStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->cfRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->cfRefoutCheckBox->isChecked() ? true : false;
-    cfTab_.setState(CrcSolverState::kSTATE_WORKING);
     runCrcSearchPolyThreads(data1, data2, cfTab_.widthVal(), cfTab_.polyStartVal(), cfTab_.polyEndVal(), refin, refout);
   }
   else
@@ -212,7 +213,11 @@ MainWindow::on_cfStartPushButton_clicked()
     // start the search process
     bool refin  = ui_->cfRefinCheckBox->isChecked() ? true : false;
     bool refout = ui_->cfRefoutCheckBox->isChecked() ? true : false;
-    cfTab_.setState(CrcSolverState::kSTATE_WORKING);
+
+    if (cfTab_.solvers().size())
+    {
+      cfTab_.solvers()[0]->setState(CrcSolverState::kSTATE_WORKING);
+    }
 
     if (l1 == l2)
     {
@@ -329,8 +334,8 @@ MainWindow::on_cfSearchCompleted(int tag)
   if (  (mid >= 0)
      && (mid < total))
   {
-    cfThreads_[mid]->quit();
-    cfThreads_[mid]->wait();
+    cfTab_.threads()[mid]->quit();
+    cfTab_.threads()[mid]->wait();
 
     cfThreadsStatus_ &= (~(1 << mid));
     LOG_INFO("m_cfSearchTasksStatus = 0x%02x, my id = %02d", cfThreadsStatus_, mid);
@@ -345,7 +350,7 @@ MainWindow::on_cfSearchCompleted(int tag)
         QMessageBox::information(this, QCoreApplication::applicationName(), msg);
       }
 
-      cfTab_.setState(CrcSolverState::kSTATE_READY);
+      cfTab_.solvers()[mid]->setState(CrcSolverState::kSTATE_READY);
     }
   }
   else
@@ -408,14 +413,14 @@ MainWindow::cfSearchThreadsFinished()
 void
 MainWindow::on_cfShowStatusPushButton_clicked()
 {
-  CrcSolver *solver = cfSolvers_[0];
-  QThread   *thread = cfThreads_[0];
+  CrcSolver *solver = cfTab_.solvers()[0];
+  QThread   *thread = cfTab_.threads()[0];
 
   if (  thread
      && thread->isRunning()
      && solver
-     && (  (cfTab_.state() == CrcSolverState::kSTATE_PAUSED)
-        || (cfTab_.state() == CrcSolverState::kSTATE_WORKING)))
+     && (  (solver->state() == CrcSolverState::kSTATE_PAUSED)
+        || (solver->state() == CrcSolverState::kSTATE_WORKING)))
   {
     WorkInProgressDialog *wipdialog = new (std::nothrow) WorkInProgressDialog(this);
     // need refactor this piece into a function
@@ -455,7 +460,7 @@ MainWindow::on_cfShowStatusPushButton_clicked()
                                   "00:00:00",
                                   "00:00:00",
                                   "00:00:00",
-                                  cfTab_.state());
+                                  solver->state());
       wipdialog->showNormal();
       wipdialog->raise();
       wipdialog->activateWindow();
@@ -495,11 +500,12 @@ MainWindow::on_cfResultComboBox_currentIndexChanged(const QString &arg1)
 void
 MainWindow::on_crcWipStopPushButtonClicked()
 {
-  for (int i = 0; i < cfThreads_.size(); i++)
+  for (auto &t: cfTab_.threads())
   {
-    if (cfThreads_[i]->isRunning())
+    if (  t
+       && t->isRunning())
     {
-      cfThreads_[i]->requestInterruption();
+      t->requestInterruption();
     }
   }
 }
@@ -508,15 +514,6 @@ MainWindow::on_crcWipStopPushButtonClicked()
 void
 MainWindow::on_crcWipPausePushButtonClicked(bool paused)
 {
-  if (paused)
-  {
-    cfTab_.setState(CrcSolverState::kSTATE_PAUSED);
-  }
-  else
-  {
-    cfTab_.setState(CrcSolverState::kSTATE_WORKING);
-  }
-
   emit pauseCrcPolySearchSig(paused);
 
   LOG_INFO("emit pauseCrcPolySearch(%d)", paused);
@@ -562,12 +559,12 @@ MainWindow::cfConfirmStopSearch()
   }
 
   // continue to send signals to stop the search threads
-  for (auto &thread: cfThreads_)
+  for (auto &t: cfTab_.threads())
   {
-    if (  thread
-       && thread->isRunning())
+    if (  t
+       && t->isRunning())
     {
-      thread->requestInterruption();
+      t->requestInterruption();
     }
     else
     {
@@ -903,16 +900,15 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
                                     const bool       refin,
                                     const bool       refout)
 {
-  int total = cfSolvers_.size();
+  int total = cfTab_.solvers().size();
 
   for (int i = 0; i < total; i++)
   {
-    CrcSolver *solver = cfSolvers_[i];
+    CrcSolver *solver = cfTab_.solvers()[i];
     solver->setId(i);
-    QThread   *thread = cfThreads_[i];
-    thread->setObjectName(QString("polysearchthread%1").arg(i));
+    QThread   *thread = cfTab_.threads()[i];
+    thread->setObjectName(QString("polysearchthread_%1").arg(i));
     solver->moveToThread(thread);
-    thread->start();
     cfThreadsStatus_ |= (1 << i);
     connect(this, &MainWindow::startCrcSearchPolySig, solver, &CrcSolver::on_startCrcPolySearch, Qt::UniqueConnection);
     connect(solver, &CrcSolver::cfSearchCompletedSig, this, &MainWindow::on_cfSearchCompleted, Qt::UniqueConnection);
@@ -923,6 +919,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
             Qt::UniqueConnection);
     connect(this, &MainWindow::pauseCrcPolySearchSig, solver, &CrcSolver::on_pauseCrcSearch, Qt::UniqueConnection);
     connect(thread, &QThread::finished, this, &MainWindow::cfSearchThreadsFinished, Qt::UniqueConnection);
+    thread->start();
 
     if (i == 0)
     {
@@ -969,7 +966,6 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray &data1,
     int  tag = (total << 8) | i;
     emit startCrcSearchPolySig(data1, data2, width, polystart, polyend, refin, refout, tag);
     ui_->cfStartPushButton->setText("Pause");
-    cfTab_.setState(CrcSolverState::kSTATE_WORKING);
   }
 } // MainWindow::runCrcSearchPolyThreads
 
@@ -986,13 +982,13 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
                                       const bool       refin,
                                       const bool       refout)
 {
-  int total = cfSolvers_.size();
+  int total = cfTab_.solvers().size();
 
   for (int i = 0; i < total; i++)
   {
-    CrcSolver *solver = cfSolvers_[i];
+    CrcSolver *solver = cfTab_.solvers()[i];
     solver->setId(i);
-    QThread   *t = cfThreads_[i];
+    QThread   *t = cfTab_.threads()[i];
     t->setObjectName(QString("polysearchthread%1").arg(i));
     solver->moveToThread(t);
     t->start();
@@ -1059,7 +1055,6 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
 
     int  tag = (total << 8) | i;
     emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
-    cfTab_.setState(CrcSolverState::kSTATE_WORKING);
   }
 } // MainWindow::runCrcSearchParamsThreads
 
@@ -1067,6 +1062,12 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray &data1,
 void
 MainWindow::on_cfResetPushButton_clicked()
 {
+  if (  (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
+     || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
+  {
+    return;
+  }
+
   ui_->cfInputData1PlainTextEdit->clear();
   ui_->cfInputData2PlainTextEdit->clear();
   ui_->cfInputData3PlainTextEdit->clear();

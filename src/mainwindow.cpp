@@ -132,52 +132,6 @@ MainWindow::MainWindow(QWidget *parent)
   // createMenus();
   setupToolButtons();
 
-  // setup connections
-  ccSolver_ = new (std::nothrow) CrcSolver;
-
-  if (ccSolver_)
-  {
-    connect(ccSolver_,
-            &CrcSolver::openFileWriteFailedSig,
-            this,
-            &MainWindow::on_openFileWriteFailed,
-            Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::openFileReadFailedSig,
-            this,
-            &MainWindow::on_openFileReadFailed,
-            Qt::UniqueConnection);
-    connect(ccSolver_, &CrcSolver::ccCalculateDoneSig, this, &MainWindow::on_ccCalculateDone, Qt::UniqueConnection);
-    connect(ccSolver_, &CrcSolver::progressBarUpdatedSig, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::crcDataUpdateSig,
-            this,
-            &MainWindow::on_updateDirectInputPlainTextEditContent,
-            Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::updateProcessedBytesSig,
-            this,
-            &MainWindow::on_updateBytesProcessed,
-            Qt::UniqueConnection);
-    connect(ccSolver_,
-            &CrcSolver::memoryAllocationFailedSig,
-            this,
-            &MainWindow::on_memoryAllocationFailure,
-            Qt::UniqueConnection);
-    connect(this,
-            &MainWindow::startCrcCalculationSig,
-            ccSolver_,
-            &CrcSolver::on_startCrcCalculation,
-            Qt::UniqueConnection);
-#if 1
-    connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
-#endif
-  }
-  else
-  {
-    LOG_ERROR("Memory allocation failed for CrcSolver");
-    QCoreApplication::exit(-1);
-  }
 
   // install event filter
   ui_->ccInputPlainTextEdit->installEventFilter(this);
@@ -192,79 +146,13 @@ MainWindow::MainWindow(QWidget *parent)
 
   ui_->cfSearchPolyRadioButton->setChecked(true);
 
-  // create search threads
-  int maxthreads = QThread::idealThreadCount();
-
-  if (maxthreads < 4)
-  {
-    maxthreads = 4;
-  }
-
-  for (int i = 0; i < maxthreads * 2; i++)
-  {
-    QThread   *t      = new (std::nothrow) QThread;
-    CrcSolver *solver = new (std::nothrow) CrcSolver;
-
-    if (  t
-       && solver)
-    {
-      cfThreads_.push_back(t);
-      cfSolvers_.push_back(solver);
-    }
-    else
-    {
-      if (t)
-      {
-        delete t;
-      }
-
-      if (solver)
-      {
-        delete solver;
-      }
-    }
-  }
+  setupCcConnections(ccTab_);
+  setupCfConnections(cfTab_);
 }
 
 
 MainWindow::~MainWindow()
 {
-  while (!cfThreads_.isEmpty())
-  {
-    QThread *t = cfThreads_.takeFirst();
-
-    if (t)
-    {
-      if (t->isRunning())
-      {
-        t->requestInterruption();
-        QThread::msleep(500);
-        t->quit();
-      }
-
-      delete t;
-    }
-  }
-
-  while (!cfSolvers_.isEmpty())
-  {
-    delete cfSolvers_.takeFirst();
-  }
-
-  if (ccThread_.isRunning())
-  {
-    ccThread_.requestInterruption();
-    QThread::msleep(500);
-    ccThread_.quit();
-  }
-
-  if (ccSolver_)
-  {
-    ccSolver_->disconnect();
-    delete ccSolver_;
-    ccSolver_ = nullptr;
-  }
-
   delete ui_;
 }
 
@@ -312,9 +200,9 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
 void
 MainWindow::closeEvent(QCloseEvent *event)
 {
-  if (  (ccTab_.state() == CrcSolverState::kSTATE_WORKING)
-     || (cfTab_.state() == CrcSolverState::kSTATE_PAUSED)
-     || (cfTab_.state() == CrcSolverState::kSTATE_WORKING))
+  if (  (ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
+     || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
+     || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -331,34 +219,6 @@ MainWindow::closeEvent(QCloseEvent *event)
     else
     {
       m_cfShowResultsDialog = false;
-
-      for (int i = 0; i < cfThreads_.size(); i++)
-      {
-        QThread *t = cfThreads_[i];
-
-        if (  t
-           && t->isRunning())
-        {
-          t->requestInterruption();
-          QThread::msleep(500);
-          t->quit();
-        }
-
-        CrcSolver *solver = cfSolvers_[i];
-
-        if (solver)
-        {
-          solver->setState(CrcSolverState::kSTATE_READY);
-        }
-      }
-
-      if (ccThread_.isRunning())
-      {
-        ccThread_.requestInterruption();
-        QThread::msleep(500);
-        ccThread_.quit();
-      }
-
       writeSettings();
       event->accept();
     }

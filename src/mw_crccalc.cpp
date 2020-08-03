@@ -88,8 +88,8 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
   {
     ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
-    ccSolver_->setupCrcModel(ccTab_.getAlgorithmParameters());
-    uint128_t check = ccSolver_->calculateCheck();
+    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    uint128_t check = ccTab_.solver()->calculateCheck();
     ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
     ccTab_.setParamCheckValue(check);
   }
@@ -109,7 +109,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 
   QString algorithmname = ccTab_.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
 
-  ccSolver_->setupCrcModel(ccTab_.getAlgorithmParameters());
+  ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
 
   QString cfilename    = QDir(dirname).filePath(algorithmname + QString(".c"));
   QString hfilename    = QDir(dirname).filePath(algorithmname + QString(".h"));
@@ -179,8 +179,8 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 
   if (needToGenerate)
   {
-    ccSolver_->setupCrcModel(ccTab_.getAlgorithmParameters());
-    ccSolver_->generateSourceCodeToFile(dirname, algorithmname);
+    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    ccTab_.solver()->generateSourceCodeToFile(dirname, algorithmname);
   }
 } // MainWindow::on_crcGenerateSourceCodePushButton_clicked
 
@@ -341,7 +341,7 @@ MainWindow::on_crcTabs_currentChanged(int index)
   {
     case 0:
 
-      switch (ccTab_.state())
+      switch (ccTab_.solver()->state())
       {
         case CrcSolverState::kSTATE_PAUSED:
           statusMsg = tr("CRC Calculator is paused");
@@ -359,18 +359,25 @@ MainWindow::on_crcTabs_currentChanged(int index)
 
     case 1:
 
-      switch (cfTab_.state())
+      if (cfTab_.solvers().size())
       {
-        case CrcSolverState::kSTATE_PAUSED:
-          statusMsg = tr("CRC Search Engine is paused");
-          break;
+        switch (cfTab_.solvers()[0]->state())
+        {
+          case CrcSolverState::kSTATE_PAUSED:
+            statusMsg = tr("CRC Search Engine is paused");
+            break;
 
-        case CrcSolverState::kSTATE_WORKING:
-          statusMsg = tr("CRC Search Engine is searching for matched algorithems ...");
-          break;
+          case CrcSolverState::kSTATE_WORKING:
+            statusMsg = tr("CRC Search Engine is searching for matched algorithems ...");
+            break;
 
-        default:
-          statusMsg = tr("CRC Search Engine is ready");
+          default:
+            statusMsg = tr("CRC Search Engine is ready");
+        }
+      }
+      else
+      {
+        statusMsg = tr("CRC Search Engine is ready");
       }
 
       break;
@@ -516,9 +523,9 @@ MainWindow::setCrcCalcInitRadioButtonChecked(bool direct)
 void
 MainWindow::on_ccCalculateDone(const uint128_t &result, std::size_t totalsize, std::size_t processed, bool cancelled)
 {
-  ccThread_.quit();
-  ccThread_.wait();
-
+  ccTab_.thread()->quit();
+  ccTab_.thread()->wait();
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
   quint64 hi, low;
 
   utils::decompose128(result, hi, low);
@@ -558,7 +565,7 @@ MainWindow::on_ccCalculateDone(const uint128_t &result, std::size_t totalsize, s
     statusBar()->showMessage(QString(tr("Cancelled! Processed %1 of %2 bytes")).arg(processed).arg(totalsize));
   }
 
-  ccTab_.setState(CrcSolverState::kSTATE_READY);
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
   // enable the buttons
   ui_->crcInputGrpBox->setEnabled(true);
   ui_->crcTypesGrpBox->setEnabled(true);
@@ -584,7 +591,7 @@ MainWindow::on_crcCpToClpBtn_clicked()
 void
 MainWindow::on_crcmodelInfoCTabChanged(const CrcParams &crcmodel)
 {
-  ccSolver_->setupCrcModel(ccTab_.getAlgorithmParameters());
+  ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
 }
 
 
@@ -1346,11 +1353,11 @@ MainWindow::ccXorOutInputIsValid()
 void
 MainWindow::on_ccCalculatePushButton_clicked()
 {
-  if (ccTab_.state() == CrcSolverState::kSTATE_WORKING)
+  if (ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
   {
-    if (ccThread_.isRunning())
+    if (ccTab_.thread()->isRunning())
     {
-      ccThread_.requestInterruption();
+      ccTab_.thread()->requestInterruption();
     }
 
     return;
@@ -1369,8 +1376,8 @@ MainWindow::on_ccCalculatePushButton_clicked()
   if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
   {
     ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
-    ccSolver_->setupCrcModel(ccTab_.getAlgorithmParameters());
-    uint128_t check = ccSolver_->calculateCheck();
+    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    uint128_t check = ccTab_.solver()->calculateCheck();
     ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
     ccTab_.setParamCheckValue(check);
   }
@@ -1675,6 +1682,56 @@ MainWindow::ccValidateInputFilename()
 
 
 void
+MainWindow::setupCcConnections(const CrcCalcTab &cctab)
+{
+  connect(cctab.solver(),
+          &CrcSolver::openFileWriteFailedSig,
+          this,
+          &MainWindow::on_openFileWriteFailed,
+          Qt::UniqueConnection);
+  connect(cctab.solver(),
+          &CrcSolver::openFileReadFailedSig,
+          this,
+          &MainWindow::on_openFileReadFailed,
+          Qt::UniqueConnection);
+  connect(cctab.solver(), &CrcSolver::ccCalculateDoneSig, this, &MainWindow::on_ccCalculateDone, Qt::UniqueConnection);
+  connect(cctab.solver(),
+          &CrcSolver::progressBarUpdatedSig,
+          this,
+          &MainWindow::on_progressUpdated,
+          Qt::UniqueConnection);
+  connect(cctab.solver(),
+          &CrcSolver::crcDataUpdateSig,
+          this,
+          &MainWindow::on_updateDirectInputPlainTextEditContent,
+          Qt::UniqueConnection);
+  connect(cctab.solver(),
+          &CrcSolver::updateProcessedBytesSig,
+          this,
+          &MainWindow::on_updateBytesProcessed,
+          Qt::UniqueConnection);
+  connect(cctab.solver(),
+          &CrcSolver::memoryAllocationFailedSig,
+          this,
+          &MainWindow::on_memoryAllocationFailure,
+          Qt::UniqueConnection);
+  connect(this,
+          &MainWindow::startCrcCalculationSig,
+          cctab.solver(),
+          &CrcSolver::on_startCrcCalculation,
+          Qt::UniqueConnection);
+  connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
+}
+
+
+void
+MainWindow::setupCfConnections(const CrcFinderTab &cftab)
+{
+  UNUSED_VAR(cftab);
+}
+
+
+void
 MainWindow::ccUpdateFilePreview(const QString &filename, const CrcDataType type, const bool hexview,
                                 const bool ignorews)
 {
@@ -1773,10 +1830,10 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
   // m_progressBar->setValue(0);
   // m_progressBar->showNormal();
 
-  ccSolver_->setupCrcModel(model);
-  ccSolver_->moveToThread(&ccThread_);
-  ccThread_.start();
-  ccTab_.setState(CrcSolverState::kSTATE_WORKING);
+  ccTab_.solver()->setupCrcModel(model);
+  ccTab_.solver()->moveToThread(ccTab_.thread());
+  ccTab_.thread()->start();
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_WORKING);
   emit startCrcCalculationSig(filename, filetype, data, flag);
 }
 
