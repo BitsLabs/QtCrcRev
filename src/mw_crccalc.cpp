@@ -1710,11 +1710,6 @@ MainWindow::setupCcConnections(const CrcCalcTab &cctab)
           this,
           &MainWindow::on_updateBytesProcessed,
           Qt::UniqueConnection);
-  connect(cctab.solver(),
-          &CrcSolver::memoryAllocationFailedSig,
-          this,
-          &MainWindow::on_memoryAllocationFailure,
-          Qt::UniqueConnection);
   connect(this,
           &MainWindow::startCrcCalculationSig,
           cctab.solver(),
@@ -1833,7 +1828,6 @@ MainWindow::runCrcCalculationThread(const CrcParams   &model,
   ccTab_.solver()->setupCrcModel(model);
   ccTab_.solver()->moveToThread(ccTab_.thread());
   ccTab_.thread()->start();
-  ccTab_.solver()->setState(CrcSolverState::kSTATE_WORKING);
   emit startCrcCalculationSig(filename, filetype, data, flag);
 }
 

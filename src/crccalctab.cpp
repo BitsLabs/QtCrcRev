@@ -7,6 +7,7 @@
 #include "crc_utils.h"
 #include "constants.h"
 #include "error_code.h"
+#include "logger.h"
 
 using uint128_t = boost::multiprecision::uint128_t;
 
@@ -26,17 +27,15 @@ CrcCalcTab::~CrcCalcTab()
      && thread_->isRunning())
   {
     thread_->requestInterruption();
-    thread_->quit();
+    QThread::msleep(50);
+    thread_->terminate();
     thread_->wait();
     delete thread_;
-    thread_ = nullptr;
   }
 
   if (solver_)
   {
-    solver_->disconnect();
     delete solver_;
-    solver_ = nullptr;
   }
 }
 

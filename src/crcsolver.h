@@ -167,7 +167,6 @@ signals:
   void testsignale();
   void crcDataUpdateSig(const QByteArray &data);
   void updateProcessedBytesSig(qint64 processed, qint64 totalbytes);
-  void memoryAllocationFailedSig(std::size_t requestsize);
   void cfSearchCompletedSig(int tag);
   void cfSearchParamsDoneSig(int tag);
   void cfSearchPolyNewPolySig(CrcParams params);

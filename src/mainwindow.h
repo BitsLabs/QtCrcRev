@@ -172,7 +172,6 @@ public slots:
   void       on_testsignale();
   void       on_updateDirectInputPlainTextEditContent(const QByteArray &data);
   void       on_updateBytesProcessed(quint64 processed, quint64 total);
-  void       on_memoryAllocationFailure(std::size_t requestsize);
   void       on_updateStatusBarMessage(const QString &message, const int timeout);
   void       cfSearchThreadsFinished();
 private slots:

@@ -310,16 +310,6 @@ MainWindow::on_updateBytesProcessed(quint64 processed, quint64 total)
 
 
 void
-MainWindow::on_memoryAllocationFailure(std::size_t requestsize)
-{
-  QString msg = "Failed to allocate " + QString::number(requestsize) + " bytes memory!";
-
-  QMessageBox::information(this, QCoreApplication::applicationName(), tr(msg.toStdString().c_str()));
-  QApplication::exit(-1);
-}
-
-
-void
 MainWindow::on_updateStatusBarMessage(const QString &message, const int timeout)
 {
   statusBar()->showMessage(message, timeout);
