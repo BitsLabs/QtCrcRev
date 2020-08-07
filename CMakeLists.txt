@@ -101,12 +101,9 @@ if(WIN32)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
-
-#Find spdlog
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SPDLOG REQUIRED spdlog>=1.2.0)
-include_directories(${SPDLOG_INCLUDEDIR})
-
+#spdlogger
+find_package(spdlog 1.2.0 REQUIRED)
+INCLUDE_DIRECTORIES(${spdlog_INCLUDE_DIRS})
 #Find boost
 find_package(Boost 1.67.0 REQUIRED)
 INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIRS})
@@ -205,7 +202,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 
 
 #Link the executable to the Qt 5 widgets library.
-target_link_libraries(${PROJECT_NAME} Qt5::Widgets Qt5::Concurrent)
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::Widgets Qt5::Concurrent spdlog::spdlog)
 
 if(WIN32)
     ## define required dlls from Qt

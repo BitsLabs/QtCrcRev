@@ -5,8 +5,6 @@
 #include <inttypes.h>
 #include <limits.h>
 
-#define BITS64     (sizeof(uint64_t) * CHAR_BIT)
-#define BITS128    (sizeof(uint64_t) * CHAR_BIT * 2)
 
 #ifdef __cplusplus
 extern "C" {
