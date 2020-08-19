@@ -123,7 +123,7 @@ set(CMAKE_AUTORCC ON)
 # generate ui forms into header files
 qt5_wrap_ui(UIS_HDRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.ui
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/workinprogressdialog.ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/wipdialog.ui
 )
 
 # Add the include directories for the Qt 5 Widgets module to

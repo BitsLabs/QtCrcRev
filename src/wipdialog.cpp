@@ -1,33 +1,34 @@
 #include <QMessageBox>
-#include "workinprogressdialog.h"
-#include "ui_workinprogressdialog.h"
+#include <QCloseEvent>
+#include "wipdialog.h"
+#include "ui_wipdialog.h"
 #include "logger.h"
 #include "crcsolver.h"
 
-WorkInProgressDialog::WorkInProgressDialog(QWidget* parent)
+WipDialog::WipDialog(QWidget* parent)
     : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
-    , wipUi_(new Ui::WorkInProgressDialog)
+    , wipUi_(new Ui::WipDialog)
     , paused_(false)
 {
     wipUi_->setupUi(this);
-    connect(wipUi_->wipClosePushButton, &QPushButton::clicked, this, &WorkInProgressDialog::close);
+    connect(wipUi_->wipClosePushButton, &QPushButton::clicked, this, &WipDialog::close);
 }
 
 
-WorkInProgressDialog::~WorkInProgressDialog()
+WipDialog::~WipDialog()
 {
     delete wipUi_;
 }
 
 
 void
-WorkInProgressDialog::on_updateGuiInfo(const QString&       op,
-                                       const QString&       extra,
-                                       const double         percentage,
-                                       const QString&       elapsed,
-                                       const QString&       remain,
-                                       const QString&       total,
-                                       const CrcSolverState runningstate)
+WipDialog::on_updateGuiInfo(const QString&       op,
+                            const QString&       extra,
+                            const double         percentage,
+                            const QString&       elapsed,
+                            const QString&       remain,
+                            const QString&       total,
+                            const CrcSolverState runningstate)
 {
     wipUi_->wipOpNameLabel->setText(op);
     wipUi_->wipExtraInfoLabel->setText(extra);
@@ -70,32 +71,30 @@ WorkInProgressDialog::on_updateGuiInfo(const QString&       op,
           wipUi_->wipStopPushButton->setEnabled(false);
           wipUi_->wipClosePushButton->setFocus();
     } // switch
-} // WorkInProgressDialog::on_updateGuiInfo
+} // WipDialog::on_updateGuiInfo
 
 
 void
-WorkInProgressDialog::on_wipBackgroundPushButton_clicked()
+WipDialog::on_wipBackgroundPushButton_clicked()
 {
 }
 
 
 void
-WorkInProgressDialog::on_wipClosePushButton_clicked()
+WipDialog::on_wipClosePushButton_clicked()
 {
 }
 
 
 void
-WorkInProgressDialog::on_wipPausePushButton_clicked()
+WipDialog::on_wipPausePushButton_clicked()
 {
     if (!paused_)
     {
-// ui->wipPausePushButton->setText(tr("Resume"));
         paused_ = true;
     }
     else
     {
-        // ui->wipPausePushButton->setText(tr("Pause"));
         paused_ = false;
     }
 
@@ -106,21 +105,21 @@ WorkInProgressDialog::on_wipPausePushButton_clicked()
 
 
 wipDialogType
-WorkInProgressDialog::type() const
+WipDialog::type() const
 {
     return type_;
 }
 
 
 void
-WorkInProgressDialog::setType(const wipDialogType& type)
+WipDialog::setType(const wipDialogType& type)
 {
     type_ = type;
 }
 
 
 void
-WorkInProgressDialog::on_wipStopPushButton_clicked()
+WipDialog::on_wipStopPushButton_clicked()
 {
     QMessageBox::StandardButton resBtn =
         QMessageBox::question(this,
@@ -138,15 +137,30 @@ WorkInProgressDialog::on_wipStopPushButton_clicked()
 }
 
 
+Ui::WipDialog*
+WipDialog::wipUi() const
+{
+    return wipUi_;
+}
+
+
 bool
-WorkInProgressDialog::paused() const
+WipDialog::paused() const
 {
     return paused_;
 }
 
 
 void
-WorkInProgressDialog::setPaused(bool paused)
+WipDialog::setPaused(bool paused)
 {
     paused_ = paused;
+}
+
+
+void
+WipDialog::closeEvent(QCloseEvent* e)
+{
+    LOG_INFO("closeEvent: event type %d", e->type());
+    e->accept();
 }

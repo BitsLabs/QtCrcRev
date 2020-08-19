@@ -65,28 +65,7 @@ MainWindow::on_cfStartPushButton_clicked()
         return;
     }
 
-    // check width is valid
-    if (!cfValidateWidthStr(ui_->cfWidthValueComboBox->currentText()))
-    {
-        return;
-    }
-
-    if (!cfValidatePolyStr(ui_->cfPolyStartValueLineEdit->text(), 1, cfTab_.widthVal()))
-    {
-        return;
-    }
-
-    if (!cfValidatePolyStr(ui_->cfPolyEndValueLineEdit->text(), 0, cfTab_.widthVal()))
-    {
-        return;
-    }
-
-    if (!cfValidateInitFinalStr(ui_->cfInitValueLineEdit->text(), 1, cfTab_.widthVal()))
-    {
-        return;
-    }
-
-    if (!cfValidateInitFinalStr(ui_->cfXorOutValueLineEdit->text(), 0, cfTab_.widthVal()))
+    if (!checkCfParams())
     {
         return;
     }
@@ -344,10 +323,11 @@ MainWindow::on_cfSearchCompleted(int tag)
         cfTab_.threads()[mid]->quit();
         cfTab_.threads()[mid]->wait();
 
-        cfThreadsStatus_ &= (~(1 << mid));
-        LOG_INFO("m_cfSearchTasksStatus = 0x%02x, my id = %02d", cfThreadsStatus_, mid);
+        LOG_INFO("1 thread status = 0x%08x, my id = %02d", cfTab_.threadsStatus(),  mid);
+        cfTab_.threadStatus_mutable() &= (~(1 << mid));
+        LOG_INFO("2 m_cfSearchTasksStatus = 0x%08x, my id = %02d", cfTab_.threadsStatus(), mid);
 
-        if (cfThreadsStatus_ == 0)
+        if (cfTab_.threadsStatus() == 0)
         {
             ui_->cfStartPushButton->setText(tr("Start"));
 
@@ -429,52 +409,10 @@ MainWindow::on_cfShowStatusPushButton_clicked()
        && (  (solver->state() == CrcSolverState::kSTATE_PAUSED)
           || (solver->state() == CrcSolverState::kSTATE_WORKING)))
     {
-        WorkInProgressDialog* wipdialog = new (std::nothrow) WorkInProgressDialog(this);
-        // need refactor this piece into a function
-
-        if (wipdialog)
-        {
-            wipdialog->setAttribute(Qt::WA_DeleteOnClose);
-            wipdialog->setWindowTitle("Searching for polynominal");
-            connect(solver,
-                    &CrcSolver::updateWipGuiInfoSig,
-                    wipdialog,
-                    &WorkInProgressDialog::on_updateGuiInfo,
-                    Qt::UniqueConnection);
-
-            connect(wipdialog,
-                    &WorkInProgressDialog::wipStopPushButtonClicked,
-                    this,
-                    &MainWindow::on_crcWipStopPushButtonClicked,
-                    Qt::UniqueConnection);
-
-            connect(wipdialog,
-                    &WorkInProgressDialog::wipPausePushButtonClicked,
-                    this,
-                    &MainWindow::on_crcWipPausePushButtonClicked,
-                    Qt::UniqueConnection);
-
-            connect(wipdialog,
-                    &WorkInProgressDialog::wipBackgroundPushButtonClicked,
-                    this,
-                    &MainWindow::crcWipBackgroundPushButtonClicked,
-                    Qt::UniqueConnection);
-
-            connect(wipdialog,
-                    &WorkInProgressDialog::wipStopPushButtonClicked,
-                    wipdialog,
-                    &WorkInProgressDialog::close);
-            wipdialog->on_updateGuiInfo("Searching for polynonimal ...",
-                                        "waitting for update",
-                                        0.0,
-                                        "00:00:00",
-                                        "00:00:00",
-                                        "00:00:00",
-                                        solver->state());
-            wipdialog->showNormal();
-            wipdialog->raise();
-            wipdialog->activateWindow();
-        }
+        auto wipPtr = cfTab_.wipDialog();
+        wipPtr->showNormal();
+        wipPtr->raise();
+        wipPtr->activateWindow();
     }
     else
     {
@@ -517,6 +455,9 @@ MainWindow::on_crcWipStopPushButtonClicked()
         {
             t->requestInterruption();
         }
+
+        t->quit();
+        t->wait();
     }
 }
 
@@ -525,6 +466,15 @@ void
 MainWindow::on_crcWipPausePushButtonClicked(bool paused)
 {
     emit pauseCrcPolySearchSig(paused);
+
+    if (paused)
+    {
+        ui_->cfStartPushButton->setText("Resume");
+    }
+    else
+    {
+        ui_->cfStartPushButton->setText("Pause");
+    }
 
     LOG_INFO("emit pauseCrcPolySearch(%d)", paused);
 }
@@ -575,6 +525,8 @@ MainWindow::cfConfirmStopSearch()
            && t->isRunning())
         {
             t->requestInterruption();
+            t->quit();
+            t->wait();
         }
         else
         {
@@ -920,7 +872,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray& data1,
         QThread*   thread = cfTab_.threads()[i];
         thread->setObjectName(QString("polysearchthread_%1").arg(i));
         solver->moveToThread(thread);
-        cfThreadsStatus_ |= (1 << i);
+        cfTab_.threadStatus_mutable() |= (quint32(1) << i);
         connect(this,
                 &MainWindow::startCrcSearchPolySig,
                 solver,
@@ -940,54 +892,18 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray& data1,
         connect(thread, &QThread::finished, this, &MainWindow::cfSearchThreadsFinished, Qt::UniqueConnection);
         thread->start();
 
-        if (i == 0)
-        {
-            connect(solver, &CrcSolver::updateStatusBarMsgSig, this, &MainWindow::on_updateStatusBarMessage);
-            WorkInProgressDialog* wipdialog = new (std::nothrow) WorkInProgressDialog(this);
-
-            // need refactor this piece into a function
-            if (wipdialog)
-            {
-                wipdialog->setType(wipDialogType::kWIP_DIALOG_CRC_POLY_SEARCH);
-                wipdialog->setWindowTitle("Searching for polynominal");
-                wipdialog->setAttribute(Qt::WA_DeleteOnClose, true);
-                connect(solver,
-                        &CrcSolver::updateWipGuiInfoSig,
-                        wipdialog,
-                        &WorkInProgressDialog::on_updateGuiInfo,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipStopPushButtonClicked,
-                        this,
-                        &MainWindow::on_crcWipStopPushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipPausePushButtonClicked,
-                        this,
-                        &MainWindow::on_crcWipPausePushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipBackgroundPushButtonClicked,
-                        this,
-                        &MainWindow::crcWipBackgroundPushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipStopPushButtonClicked,
-                        wipdialog,
-                        &WorkInProgressDialog::close);
-                wipdialog->showNormal();
-                wipdialog->raise();
-                wipdialog->activateWindow();
-            }
-        }
-
         int  tag = (total << 8) | i;
         emit startCrcSearchPolySig(data1, data2, width, polystart, polyend, refin, refout, tag);
-        ui_->cfStartPushButton->setText("Pause");
+    }
+
+    ui_->cfStartPushButton->setText("Pause");
+    auto wipPtr = cfTab_.wipDialog();
+
+    if (wipPtr)
+    {
+        wipPtr->show();
+        wipPtr->raise();
+        wipPtr->activateWindow();
     }
 } // MainWindow::runCrcSearchPolyThreads
 
@@ -1014,7 +930,7 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray& data1,
         t->setObjectName(QString("polysearchthread%1").arg(i));
         solver->moveToThread(t);
         t->start();
-        cfThreadsStatus_ |= (1 << i);
+        cfTab_.threadStatus_mutable() |= (quint32(1) << i);
         connect(this,
                 &MainWindow::startCrcSearchParamsSig,
                 solver,
@@ -1034,56 +950,18 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray& data1,
 
         connect(this, &MainWindow::pauseCrcPolySearchSig, solver, &CrcSolver::on_pauseCrcSearch, Qt::UniqueConnection);
         connect(t, &QThread::finished, this, &MainWindow::cfSearchThreadsFinished, Qt::UniqueConnection);
-
-        if (i == 0)
-        {
-            // connect(solver, &CrcSolver::progressBarUpdated, this, &MainWindow::on_progressUpdated, Qt::UniqueConnection);
-            connect(solver, &CrcSolver::updateStatusBarMsgSig, this, &MainWindow::on_updateStatusBarMessage);
-            WorkInProgressDialog* wipdialog = new (std::nothrow) WorkInProgressDialog(this);
-
-            // need refactor this piece into a function
-
-            if (wipdialog)
-            {
-                wipdialog->setType(wipDialogType::kWIP_DIALOG_CRC_POLY_SEARCH);
-                wipdialog->setWindowTitle("Searching for CRC Models");
-                wipdialog->setAttribute(Qt::WA_DeleteOnClose, true);
-                connect(solver,
-                        &CrcSolver::updateWipGuiInfoSig,
-                        wipdialog,
-                        &WorkInProgressDialog::on_updateGuiInfo,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipStopPushButtonClicked,
-                        this,
-                        &MainWindow::on_crcWipStopPushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipPausePushButtonClicked,
-                        this,
-                        &MainWindow::on_crcWipPausePushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipBackgroundPushButtonClicked,
-                        this,
-                        &MainWindow::crcWipBackgroundPushButtonClicked,
-                        Qt::UniqueConnection);
-
-                connect(wipdialog,
-                        &WorkInProgressDialog::wipStopPushButtonClicked,
-                        wipdialog,
-                        &WorkInProgressDialog::close);
-                wipdialog->showNormal();
-                wipdialog->raise();
-                wipdialog->activateWindow();
-            }
-        }
-
         int  tag = (total << 8) | i;
         emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
+    }
+
+    ui_->cfStartPushButton->setText("Pause");
+    auto wipPtr = cfTab_.wipDialog();
+
+    if (wipPtr)
+    {
+        wipPtr->show();
+        wipPtr->raise();
+        wipPtr->activateWindow();
     }
 } // MainWindow::runCrcSearchParamsThreads
 
@@ -1141,3 +1019,36 @@ void
 MainWindow::on_cfStopPushButton_clicked()
 {
 }
+
+
+bool
+MainWindow::checkCfParams()
+{
+    // check width is valid
+    if (!cfValidateWidthStr(ui_->cfWidthValueComboBox->currentText()))
+    {
+        return false;
+    }
+
+    if (!cfValidatePolyStr(ui_->cfPolyStartValueLineEdit->text(), 1, cfTab_.widthVal()))
+    {
+        return false;
+    }
+
+    if (!cfValidatePolyStr(ui_->cfPolyEndValueLineEdit->text(), 0, cfTab_.widthVal()))
+    {
+        return false;
+    }
+
+    if (!cfValidateInitFinalStr(ui_->cfInitValueLineEdit->text(), 1, cfTab_.widthVal()))
+    {
+        return false;
+    }
+
+    if (!cfValidateInitFinalStr(ui_->cfXorOutValueLineEdit->text(), 0, cfTab_.widthVal()))
+    {
+        return false;
+    }
+
+    return true;
+} // MainWindow::checkCfParams

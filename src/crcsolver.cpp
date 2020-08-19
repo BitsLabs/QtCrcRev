@@ -458,7 +458,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
         }
 
         // this is to handle the stop request during regular search process
-        if (QThread::currentThread()->isInterruptionRequested())
+        if (  QThread::currentThread()->isInterruptionRequested()
+           || (state_ != CrcSolverState::kSTATE_WORKING))
         {
             interrupted = true;
             LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
@@ -470,9 +471,9 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     for (quint64 poly = myStart; poly <= myEnd; poly++)
     {
         // if stop request received during checking predefined algorithms,no need to continue
-        if (  interrupted
-           || (state_ != CrcSolverState::kSTATE_WORKING))
+        if (QThread::currentThread()->isInterruptionRequested())
         {
+            LOG_INFO("thread %d interrupted", myId_);
             break;
         }
 
@@ -483,9 +484,6 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 #if 1
             quint64 tmpcrc1 = calcHomogeneousCRC(data1.constData(), len, poly, width, refin, refout);
             quint64 tmpcrc2 = calcHomogeneousCRC(data2.constData(), len, poly, width, refin, refout);
-
-            // crc1 = qFromBigEndian<quint64>(crc1);
-            // crc2 = qFromBigEndian<quint64>(crc2);
 
             if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
 #else
@@ -574,7 +572,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
         }
 
         // this is to handle stop request during regular search process
-        if (QThread::currentThread()->isInterruptionRequested())
+        if (QThread::currentThread()->isInterruptionRequested() || state_ != CrcSolverState::kSTATE_WORKING)
         {
             LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
             interrupted = true;
@@ -932,10 +930,12 @@ CrcSolver::on_pauseCrcSearch(bool paused)
     if (paused)
     {
         state_ = CrcSolverState::kSTATE_PAUSED;
+        LOG_INFO("solver %d paused", myId_);
     }
     else
     {
         state_ = CrcSolverState::kSTATE_WORKING;
+        LOG_INFO("solver %d working", myId_);
     }
 
     // LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);

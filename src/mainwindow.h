@@ -44,7 +44,7 @@
 #include <QMutex>
 #include <QLabel>
 #include <stdint.h>
-#include "workinprogressdialog.h"
+#include "wipdialog.h"
 #include "crcsolver.h"
 #include "crcworker.h"
 #include "crccalctab.h"
@@ -77,8 +77,9 @@ protected:
     void closeEvent(QCloseEvent* event);
     bool eventFilter(QObject* obj, QEvent* ev);
 private:
-    void setupCcConnections(const CrcCalcTab& cctab);
-    void setupCfConnections(const CrcFinderTab& cftab);
+    void setupCcConnections(CrcCalcTab& cctab);
+    void setupCfTabConnections(CrcFinderTab& cftab);
+    void setupCfWipConnections(CrcFinderTab& cftab);
     void ccUpdateFilePreview(const QString&    filename,
                              const CrcDataType type,
                              const bool        hexview,
@@ -166,6 +167,7 @@ private:
     bool       cfValidateSameLenData(QByteArray& data1, QByteArray& data2, int width, int id1, int id2);
     void       ccUpdateInputDataCombox(const bool isFileInput);
     QByteArray processCrcCalcDirectInputText();
+    bool       checkCfParams();
 public slots:
     void       on_openFileReadFailed(const QString& filename, const QString& error, const QString& extra);
     void       on_openFileWriteFailed(const QString& filename, const QString& error, const QString& extra);
@@ -269,7 +271,6 @@ private:
     Ui::MainWindow*  ui_;
     QClipboard*      clipboard_;
     QList<CrcParams> cfResults_;
-    quint32 cfThreadsStatus_;
 
 
     // menus

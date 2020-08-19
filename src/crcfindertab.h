@@ -2,6 +2,7 @@
 
 #include <QtGlobal>
 #include <vector>
+#include "wipdialog.h"
 #include "common_defs.h"
 #include "crcsolver.h"
 #include "error_code.h"
@@ -70,6 +71,10 @@ public:
     QList<QThread*>   threads() const;
     QList<QThread*>&  threads_mutable();
     void              setThreads(const QList<QThread*>& threads);
+    WipDialog*        wipDialog();
+    quint32           threadsStatus() const;
+    quint32&          threadStatus_mutable();
+    void              setThreadsStatus(const quint32& threadsStatus);
 private:
     DISALLOW_COPY_AND_ASSIGN(CrcFinderTab);
     std::vector<CrcParams> results_;
@@ -88,4 +93,6 @@ private:
     quint64           crcMsb_;
     QList<CrcSolver*> solvers_;
     QList<QThread*>   threads_;
+    quint32           threadsStatus_;
+    WipDialog*        wipDialog_;
 }; // class CrcFinderTab

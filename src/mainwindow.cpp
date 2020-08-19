@@ -70,7 +70,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // create progressBar gadgets
     // m_lookuptableWindow = new LookupTableWindow;
-    // m_wipDialog         = new WorkInProgressDialog;
+    // m_wipDialog         = new WipDialog;
 
     // adjust the margions
 #if 1
@@ -143,11 +143,11 @@ MainWindow::MainWindow(QWidget* parent)
     ui_->cfPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
     ui_->cfInitValueLineEdit->setValidator(&constants::kHex64Validator);
     ui_->cfXorOutValueLineEdit->setValidator(&constants::kHex64Validator);
-
     ui_->cfSearchPolyRadioButton->setChecked(true);
 
     setupCcConnections(ccTab_);
-    setupCfConnections(cfTab_);
+    setupCfTabConnections(cfTab_);
+    setupCfWipConnections(cfTab_);
 }
 
 
@@ -221,12 +221,14 @@ MainWindow::closeEvent(QCloseEvent* event)
             m_cfShowResultsDialog = false;
             writeSettings();
             event->accept();
+            cfTab_.wipDialog()->close();
         }
     }
     else
     {
         writeSettings();
         event->accept();
+        cfTab_.wipDialog()->close();
     }
 } // MainWindow::closeEvent
 
@@ -642,3 +644,102 @@ MainWindow::registerDataType()
     qRegisterMetaType<quint64>("quint64");
     qRegisterMetaType<QByteArray>("QByteArray");
 }
+
+
+void
+MainWindow::setupCcConnections(CrcCalcTab& cctab)
+{
+    connect(cctab.solver(),
+            &CrcSolver::openFileWriteFailedSig,
+            this,
+            &MainWindow::on_openFileWriteFailed,
+            Qt::UniqueConnection);
+    connect(cctab.solver(),
+            &CrcSolver::openFileReadFailedSig,
+            this,
+            &MainWindow::on_openFileReadFailed,
+            Qt::UniqueConnection);
+    connect(cctab.solver(),
+            &CrcSolver::ccCalculateDoneSig,
+            this,
+            &MainWindow::on_ccCalculateDone,
+            Qt::UniqueConnection);
+    connect(cctab.solver(),
+            &CrcSolver::progressBarUpdatedSig,
+            this,
+            &MainWindow::on_progressUpdated,
+            Qt::UniqueConnection);
+    connect(cctab.solver(),
+            &CrcSolver::crcDataUpdateSig,
+            this,
+            &MainWindow::on_updateDirectInputPlainTextEditContent,
+            Qt::UniqueConnection);
+    connect(cctab.solver(),
+            &CrcSolver::updateProcessedBytesSig,
+            this,
+            &MainWindow::on_updateBytesProcessed,
+            Qt::UniqueConnection);
+    connect(this,
+            &MainWindow::startCrcCalculationSig,
+            cctab.solver(),
+            &CrcSolver::on_startCrcCalculation,
+            Qt::UniqueConnection);
+    connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
+}
+
+
+void
+MainWindow::setupCfTabConnections(CrcFinderTab& cftab)
+{
+    auto solverPtr = cftab.solvers()[0];
+
+    if (solverPtr)
+    {
+        connect(solverPtr,
+                &CrcSolver::updateStatusBarMsgSig,
+                this,
+                &MainWindow::on_updateStatusBarMessage,
+                Qt::UniqueConnection);
+    }
+}
+
+
+void
+MainWindow::setupCfWipConnections(CrcFinderTab& cftab)
+{
+    auto wip    = cftab.wipDialog();
+    auto solver = cftab.solvers()[0];
+
+    if (wip)
+    {
+        wip->setWindowTitle("Searching for polynominal");
+        connect(solver, &CrcSolver::updateWipGuiInfoSig, wip, &WipDialog::on_updateGuiInfo, Qt::UniqueConnection);
+
+        connect(wip,
+                &WipDialog::wipStopPushButtonClicked,
+                this,
+                &MainWindow::on_crcWipStopPushButtonClicked,
+                Qt::UniqueConnection);
+
+        connect(wip,
+                &WipDialog::wipPausePushButtonClicked,
+                this,
+                &MainWindow::on_crcWipPausePushButtonClicked,
+                Qt::UniqueConnection);
+
+        connect(wip,
+                &WipDialog::wipBackgroundPushButtonClicked,
+                this,
+                &MainWindow::crcWipBackgroundPushButtonClicked,
+                Qt::UniqueConnection);
+
+        connect(wip, &WipDialog::wipStopPushButtonClicked, wip, &WipDialog::close);
+        wip->on_updateGuiInfo("Searching for polynonimal ...",
+                              "waitting for update",
+                              0.0,
+                              "00:00:00",
+                              "00:00:00",
+                              "00:00:00",
+                              solver->state());
+    }
+} // MainWindow::setupCfConnections

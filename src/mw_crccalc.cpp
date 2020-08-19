@@ -1237,7 +1237,7 @@ MainWindow::ccWidthInputIsValid()
         ui_->ccParamWidthValueLineEdit->setFocus();
         return false;
     }
-}
+} // MainWindow::ccWidthInputIsValid
 
 
 bool
@@ -1683,55 +1683,6 @@ MainWindow::ccValidateInputFilename()
 
     return true;
 } // MainWindow::ccValidateInputFilename
-
-
-void
-MainWindow::setupCcConnections(const CrcCalcTab& cctab)
-{
-    connect(cctab.solver(),
-            &CrcSolver::openFileWriteFailedSig,
-            this,
-            &MainWindow::on_openFileWriteFailed,
-            Qt::UniqueConnection);
-    connect(cctab.solver(),
-            &CrcSolver::openFileReadFailedSig,
-            this,
-            &MainWindow::on_openFileReadFailed,
-            Qt::UniqueConnection);
-    connect(cctab.solver(),
-            &CrcSolver::ccCalculateDoneSig,
-            this,
-            &MainWindow::on_ccCalculateDone,
-            Qt::UniqueConnection);
-    connect(cctab.solver(),
-            &CrcSolver::progressBarUpdatedSig,
-            this,
-            &MainWindow::on_progressUpdated,
-            Qt::UniqueConnection);
-    connect(cctab.solver(),
-            &CrcSolver::crcDataUpdateSig,
-            this,
-            &MainWindow::on_updateDirectInputPlainTextEditContent,
-            Qt::UniqueConnection);
-    connect(cctab.solver(),
-            &CrcSolver::updateProcessedBytesSig,
-            this,
-            &MainWindow::on_updateBytesProcessed,
-            Qt::UniqueConnection);
-    connect(this,
-            &MainWindow::startCrcCalculationSig,
-            cctab.solver(),
-            &CrcSolver::on_startCrcCalculation,
-            Qt::UniqueConnection);
-    connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
-}
-
-
-void
-MainWindow::setupCfConnections(const CrcFinderTab& cftab)
-{
-    UNUSED_VAR(cftab);
-}
 
 
 void

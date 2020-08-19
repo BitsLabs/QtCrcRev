@@ -53,9 +53,9 @@ enum class TabIndex : quint8
 
 enum class CrcSolverType : quint8
 {
-    kTYPE_CALC,
-    kTYPE_FIND,
-    kTYPE_UNKNOWN
+    kTYPE_CALC    = 0,
+    kTYPE_FIND    = 1,
+    kTYPE_UNKNOWN = 2
 };
 
 

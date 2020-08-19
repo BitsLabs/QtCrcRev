@@ -1,6 +1,8 @@
 #include "crcfindertab.h"
 
 CrcFinderTab::CrcFinderTab()
+    : threadsStatus_(0)
+    , wipDialog_(new WipDialog)
 {
     // create search threads
     int maxthreads = QThread::idealThreadCount();
@@ -51,6 +53,7 @@ CrcFinderTab::~CrcFinderTab()
                 QThread::msleep(50);
                 t->quit();
                 t->wait();
+                LOG_INFO("thread %s quit", t->objectName().toUtf8().data());
             }
 
             delete t;
@@ -65,7 +68,6 @@ CrcFinderTab::~CrcFinderTab()
         {
             s->disconnect();
             delete s;
-            s = nullptr;
         }
     }
 }
@@ -491,4 +493,32 @@ void
 CrcFinderTab::setThreads(const QList<QThread*>& threads)
 {
     threads_ = threads;
-} // CrcFinderTab::validateXorOutStr
+}
+
+
+WipDialog*
+CrcFinderTab::wipDialog()
+{
+    return wipDialog_;
+}
+
+
+quint32
+CrcFinderTab::threadsStatus() const
+{
+    return threadsStatus_;
+}
+
+
+quint32&
+CrcFinderTab::threadStatus_mutable()
+{
+    return threadsStatus_;
+}
+
+
+void
+CrcFinderTab::setThreadsStatus(const quint32& threadsStatus)
+{
+    threadsStatus_ = threadsStatus;
+}

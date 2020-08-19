@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>WorkInProgressDialog</class>
- <widget class="QDialog" name="WorkInProgressDialog">
+ <class>WipDialog</class>
+ <widget class="QDialog" name="WipDialog">
   <property name="geometry">
    <rect>
     <x>0</x>

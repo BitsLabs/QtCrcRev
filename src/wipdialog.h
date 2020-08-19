@@ -2,9 +2,12 @@
 
 
 #include <QDialog>
+#include <QEvent>
+#include <QCloseEvent>
 #include "crcsolver.h"
+
 namespace Ui {
-class WorkInProgressDialog;
+class WipDialog;
 }
 enum class wipDialogType
 {
@@ -13,16 +16,20 @@ enum class wipDialogType
 };
 
 
-class WorkInProgressDialog : public QDialog
+class WipDialog : public QDialog
 {
     Q_OBJECT
 public:
-    explicit WorkInProgressDialog(QWidget* parent = nullptr);
-    ~WorkInProgressDialog();
+    explicit WipDialog(QWidget* parent = nullptr);
+    ~WipDialog();
     wipDialogType type() const;
     void          setType(const wipDialogType& type);
     bool          paused() const;
     void          setPaused(bool paused);
+    Ui::WipDialog *wipUi() const;
+
+protected:
+    void          closeEvent(QCloseEvent* e);
 public slots:
     void          on_updateGuiInfo(const QString&       op,
                                    const QString&       extra,
@@ -41,7 +48,7 @@ signals:
     void wipPausePushButtonClicked(bool pause);
     void wipBackgroundPushButtonClicked();
 private:
-    Ui::WorkInProgressDialog* wipUi_;
-    wipDialogType type_;
+    Ui::WipDialog* wipUi_;
+    wipDialogType  type_;
     bool paused_;
-}; // class WorkInProgressDialog
+}; // class WipDialog
