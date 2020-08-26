@@ -323,9 +323,7 @@ MainWindow::on_cfSearchCompleted(int tag)
         cfTab_.threads()[mid]->quit();
         cfTab_.threads()[mid]->wait();
 
-        LOG_INFO("1 thread status = 0x%08x, my id = %02d", cfTab_.threadsStatus(),  mid);
         cfTab_.threadStatus_mutable() &= (~(1 << mid));
-        LOG_INFO("2 m_cfSearchTasksStatus = 0x%08x, my id = %02d", cfTab_.threadsStatus(), mid);
 
         if (cfTab_.threadsStatus() == 0)
         {
@@ -387,13 +385,13 @@ MainWindow::on_cfSearchParamsNewParam(CrcParams param)
 
 
 void
-MainWindow::cfSearchThreadsFinished()
+MainWindow::on_cfSearchThreadsFinished()
 {
+#if 0
     QObject* obj = QObject::sender();
-    QThread* t   = dynamic_cast<QThread*>(obj);
 
-    t->quit();
-    t->wait();
+    LOG_INFO("%s finished", obj->objectName().toStdString().c_str());
+#endif
 }
 
 
@@ -454,10 +452,8 @@ MainWindow::on_crcWipStopPushButtonClicked()
            && t->isRunning())
         {
             t->requestInterruption();
+            // LOG_INFO("%s requsted interruption", t->objectName().toStdString().c_str());
         }
-
-        t->quit();
-        t->wait();
     }
 }
 
@@ -870,8 +866,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray& data1,
         CrcSolver* solver = cfTab_.solvers()[i];
         solver->setId(i);
         QThread*   thread = cfTab_.threads()[i];
-        thread->setObjectName(QString("polysearchthread_%1").arg(i));
-        solver->moveToThread(thread);
+        thread->setObjectName(QString("crc_polysearchthread_%1").arg(i));
         cfTab_.threadStatus_mutable() |= (quint32(1) << i);
         connect(this,
                 &MainWindow::startCrcSearchPolySig,
@@ -889,7 +884,7 @@ MainWindow::runCrcSearchPolyThreads(const QByteArray& data1,
                 &MainWindow::on_cfSearchPolyNewPoly,
                 Qt::UniqueConnection);
         connect(this, &MainWindow::pauseCrcPolySearchSig, solver, &CrcSolver::on_pauseCrcSearch, Qt::UniqueConnection);
-        connect(thread, &QThread::finished, this, &MainWindow::cfSearchThreadsFinished, Qt::UniqueConnection);
+        connect(thread, &QThread::finished, this, &MainWindow::on_cfSearchThreadsFinished, Qt::UniqueConnection);
         thread->start();
 
         int  tag = (total << 8) | i;
@@ -949,7 +944,7 @@ MainWindow::runCrcSearchParamsThreads(const QByteArray& data1,
                 Qt::UniqueConnection);
 
         connect(this, &MainWindow::pauseCrcPolySearchSig, solver, &CrcSolver::on_pauseCrcSearch, Qt::UniqueConnection);
-        connect(t, &QThread::finished, this, &MainWindow::cfSearchThreadsFinished, Qt::UniqueConnection);
+        connect(t, &QThread::finished, this, &MainWindow::on_cfSearchThreadsFinished, Qt::UniqueConnection);
         int  tag = (total << 8) | i;
         emit startCrcSearchParamsSig(data1, data2, data3, width, polystart, polyend, init, xorout, refin, refout, tag);
     }
@@ -1018,7 +1013,35 @@ MainWindow::on_cfWidthValueComboBox_currentIndexChanged(int index)
 void
 MainWindow::on_cfStopPushButton_clicked()
 {
-}
+    if (cfTab_.threads()[0]->isRunning())
+    {
+        QMessageBox::StandardButton resBtn =
+            QMessageBox::question(this,
+                                  QCoreApplication::applicationName(),
+                                  tr("Do you really want to stop this search process?\n"),
+                                  QMessageBox::No | QMessageBox::Yes,
+                                  QMessageBox::No);
+
+        if (resBtn != QMessageBox::Yes)
+        {
+            return;
+        }
+    }
+
+    for (const auto& t: cfTab_.threads())
+    {
+        if (  t
+           && t->isRunning())
+        {
+            t->requestInterruption();
+        }
+    }
+
+    if (cfTab_.wipDialog()->isVisible())
+    {
+        cfTab_.wipDialog()->close();
+    }
+} // MainWindow::on_cfStopPushButton_clicked
 
 
 bool

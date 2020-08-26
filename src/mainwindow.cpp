@@ -228,7 +228,6 @@ MainWindow::closeEvent(QCloseEvent* event)
     {
         writeSettings();
         event->accept();
-        cfTab_.wipDialog()->close();
     }
 } // MainWindow::closeEvent
 
@@ -649,6 +648,9 @@ MainWindow::registerDataType()
 void
 MainWindow::setupCcConnections(CrcCalcTab& cctab)
 {
+    // LOG_ENTER();
+    connect(cctab.thread(), &QThread::finished, this, &MainWindow::on_ccThreadFinished, Qt::UniqueConnection);
+
     connect(cctab.solver(),
             &CrcSolver::openFileWriteFailedSig,
             this,

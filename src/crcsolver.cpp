@@ -268,11 +268,13 @@ CrcSolver::on_startCrcCalculation(const QString&    filename,
     {
         res = calcCRC(filename, fileType, flag, processed);
         emit ccCalculateDoneSig(res, QFileInfo(filename).size(), processed, 0);
+        LOG_INFO("emit ccCalculateDoneSig for %s", filename.toStdString().c_str());
     }
     else
     {
         res = calcCRC(bytes, processed);
         emit ccCalculateDoneSig(res, bytes.size(), processed, 0);
+        LOG_INFO("emit ccCalculateDoneSig for data");
     }
 }
 
@@ -429,13 +431,11 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 
         while (state_ == CrcSolverState::kSTATE_PAUSED)
         {
-            QThread::currentThread()->msleep(500);
             QCoreApplication::processEvents();
 
             // this allow us to stop the process during pause state
             if (QThread::currentThread()->isInterruptionRequested())
             {
-                LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
                 interrupted = true;
                 state_      = CrcSolverState::kSTATE_READY;
                 break;
@@ -462,8 +462,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
            || (state_ != CrcSolverState::kSTATE_WORKING))
         {
             interrupted = true;
-            LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
-            state_ = CrcSolverState::kSTATE_READY;
+            state_      = CrcSolverState::kSTATE_READY;
             break;
         }
     }
@@ -544,15 +543,13 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 
         while (state_ == CrcSolverState::kSTATE_PAUSED)
         {
-            QThread::currentThread()->msleep(500);
             QCoreApplication::processEvents();
 
             // this is to handle the stop request during the pause state
             if (QThread::currentThread()->isInterruptionRequested())
             {
                 interrupted = true;
-                LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
-                state_ = CrcSolverState::kSTATE_READY;
+                state_      = CrcSolverState::kSTATE_READY;
                 break;
             }
 
@@ -572,9 +569,9 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
         }
 
         // this is to handle stop request during regular search process
-        if (QThread::currentThread()->isInterruptionRequested() || state_ != CrcSolverState::kSTATE_WORKING)
+        if (  QThread::currentThread()->isInterruptionRequested()
+           || (state_ != CrcSolverState::kSTATE_WORKING))
         {
-            LOG_INFO("tag %x isInterruptionRequested when state = %d", int(tag), int(state_));
             interrupted = true;
             state_      = CrcSolverState::kSTATE_READY;
             break;
@@ -589,7 +586,6 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     }
 
     emit cfSearchCompletedSig(tag);
-    // LOG_INFO("emit crcSearchPolyDone(%x)", tag);
     state_ = CrcSolverState::kSTATE_READY;
 } // CrcSolver::on_startCrcPolySearch
 
@@ -758,7 +754,6 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
 
             while (state_ == CrcSolverState::kSTATE_PAUSED)
             {
-                QThread::currentThread()->msleep(500);
                 QCoreApplication::processEvents();
 
                 // this allows us to stop the process during pause state
@@ -873,7 +868,6 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
 
             while (state_ == CrcSolverState::kSTATE_PAUSED)
             {
-                QThread::currentThread()->msleep(500);
                 QCoreApplication::processEvents();
 
                 // this is to handle the stop request during the pause state
@@ -930,12 +924,12 @@ CrcSolver::on_pauseCrcSearch(bool paused)
     if (paused)
     {
         state_ = CrcSolverState::kSTATE_PAUSED;
-        LOG_INFO("solver %d paused", myId_);
+        // LOG_INFO("solver %d paused", myId_);
     }
     else
     {
         state_ = CrcSolverState::kSTATE_WORKING;
-        LOG_INFO("solver %d working", myId_);
+        // LOG_INFO("solver %d working", myId_);
     }
 
     // LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
@@ -1537,6 +1531,7 @@ CrcSolver::calcCRC4BinaryFile128(const QString& filename, const CrcDataType data
     uint128_t crc128 = utils::compose128(model_.init_hi, model_.init);
 
     processedBytes = 0;
+    // LOG_ENTER();
 
     if (inputfile.open(QIODevice::ReadOnly))
     {
@@ -1561,9 +1556,15 @@ CrcSolver::calcCRC4BinaryFile128(const QString& filename, const CrcDataType data
         QSharedPointer<QByteArray> readbuffer = QSharedPointer<QByteArray>(new QByteArray);
         readbuffer->reserve(2 * constants::kOneMegaBytes);
 
-        while (  (leftbytes > 0)
-              && !(QThread::currentThread()->isInterruptionRequested()))
+        while (leftbytes > 0)
         {
+            QCoreApplication::processEvents();
+
+            if (QThread::currentThread()->isInterruptionRequested())
+            {
+                break;
+            }
+
             readbuffer->resize(constants::kOneMegaBytes);
             qint64 reads = inputfile.read(readbuffer->data(), constants::kOneMegaBytes);
             readbuffer->truncate(int(reads));
@@ -1575,8 +1576,7 @@ CrcSolver::calcCRC4BinaryFile128(const QString& filename, const CrcDataType data
                 QString extra = QString(tr("Trying to read %1 bytes, but can only read %2 bytes")).arg(totalsize).arg(
                     readbytes);
                 emit    openFileReadFailedSig(filename, inputfile.errorString(), extra);
-                inputfile.close();
-                return crc128;
+                break;
             }
 
             if (datatype == CrcDataType::kDATATYPE_HEX_STRING)
@@ -1602,8 +1602,6 @@ CrcSolver::calcCRC4BinaryFile128(const QString& filename, const CrcDataType data
                 emit updateProcessedBytesSig(readbytes, totalsize);
                 preprogress = curprogress;
             }
-
-            QCoreApplication::processEvents();
         }
 
         LOG_INFO("calcCRC4BinaryFile128 Done");

@@ -175,7 +175,6 @@ public slots:
     void       on_updateDirectInputPlainTextEditContent(const QByteArray& data);
     void       on_updateBytesProcessed(quint64 processed, quint64 total);
     void       on_updateStatusBarMessage(const QString& message, const int timeout);
-    void       cfSearchThreadsFinished();
 private slots:
     void       on_ccResetPushButton_clicked();
     void       on_ccCalculatePushButton_clicked();
@@ -239,12 +238,13 @@ private slots:
     void on_paramRefoutCheckBox_stateChanged(int arg1);
     void on_cfWidthValueComboBox_currentIndexChanged(int index);
     void on_cfStopPushButton_clicked();
+    void on_ccThreadFinished();
+    void on_cfSearchThreadsFinished();
 signals:
     void startCrcCalculationSig(const QString&    fileName,
                                 const CrcDataType type,
                                 const QByteArray& bytes,
                                 const std::size_t flag);
-    void stopCrcCalculationSig();
     void startCrcSearchPolySig(const QByteArray& data1,
                                const QByteArray& data2,
                                const int         width,

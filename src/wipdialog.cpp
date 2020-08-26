@@ -12,6 +12,7 @@ WipDialog::WipDialog(QWidget* parent)
 {
     wipUi_->setupUi(this);
     connect(wipUi_->wipClosePushButton, &QPushButton::clicked, this, &WipDialog::close);
+    setWindowFlag(Qt::WindowStaysOnTopHint);
 }
 
 

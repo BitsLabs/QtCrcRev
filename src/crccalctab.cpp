@@ -18,24 +18,26 @@ CrcCalcTab::CrcCalcTab()
 
     thread_ = new (std::nothrow) QThread;
     Q_ASSERT(thread_);
+    thread_->setObjectName("crc_calulator_thread");
+    solver_->moveToThread(thread_);
 }
 
 
 CrcCalcTab::~CrcCalcTab()
 {
-    if (  thread_
-       && thread_->isRunning())
+    if (thread_)
     {
-        thread_->requestInterruption();
-        QThread::msleep(50);
-        thread_->terminate();
-        thread_->wait();
-        delete thread_;
+        if (thread_->isRunning())
+        {
+            thread_->requestInterruption();
+        }
+
+        thread_->deleteLater();
     }
 
     if (solver_)
     {
-        delete solver_;
+        solver_->deleteLater();
     }
 }
 

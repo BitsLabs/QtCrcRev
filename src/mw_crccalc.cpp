@@ -524,9 +524,15 @@ MainWindow::setCrcCalcInitRadioButtonChecked(bool direct)
 void
 MainWindow::on_ccCalculateDone(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool cancelled)
 {
+    LOG_ENTER();
+    // need call quit() and wait() here to reset interruption flag,
+    // otherwise, this flag remains unchanged in next run
+
     ccTab_.thread()->quit();
     ccTab_.thread()->wait();
+    LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
     ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
+
     quint64 hi, low;
 
     utils::decompose128(result, hi, low);
@@ -1361,6 +1367,10 @@ MainWindow::on_ccCalculatePushButton_clicked()
         if (ccTab_.thread()->isRunning())
         {
             ccTab_.thread()->requestInterruption();
+            LOG_INFO("%s requests interruption", ccTab_.thread()->objectName().toStdString().c_str());
+            // ccTab_.thread()->quit();
+            // ccTab_.thread()->wait();
+            // LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
         }
 
         return;
@@ -1384,8 +1394,6 @@ MainWindow::on_ccCalculatePushButton_clicked()
         ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
         ccTab_.setParamCheckValue(check);
     }
-
-    // updateCRCParamsGroupUI(m_crctab.getAlgorithmParameters());
 
     // data is from file
     std::size_t flag = 0;
@@ -1778,17 +1786,12 @@ MainWindow::runCrcCalculationThread(const CrcParams&  model,
                                     const QByteArray& data,
                                     const std::size_t flag)
 {
-    //// enable the progress bar
-    // m_progressBar->hide();
-    // m_progressBar->setRange(0, 100);
-    // m_progressBar->setValue(0);
-    // m_progressBar->showNormal();
-
     ccTab_.solver()->setupCrcModel(model);
-    ccTab_.solver()->moveToThread(ccTab_.thread());
     ccTab_.thread()->start();
     emit startCrcCalculationSig(filename, filetype, data, flag);
-}
+
+    // LOG_INFO("emit startCrcCalculationSig");
+} // MainWindow::runCrcCalculationThread
 
 
 void
@@ -1872,6 +1875,7 @@ MainWindow::on_ccDirectInputRadioButton_toggled(bool checked)
 void
 MainWindow::on_ccOpenFilePushButton_clicked()
 {
+    // LOG_ENTER();
     QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
 
     ccTab_.setInputFileName(filename);
@@ -2005,4 +2009,13 @@ MainWindow::on_paramRefoutCheckBox_stateChanged(int arg1)
 {
     Q_UNUSED(arg1);
     ui_->ccResultLineEdit->clear();
+}
+
+
+void
+MainWindow::on_ccThreadFinished()
+{
+    QObject* obj = QObject::sender();
+
+    LOG_INFO("%s finished", obj->objectName().toStdString().c_str());
 }

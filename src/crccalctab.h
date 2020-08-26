@@ -133,7 +133,6 @@ public:
     void                                      setInputFileBaseDir(const QString& inputFileBaseDir);
     CrcSolver*                                solver() const;
     void                                      setSolver(CrcSolver* solver);
-
     QThread*                                  thread() const;
     void                                      setThread(QThread* thread);
 private:

@@ -22,17 +22,18 @@ CrcFinderTab::CrcFinderTab()
         {
             threads_.push_back(t);
             solvers_.push_back(solver);
+            solver->moveToThread(t);
         }
         else
         {
             if (t)
             {
-                delete t;
+                t->deleteLater();
             }
 
             if (solver)
             {
-                delete solver;
+                solver->deleteLater();
             }
         }
     }
@@ -41,6 +42,8 @@ CrcFinderTab::CrcFinderTab()
 
 CrcFinderTab::~CrcFinderTab()
 {
+    LOG_ENTER();
+
     while (!threads_.isEmpty())
     {
         QThread* t = threads_.takeFirst();
@@ -50,13 +53,9 @@ CrcFinderTab::~CrcFinderTab()
             if (t->isRunning())
             {
                 t->requestInterruption();
-                QThread::msleep(50);
-                t->quit();
-                t->wait();
-                LOG_INFO("thread %s quit", t->objectName().toUtf8().data());
             }
 
-            delete t;
+            t->deleteLater();
         }
     }
 
@@ -66,9 +65,13 @@ CrcFinderTab::~CrcFinderTab()
 
         if (s)
         {
-            s->disconnect();
-            delete s;
+            s->deleteLater();
         }
+    }
+
+    if (wipDialog_)
+    {
+        wipDialog_->deleteLater();
     }
 }
 

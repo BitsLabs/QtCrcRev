@@ -157,3 +157,14 @@ Info(const char* message, const Args& ... args)
             LOG_SETUP(logger->error, fmt, ## __VA_ARGS__); \
         }                                                  \
     } while (0)
+
+#define LOG_ENTER()                                   \
+    do{                                               \
+        LOG_INFO("Entering %s", __PRETTY_FUNCTION__); \
+    }while(0)                                         \
+
+#define LOG_LEAVE()                                  \
+    do{                                              \
+        LOG_INFO("LEAVING %s", __PRETTY_FUNCTION__); \
+    }while(0)                                        \
+
