@@ -395,8 +395,9 @@ CrcCalcTab::updateAllInitialsValue(uint128_t& init, bool isdirect)
     if (isdirect)
     {
         directInitValue_    = init;
-        nondirectInitValue_ =
-            utils::DirectInit2NondirectInit128(normalPolyValue_, directInitValue_, inputParams_.width);
+        nondirectInitValue_ = utils::DirectInit2NondirectInit128(normalPolyValue_,
+                                                                 directInitValue_,
+                                                                 inputParams_.width);
     }
     else
     {

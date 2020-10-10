@@ -40,72 +40,6 @@ using uint128_t = boost::multiprecision::uint128_t;
 
 
 void
-bitShiftLeft128(quint64& ph, quint64& pl, const quint8 n)
-{
-    if (n == 0)
-    {
-    }
-
-    if (n >= BITS128)
-    {
-        ph = 0;
-        pl = 0;
-    }
-    else if (n == BITS64)
-    {
-        ph = pl;
-        pl = 0;
-    }
-    else if (  (n > 0)
-            && (n < BITS64))
-    {
-        ph <<= n;
-        ph  |= (pl >> (BITS64 - n));
-        pl <<= n;
-    }
-    else if (  (n > BITS64)
-            && (n < BITS128))
-    {
-        ph = (pl << (n - BITS64));
-        pl = 0;
-    }
-} // bitShiftLeft128
-
-
-void
-bitShiftRight128(quint64& ph, quint64& pl, const quint8 n)
-{
-    if (n == 0)
-    {
-    }
-
-    if (n >= BITS128)
-    {
-        ph = 0;
-        pl = 0;
-    }
-    else if (n == BITS64)
-    {
-        pl = ph;
-        ph = 0;
-    }
-    else if (  (n > 0)
-            && (n < BITS64))
-    {
-        pl >>= n;
-        pl  |= (ph << (BITS64 - n));
-        ph >>= n;
-    }
-    else if (  (n > BITS64)
-            && (n < BITS128))
-    {
-        pl = (ph >> (n - BITS64));
-        ph = 0;
-    }
-} // bitShiftRight128
-
-
-void
 reflectByte(quint8& a)
 {
     quint8 res = a & 0x01;
@@ -121,19 +55,20 @@ reflectByte(quint8& a)
 }
 
 
-#if 1
 void
 reflect64_internal(quint64& a, const quint8 n)
 {
-    if (  (n > BITS64)
-       || (n == 0))
+    quint8 bits = n;
+
+    if (bits > BITS64)
     {
+        bits = BITS64;
     }
 
     quint64 r = a & 0x01ull;
-    quint64 u = (n == BITS64) ? 0 : ((a) & ((~0x01ull) << n));
+    quint64 u = (bits == BITS64) ? 0 : ((a) & ((~0x01ull) << bits));
 
-    for (quint8 i = 0; i < n - 1; i++)
+    for (quint8 i = 0; i < bits - 1; i++)
     {
         a >>= 1;
         r   = (r << 1) | (a & 0x01);
@@ -142,72 +77,6 @@ reflect64_internal(quint64& a, const quint8 n)
     r |= u;
     a  = r;
 }
-#endif // if 1
-
-void
-reflect128(quint64& ph, quint64& pl, const quint8 n)
-{
-    if (  (n > BITS128)
-       || (n == 0))
-    {
-    }
-
-    if (  (n > 0)
-       && (n <= BITS64))
-    {
-        pl = reflect64(pl, n);
-    }
-    else
-    {
-        // the (n -BITS64 ) th bit of ph will exchange with 0th bit of pl
-        // the (n - BITS64 - i )th bit of ph will exchange with ith bit of pl
-        quint8 left = n - BITS64;
-
-        // re-compose a temp th,tl which includes the untouched part from ph/pl
-        // if n == BITS128, it means all bits will be exchanged
-        quint64 th = (n == BITS128) ? 0 : (((~0ull) << left) & (ph));
-        quint64 tl = (n == BITS128) ? 0 : (((~0ull) << left) & (pl));
-        quint64 l1 = (0x01ull) << (left - 1);
-        quint64 r1 = 0x01ull;
-
-        for (int i = 0; i < left; i++)
-        {
-            if (ph & l1)
-            {
-                tl |= r1;
-            }
-
-            if (pl & r1)
-            {
-                th |= l1;
-            }
-
-            l1 >>= 1;
-            r1 <<= 1;
-        }
-
-        // ph part is finished
-        ph = th;
-
-        // now exchange the left part in pl
-        if (n == BITS128)
-        {
-            pl = tl;
-        }
-        else
-        {
-            // shift the untouched part in pl to the most right and reflect it
-            // then shift it back to right and OR it with previous reflected part
-            quint64 tl2 = tl >> left;
-            tl2   = reflect64(tl2, BITS64 - left);
-            tl2 <<= left;
-            tl    = (tl & (~0x0ull) >> (BITS64 - left)) | tl2;
-            pl    = tl;
-        }
-
-        // pl is finished
-    }
-} // reflectBits128
 
 
 /**
@@ -304,111 +173,6 @@ polyKoopman2Normal64(quint64& a, const quint8 w)
     (void)w;
     a  = (a << 1) | (0x01ull);
     a &= m;
-}
-
-
-void
-polyReversed2Normal128(quint64& ph, quint64& pl, const quint8 w)
-{
-    reflect128(ph, pl, w);
-}
-
-
-void
-polyNormal2Reciprocal128(quint64& ph, quint64& pl, const quint8 w)
-{
-    if (  (w == 0)
-       || (w > BITS128))
-    {
-        ph = pl = 0;
-    }
-
-    if (w <= BITS64)
-    {
-        polyNormal2Reciprocal64(pl, w);
-        ph = 0;
-    }
-    else
-    {
-        quint64 m = (~0ull) >> (BITS128 - w);
-        reflect128(ph, pl, w);
-        bitShiftLeft128(ph, pl, 1);
-        ph  = ph & m;
-        pl |= Q_UINT64_C(0x01);
-    }
-} // polyNormal2Reciprocal128
-
-
-void
-polyReciprocal2Normal128(quint64& ph, quint64& pl, const quint8 w)
-{
-    if (  (w == 0)
-       || (w > BITS128))
-    {
-        ph = pl = 0;
-    }
-
-    if (w <= BITS64)
-    {
-        polyReciprocal2Normal64(pl, w);
-        ph = 0;
-    }
-    else
-    {
-        quint64 m = (~0ull) >> (BITS128 - w);
-        bitShiftRight128(ph, pl, 1);
-        ph = ph | (0x01ull << (w - BITS64 - 1));
-        reflect128(ph, pl, w);
-        ph &= m;
-    }
-} // polyReciprocal2Normal128
-
-
-void
-polyNormal2Koopman128(quint64& ph, quint64& pl, const quint8 w)
-{
-    if (  (w == 0)
-       || (w > BITS128))
-    {
-        ph = pl = 0;
-    }
-
-    if (w <= BITS64)
-    {
-        polyNormal2Koopman64(pl, w);
-        ph = 0;
-    }
-    else
-    {
-        quint64 m = (~0ull) >> (BITS128 - w);
-        bitShiftRight128(ph, pl, 1);
-        ph  = ph | ((0x01ull) << (w - BITS64 - 1));
-        ph &= m;
-    }
-}
-
-
-void
-polyKoopman2Normal128(quint64& ph, quint64& pl, const quint8 w)
-{
-    if (  (w == 0)
-       || (w > BITS128))
-    {
-        ph = pl = 0;
-    }
-
-    if (w <= BITS64)
-    {
-        polyKoopman2Normal64(pl, w);
-        ph = 0;
-    }
-    else
-    {
-        quint64 m = (~0ull) >> (BITS128 - w);
-        bitShiftLeft128(ph, pl, 1);
-        pl |= Q_UINT64_C(0x01);
-        ph &= m;
-    }
 }
 
 
@@ -654,13 +418,13 @@ polyNormal2Reciprocal128(const uint128_t& p, const quint8 w)
         return 0;
     }
 
-    uint128_t m = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
-    uint128_t o = p;
+    uint128_t mask = (((static_cast<uint128_t>(1) << (w - 1)) - 1) << 1) | 1;
+    uint128_t out  = p;
 
-    o = (o >> 1) | (static_cast<uint128_t>(1) << (w - 1));
-    o = reflect128(o, w);
-    o = o & m;
-    return o;
+    out = (out >> 1) | (static_cast<uint128_t>(1) << (w - 1));
+    out = reflect128(out, w);
+    out = out & mask;
+    return out;
 }
 
 

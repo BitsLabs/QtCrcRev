@@ -26,7 +26,8 @@
 #include <QByteArray>
 #include <QVector>
 #include <QMutex>
-
+#include <QBitArray>
+#include <QSet>
 #include <boost/multiprecision/cpp_int.hpp>
 #include "model.h"
 #include "crc.h"
@@ -99,9 +100,11 @@ public:
     CrcSolver();
     ~CrcSolver();
     using uint128_t = boost::multiprecision::uint128_t;
-    uint128_t          calcCRC(const QByteArray& inData, std::size_t& processed);
-    uint128_t          calcCRC(const QString& filename, const CrcDataType type, std::size_t flag,
-                               std::size_t& processed);
+    uint128_t calcCrc128(const QByteArray& inData, std::size_t& processed);
+    uint128_t calcCrc128(const QString&    filename,
+                         const CrcDataType type,
+                         std::size_t       flag,
+                         std::size_t&      processed);
     uint128_t          calculateCheck();
     quint64*           getLookupTable() const;
     quint64*           getReflectedLookupTable() const;
@@ -158,6 +161,13 @@ private:
     int                tblIdxWidth_;
     int                sliceBy_;
     int                crcShift_;
+    uint128_t          msbmask128_;
+    uint128_t          crcmask128_;
+    quint64            msbmask64_;
+    quint64            crcmask64_;
+    QVector<quint64>   matrixTn64_;
+    QBitArray          freeVariable_;
+    QSet<quint64>      initVals_;
 signals:
     void dumpQByteArrayDoneSig(const QString& text);
     void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool reason);
@@ -207,23 +217,23 @@ public slots:
     void      on_pauseCrcSearch(bool paused);
 private:
     quint8*   removeBOM(quint8* data, qint32& size);
-    uint128_t calcCRC4AsciiFile(const QString& filename, const std::size_t flag, std::size_t& processed);
-    uint128_t calcCRC4AsciiFile128(const QString& filename, const std::size_t flag, std::size_t& processed);
-    quint64   calcCRC4AsciiFile64(const QString& filename, const std::size_t flag, std::size_t& processed);
+    uint128_t calcCrcPlainTextFile(const QString& filename, const std::size_t flag, std::size_t& processed);
+    uint128_t calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed);
+    quint64   calcCrcPlainTextFile64(const QString& filename, const std::size_t flag, std::size_t& processed);
 
-    uint128_t calcCRC4HexFile(const QString& filename, std::size_t& processed);
-    uint128_t calcCRC4HexFile128(const QString& filename, std::size_t& processed);
-    quint64   calcCRC4HexFile64(const QString& filename, std::size_t& processed);
+    uint128_t calcCrcHexFile(const QString& filename, std::size_t& processed);
+    uint128_t calcCrcHexFile128(const QString& filename, std::size_t& processed);
+    quint64   calcCrcHexFile64(const QString& filename, std::size_t& processed);
 
-    uint128_t calcCRC4BinaryFile(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
-    uint128_t calcCRC4BinaryFile128(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
-    quint64   calcCRC4BinaryFile64(const QString& filename, const CrcDataType datatype, std::size_t& processed);
+    uint128_t calcCrcBinaryFile(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
+    uint128_t calcCrcBinaryFile128(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
+    quint64   calcCrcBinaryFile64(const QString& filename, const CrcDataType datatype, std::size_t& processed);
 
     QString   lookupTableStr(const quint64* table, const qint32 length, const quint8 crcwidth) const;
-    void      process_model128(model_t* model);
-    uint128_t crc_bitwise128(model_t* model, uint128_t crc, void const* dat, size_t len);
-    void      crc_table_bytewise128(model_t* model);
-    uint128_t crc_bytewise128(model_t* model, uint128_t crc, void const* dat, size_t len);
+    void      crcProcessModel128(model_t* model);
+    uint128_t calcCrcBitwise128(model_t* model, uint128_t crc, void const* dat, size_t len);
+    void      genCrcTableBytewise128(model_t* model);
+    uint128_t calcCrcBytewise128(model_t* model, uint128_t crc, void const* dat, size_t len);
     void      generateTestFile(FILE* tfile, char* name);
     QString   generateModelSummary();
     void      calculateMyRange(const quint64 start,
@@ -243,4 +253,13 @@ private:
     quint64   crcTableDriven64(const QByteArray& data);
     uint128_t crcTableDriven128(const QByteArray& data);
     quint64   reflect64(quint64 data, const int width);
+    quint64   calculateTnI64(qint64 len);
+    void      calculateTnMatrix64(qint64 len);
+    void      fillMatrixCol(QVector<quint64>& mat, int rows, int cols, int col, quint64 val);
+    void      xorRows(QVector<quint64>& mat, int rows, int cols, int from, int to);
+    quint64   array2Hex(QVector<quint64>& array, int length);
+    void      forwardElimination(QVector<quint64>& mat, int rows, int cols);
+    void      swapRows(QVector<quint64>& mat, int rows, int cols, int i, int j);
+    void      backSubstitution(QVector<quint64>& mat, int rows, int cols);
+    void      gaussianElimination(QVector<quint64>& mat, int rows, int cols);
 }; // class CrcSolver

@@ -3,7 +3,7 @@
 
 #include <QRegExp>
 #include <QRegExpValidator>
-#include <QtCore/qglobal.h>
+#include <QtGlobal>
 #include <QMap>
 
 

@@ -35,7 +35,8 @@
 #include <QDesktopWidget>
 #include <QSizePolicy>
 #include <QDesktopServices>
-
+#include <QBitArray>
+#include <bitset>
 #include "settingkeys.h"
 #include "version.h"
 #include "stylesheet.h"

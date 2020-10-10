@@ -1918,7 +1918,7 @@ MainWindow::on_ccOpenFilePushButton_clicked()
     }
     else
     {
-        qDebug("there is no file opened");
+        LOG_WARN("there is no file opened");
     }
 } // MainWindow::on_ccOpenFilePushButton_clicked
 
@@ -1933,7 +1933,6 @@ MainWindow::on_ccRemoveLineEndingsCheckBox_clicked(bool checked)
     bool        hexview  = ui_->ccHexViewCheckBox->isChecked();
 
     // if input is from file, do preview first
-    qDebug("on_ccRemoveLineEndingsCheckBox_clicked");
 
     if (ui_->ccInputFromFileRadioButton->isChecked())
     {

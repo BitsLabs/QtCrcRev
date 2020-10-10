@@ -10,10 +10,12 @@
  */
 #pragma once
 
-#include <QtCore/qglobal.h>
+#include <QtGlobal>
 #include <QMetaType>
 
-#define UNUSED_VAR(x)    (void)x
+#define UNUSED_VAR(x)                (void)x
+
+#define QUINT64_BIT_VAL(val, bit)    (((static_cast<quint64>(val)) >> (bit)) & Q_UINT64_C(1))
 
 /// Macro used to disable the copy and assignment constructor
 #define DISALLOW_COPY_AND_ASSIGN(TypeName) \
