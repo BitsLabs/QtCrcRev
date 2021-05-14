@@ -45,52 +45,52 @@ namespace {
 void
 initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>>& algorithms)
 {
-    // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+  // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
 
-    for (auto& params: constants::kPredefinedCrcAlgorithms)
-    {
-        // CrcParams params = constants::kPredefinedCrcAlgorithms[i];
-        algorithms->insert(params.name, params);
-    }
+  for (auto& params: constants::kPredefinedCrcAlgorithms)
+  {
+    // CrcParams params = constants::kPredefinedCrcAlgorithms[i];
+    algorithms->insert(params.name, params);
+  }
 }
 
 
 void
 registerMetaTypes()
 {
-    qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
-    qRegisterMetaType<std::size_t>("std::size_t");
-    qRegisterMetaType<Qt::HANDLE>("Qt::HANDLE");
-    qRegisterMetaType<model_t>("model_t");
-    qRegisterMetaType<CrcSolverState>("SolverState");
+  qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
+  qRegisterMetaType<std::size_t>("std::size_t");
+  qRegisterMetaType<Qt::HANDLE>("Qt::HANDLE");
+  qRegisterMetaType<model_t>("model_t");
+  qRegisterMetaType<CrcSolverState>("SolverState");
 }
 
 
 void
 setupApplications()
 {
-    QCoreApplication::setOrganizationName(PRODUCT_COMPANY_NAME_SHORT);
-    QCoreApplication::setOrganizationDomain(PRODUCT_COMPANY_DOMAIN);
-    QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
-    QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
-    QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
+  QCoreApplication::setOrganizationName(PRODUCT_COMPANY_NAME_SHORT);
+  QCoreApplication::setOrganizationDomain(PRODUCT_COMPANY_DOMAIN);
+  QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
+  QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
+  QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
 }
 } // namespace
 
 int
 main(int argc, char* argv[])
 {
-    QApplication application(argc, argv);
+  QApplication application(argc, argv);
 
-    registerMetaTypes();
-    setupApplications();
+  registerMetaTypes();
+  setupApplications();
 
-    std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
+  std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
 
-    initAllCrcAlgorithms(algorithms);
-    MainWindow mainwindow;
+  initAllCrcAlgorithms(algorithms);
+  MainWindow mainwindow;
 
-    mainwindow.updatePredefinedAlgorithms(algorithms);
-    mainwindow.show();
-    return application.exec();
+  mainwindow.updatePredefinedAlgorithms(algorithms);
+  mainwindow.show();
+  return application.exec();
 }

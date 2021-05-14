@@ -143,6 +143,7 @@ __pycache__/
 .Python
 env/
 build/
+build.tmp/
 _build/
 develop-eggs/
 dist/

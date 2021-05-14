@@ -35,562 +35,563 @@
 void
 MainWindow::on_ccUpdatePreviewText(CrcDataType datatype, bool fromfile)
 {
-    Q_UNUSED(datatype) Q_UNUSED(fromfile)
+  Q_UNUSED(datatype) Q_UNUSED(fromfile)
 }
 
 
 void
 MainWindow::on_ccResultNumSysComboBox_currentIndexChanged(const QString& arg1)
 {
-    if (!arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
-    {
-        ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
-    }
-    else if (!arg1.compare("Decimal", Qt::CaseSensitivity::CaseInsensitive))
-    {
-    }
-    else if (!arg1.compare("Octal", Qt::CaseSensitivity::CaseInsensitive))
-    {
-    }
-    else if (!arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
-    {
-        ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
-    }
+  if (!arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
+  }
+  else if (!arg1.compare("Decimal", Qt::CaseSensitivity::CaseInsensitive))
+  {
+  }
+  else if (!arg1.compare("Octal", Qt::CaseSensitivity::CaseInsensitive))
+  {
+  }
+  else if (!arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
+  }
 }
 
 
 void
 MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 {
-    if (ccWidthInputIsValid())
+  if (ccWidthInputIsValid())
+  {
+    if (ccTab_.getParamWidthValue() > 64)
     {
-        if (ccTab_.getParamWidthValue() > 64)
-        {
-            QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 or less."));
-            ui_->ccParamWidthValueLineEdit->setFocus();
-            return;
-        }
+      QMessageBox::critical(this, QCoreApplication::applicationName(), tr("CRC width should be 64 or less."));
+      ui_->ccParamWidthValueLineEdit->setFocus();
+      return;
     }
-    else
-    {
-        return;
-    }
+  }
+  else
+  {
+    return;
+  }
 
-    if (  !ccPolyInputIsValid()
-       || !ccInitInputIsValid()
-       || !ccXorOutInputIsValid())
-    {
-        return;
-    }
+  if (  !ccPolyInputIsValid()
+     || !ccInitInputIsValid()
+     || !ccXorOutInputIsValid())
+  {
+    return;
+  }
 
-    // now the model parameters are validated.
-    // update the model name
-    if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
-    {
-        ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
-        ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
-        uint128_t check = ccTab_.solver()->calculateCheck();
-        ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
-        ccTab_.setParamCheckValue(check);
-    }
-
-    ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
-
-    QString defaultpath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    QString dirname     = QFileDialog::getExistingDirectory(this,
-                                                            tr("Open Writable Directory"),
-                                                            defaultpath,
-                                                            QFileDialog::ShowDirsOnly |
-                                                            QFileDialog::DontResolveSymlinks);
-
-    if (dirname.isEmpty())
-    {
-        return;
-    }
-
-    QString algorithmname = ccTab_.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
-
+  // now the model parameters are validated.
+  // update the model name
+  if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
+  {
+    ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
     ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    uint128_t check = ccTab_.solver()->calculateCheck();
+    ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
+    ccTab_.setParamCheckValue(check);
+  }
 
-    QString cfilename    = QDir(dirname).filePath(algorithmname + QString(".c"));
-    QString hfilename    = QDir(dirname).filePath(algorithmname + QString(".h"));
-    QString testfilename = QDir(dirname).filePath(algorithmname + QString("_test.c"));
+  ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
+
+  QString defaultpath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  QString dirname     = QFileDialog::getExistingDirectory(this,
+                                                          tr("Open Writable Directory"),
+                                                          defaultpath,
+                                                          QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+
+  if (dirname.isEmpty())
+  {
+    return;
+  }
+
+  QString algorithmname = ccTab_.getAlgorithmName().toLower().replace("/", "_").replace("-", "_");
+
+  ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+
+  QString cfilename    = QDir(dirname).filePath(algorithmname + QString(".c"));
+  QString hfilename    = QDir(dirname).filePath(algorithmname + QString(".h"));
+  QString testfilename = QDir(dirname).filePath(algorithmname + QString("_test.c"));
 
 
-    // check if files exist and allow to overwrite
-    QVector<QString> existingfiles;
+  // check if files exist and allow to overwrite
+  QVector<QString> existingfiles;
 
-    if (QFile::exists(cfilename))
+  if (QFile::exists(cfilename))
+  {
+    QFileInfo fileinfo(cfilename);
+    existingfiles.push_back(fileinfo.fileName());
+  }
+
+  if (QFile::exists(hfilename))
+  {
+    QFileInfo fileinfo(hfilename);
+    existingfiles.push_back(fileinfo.fileName());
+  }
+
+  if (QFile::exists(testfilename))
+  {
+    QFileInfo fileinfo(testfilename);
+    existingfiles.push_back(fileinfo.fileName());
+  }
+
+  bool needToGenerate = false;
+
+  if (existingfiles.size())
+  {
+    QMessageBox::StandardButton reply;
+    QString msg;
+
+    if (existingfiles.size() == 1)
     {
-        QFileInfo fileinfo(cfilename);
-        existingfiles.push_back(fileinfo.fileName());
-    }
-
-    if (QFile::exists(hfilename))
-    {
-        QFileInfo fileinfo(hfilename);
-        existingfiles.push_back(fileinfo.fileName());
-    }
-
-    if (QFile::exists(testfilename))
-    {
-        QFileInfo fileinfo(testfilename);
-        existingfiles.push_back(fileinfo.fileName());
-    }
-
-    bool needToGenerate = false;
-
-    if (existingfiles.size())
-    {
-        QMessageBox::StandardButton reply;
-        QString msg;
-
-        if (existingfiles.size() == 1)
-        {
-            msg  = tr("Overwrite following existing file in current directory?\n\n");
-            msg += existingfiles[0];
-            msg += "\n";
-        }
-        else
-        {
-            msg = tr("Overwrite following existing files in current directory?\n\n");
-
-            for (int i = 0; i < existingfiles.size(); i++)
-            {
-                msg += existingfiles[i];
-                msg += "\n";
-            }
-        }
-
-        reply = QMessageBox::question(this, tr("Overwrite existing files"), msg, QMessageBox::Yes | QMessageBox::No);
-
-        if (reply == QMessageBox::Yes)
-        {
-            needToGenerate = true;
-        }
-        else
-        {
-            needToGenerate = false;
-        }
+      msg  = tr("Overwrite following existing file in current directory?\n\n");
+      msg += existingfiles[0];
+      msg += "\n";
     }
     else
     {
-        needToGenerate = true;
+      msg = tr("Overwrite following existing files in current directory?\n\n");
+
+      for (int i = 0; i < existingfiles.size(); i++)
+      {
+        msg += existingfiles[i];
+        msg += "\n";
+      }
     }
 
-    if (needToGenerate)
+    reply = QMessageBox::question(this, tr("Overwrite existing files"), msg, QMessageBox::Yes | QMessageBox::No);
+
+    if (reply == QMessageBox::Yes)
     {
-        ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
-        ccTab_.solver()->generateSourceCodeToFile(dirname, algorithmname);
+      needToGenerate = true;
     }
+    else
+    {
+      needToGenerate = false;
+    }
+  }
+  else
+  {
+    needToGenerate = true;
+  }
+
+  if (needToGenerate)
+  {
+    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    ccTab_.solver()->generateSourceCodeToFile(dirname, algorithmname);
+  }
 } // MainWindow::on_crcGenerateSourceCodePushButton_clicked
 
 
 void
 MainWindow::on_ccHexViewCheckBox_clicked(bool checked)
 {
-    if (  checked
-       && !ui_->ccInputFromFileRadioButton->isChecked())
+  if (  checked
+     && !ui_->ccInputFromFileRadioButton->isChecked())
+  {
+    ui_->ccCalculatePushButton->setEnabled(false);
+  }
+  else
+  {
+    ui_->ccCalculatePushButton->setEnabled(true);
+  }
+
+  if (ui_->ccInputFromFileRadioButton->isChecked())
+  {
+    QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
+    CrcDataType datatype = ccGetCurrentDataTypeOption();
+    // QString     filemime = getFileMimeType(filename);
+    bool        ignorews = ui_->ccRemoveLineEndingsCheckBox->isChecked();
+    bool        hexview  = checked;
+
+    if (filename.isEmpty())
     {
-        ui_->ccCalculatePushButton->setEnabled(false);
+      return;
+    }
+
+    ui_->ccInputPlainTextEdit->setReadOnly(true);
+    ccUpdateFilePreview(filename, datatype, hexview, ignorews);
+  }
+  else
+  {
+    if (checked)
+    {
+      ui_->ccInputDataComboBox->setEnabled(false);
+      ui_->ccInputPlainTextEdit->setReadOnly(true);
+      QString text = ui_->ccInputPlainTextEdit->toPlainText();
+
+      if (text.isEmpty())
+      {
+        ccTab_.setDirectInputData("");
+        return;
+      }
+
+      CrcDataType datatype = ccGetCurrentDataTypeOption();
+      ccTab_.setInputDataType(datatype);
+
+      switch (datatype)
+      {
+        case CrcDataType::kDATATYPE_HEX_STRING:
+          ccTab_.setDirectInputData(QByteArray::fromHex(text.toUtf8()));
+          break;
+
+        case CrcDataType::kDATATYPE_ASCII_STRING:
+          ccTab_.setDirectInputData(text.toUtf8());
+          break;
+
+        case CrcDataType::kDATATYPE_BINARY_STRING:
+        {
+          QByteArray hexstr = utils::AsciiBinaryStr2HexStr(text.toUtf8());
+          ccTab_.setDirectInputData(QByteArray::fromHex(hexstr));
+          break;
+        }
+
+        default:
+          return;
+      }
+
+      QByteArray hexba;
+      utils::hexdump2(ccTab_.directInputData(), hexba);
+      ui_->ccInputPlainTextEdit->setPlainText(hexba.toStdString().c_str());
+      QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
+      statusBar()->showMessage(statusmsg);
     }
     else
     {
-        ui_->ccCalculatePushButton->setEnabled(true);
+      ui_->ccInputDataComboBox->setEnabled(true);
+      ui_->ccInputPlainTextEdit->setReadOnly(false);
+
+      QString text;
+
+      switch (ccTab_.getInputDataType())
+      {
+        case CrcDataType::kDATATYPE_HEX_STRING:
+          text = ccTab_.directInputData().toHex(' ').toUpper();
+          break;
+
+        case CrcDataType::kDATATYPE_ASCII_STRING:
+          text = QString(ccTab_.directInputData());
+          break;
+
+        case CrcDataType::kDATATYPE_BINARY_STRING:
+          text = utils::Bytes2BinaryStr(ccTab_.directInputData());
+          break;
+
+        default:
+          return;
+      }
+
+      ui_->ccInputPlainTextEdit->setPlainText(text.toStdString().c_str());
+      QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
+      statusBar()->showMessage(statusmsg);
     }
-
-    if (ui_->ccInputFromFileRadioButton->isChecked())
-    {
-        QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
-        CrcDataType datatype = ccGetCurrentDataTypeOption();
-        QString     filemime = getFileMimeType(filename);
-        bool        ignorews = ui_->ccRemoveLineEndingsCheckBox->isChecked();
-        bool        hexview  = checked;
-
-        if (filename.isEmpty())
-        {
-            return;
-        }
-
-        ui_->ccInputPlainTextEdit->setReadOnly(true);
-        ccUpdateFilePreview(filename, datatype, hexview, ignorews);
-    }
-    else
-    {
-        if (checked)
-        {
-            ui_->ccInputDataComboBox->setEnabled(false);
-            ui_->ccInputPlainTextEdit->setReadOnly(true);
-            QString text = ui_->ccInputPlainTextEdit->toPlainText();
-
-            if (text.isEmpty())
-            {
-                ccTab_.setDirectInputData("");
-                return;
-            }
-
-            CrcDataType datatype = ccGetCurrentDataTypeOption();
-            ccTab_.setInputDataType(datatype);
-
-            switch (datatype)
-            {
-              case CrcDataType::kDATATYPE_HEX_STRING:
-                  ccTab_.setDirectInputData(QByteArray::fromHex(text.toUtf8()));
-                  break;
-
-              case CrcDataType::kDATATYPE_ASCII_STRING:
-                  ccTab_.setDirectInputData(text.toUtf8());
-                  break;
-
-              case CrcDataType::kDATATYPE_BINARY_STRING:
-              {
-                  QByteArray hexstr = utils::AsciiBinaryStr2HexStr(text.toUtf8());
-                  ccTab_.setDirectInputData(QByteArray::fromHex(hexstr));
-                  break;
-              }
-
-              default:
-                  return;
-            }
-
-            QByteArray hexba;
-            utils::hexdump2(ccTab_.directInputData(), hexba);
-            ui_->ccInputPlainTextEdit->setPlainText(hexba.toStdString().c_str());
-            QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
-            statusBar()->showMessage(statusmsg);
-        }
-        else
-        {
-            ui_->ccInputDataComboBox->setEnabled(true);
-            ui_->ccInputPlainTextEdit->setReadOnly(false);
-
-            QString text;
-
-            switch (ccTab_.getInputDataType())
-            {
-              case CrcDataType::kDATATYPE_HEX_STRING:
-                  text = ccTab_.directInputData().toHex(' ').toUpper();
-                  break;
-
-              case CrcDataType::kDATATYPE_ASCII_STRING:
-                  text = QString(ccTab_.directInputData());
-                  break;
-
-              case CrcDataType::kDATATYPE_BINARY_STRING:
-                  text = utils::Bytes2BinaryStr(ccTab_.directInputData());
-                  break;
-
-              default:
-                  return;
-            }
-
-            ui_->ccInputPlainTextEdit->setPlainText(text.toStdString().c_str());
-            QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
-            statusBar()->showMessage(statusmsg);
-        }
-    }
+  }
 } // MainWindow::on_ccHexViewCheckBox_clicked
 
 
 void
 MainWindow::on_ccInputPlainTextEdit_textChanged()
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_cfSearchAllRadioButton_toggled(bool checked)
 {
-    if (checked)
-    {
-        // show data3 input box and XorIn/XorOut field
-        ui_->cfInputData3PlainTextEdit->show();
-        ui_->cfData3Line->show();
-        ui_->cfData3Label->show();
+  if (checked)
+  {
+    // show data3 input box and XorIn/XorOut field
+    ui_->cfInputData3PlainTextEdit->show();
+    ui_->cfData3Line->show();
+    ui_->cfData3Label->show();
 
-        ui_->cfInitValueLabel->show();
-        ui_->cfInitValueLineEdit->show();
+    ui_->cfInitValueLabel->show();
+    ui_->cfInitValueLineEdit->show();
 
-        ui_->cfXorOutValueLineEdit->show();
-        ui_->cfXorOutValueLabel->show();
+    ui_->cfXorOutValueLineEdit->show();
+    ui_->cfXorOutValueLabel->show();
 
-        ui_->cfResultInitValueLineEdit->show();
-        ui_->cfResultInitValueLabel->show();
+    ui_->cfResultInitValueLineEdit->show();
+    ui_->cfResultInitValueLabel->show();
 
-        ui_->cfResultXorOutValueLineEdit->show();
-        ui_->cfResultXorOutValueLabel->show();
+    ui_->cfResultXorOutValueLineEdit->show();
+    ui_->cfResultXorOutValueLabel->show();
 
-        cfTab_.setSearchPolyOnly(false);
-    }
+    cfTab_.setSearchPolyOnly(false);
+  }
 } // MainWindow::on_cfSearchAllRadioButton_toggled
 
 
 void
 MainWindow::on_paramRefoutCheckBox_toggled(bool checked)
 {
-    ccTab_.setRefout(checked);
+  ccTab_.setRefout(checked);
 }
 
 
 void
 MainWindow::on_crcTabs_currentChanged(int index)
 {
-    QString statusMsg;
+  QString statusMsg;
 
-    switch (index)
-    {
-      case 0:
+  switch (index)
+  {
+    case 0:
 
-          switch (ccTab_.solver()->state())
-          {
-            case CrcSolverState::kSTATE_PAUSED:
-                statusMsg = tr("CRC Calculator is paused");
-                break;
-
-            case CrcSolverState::kSTATE_WORKING:
-                statusMsg = tr("CRC Calulator is calculating ...");
-                break;
-
-            default:
-                statusMsg = tr("CRC Caluator is ready");
-          }
-
+      switch (ccTab_.solver()->state())
+      {
+        case CrcSolverState::kSTATE_PAUSED:
+          statusMsg = tr("CRC Calculator is paused");
           break;
 
-      case 1:
-
-          if (cfTab_.solvers().size())
-          {
-              switch (cfTab_.solvers()[0]->state())
-              {
-                case CrcSolverState::kSTATE_PAUSED:
-                    statusMsg = tr("CRC Search Engine is paused");
-                    break;
-
-                case CrcSolverState::kSTATE_WORKING:
-                    statusMsg = tr("CRC Search Engine is searching for matched algorithems ...");
-                    break;
-
-                default:
-                    statusMsg = tr("CRC Search Engine is ready");
-              }
-          }
-          else
-          {
-              statusMsg = tr("CRC Search Engine is ready");
-          }
-
+        case CrcSolverState::kSTATE_WORKING:
+          statusMsg = tr("CRC Calulator is calculating ...");
           break;
 
-      default:
-          ui_->statusBar->showMessage(tr("Ready"));
-    } // switch
+        default:
+          statusMsg = tr(qPrintable(constants::kCRCCalculatorIsReadyStr));
+      }
 
-    ui_->statusBar->showMessage(statusMsg);
+      break;
+
+    case 1:
+
+      if (cfTab_.solvers().size())
+      {
+        switch (cfTab_.solvers().constFirst()->state())
+        {
+          case CrcSolverState::kSTATE_PAUSED:
+            statusMsg = tr(qPrintable(constants::kCRCSearchEngineIsPausedStr));
+            break;
+
+          case CrcSolverState::kSTATE_WORKING:
+            statusMsg = tr(qPrintable(constants::kCRCSearchEngineIsSearchingMatchingAlgorithmStr));
+            break;
+
+          default:
+            statusMsg = tr(qPrintable(constants::kCRCSearchEngineIsReadyStr));
+        }
+      }
+      else
+      {
+        statusMsg = tr("CRC Search Engine is ready");
+      }
+
+      break;
+
+    default:
+      ui_->statusBar->showMessage(tr("Ready"));
+  }   // switch
+
+  ui_->statusBar->showMessage(statusMsg);
 } // MainWindow::on_crcTabs_currentChanged
 
 
 void
 MainWindow::on_ccInputDataComboBox_currentIndexChanged(int index)
 {
-    Q_UNUSED(index)
+  Q_UNUSED(index)
 
-    // if the input is from file and file name is non-empty
-    if (  ui_->ccInputFromFileRadioButton->isChecked()
-       && !ui_->ccInputFilePathLineEdit->text().isEmpty())
+  // if the input is from file and file name is non-empty
+  if (  ui_->ccInputFromFileRadioButton->isChecked()
+     && !ui_->ccInputFilePathLineEdit->text().isEmpty())
+  {
+    QString filename = ui_->ccInputFilePathLineEdit->text();
+
+    if (filename.isEmpty())
     {
-        QString filename = ui_->ccInputFilePathLineEdit->text();
-
-        if (filename.isEmpty())
-        {
-            return;
-        }
-
-        CrcDataType type = ccGetCurrentDataTypeOption();
-
-        switch (type)
-        {
-          case CrcDataType::kDATATYPE_HEX_STRING:
-              // uncheck removal line ending and disable it, but allow hex view
-              ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
-              ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
-              ui_->ccHexViewCheckBox->setEnabled(true);
-              break;
-
-          case CrcDataType::kDATATYPE_BINARY_DATA:
-              // disable removal line endings and only hex view allow by default
-              ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
-              ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
-              ui_->ccHexViewCheckBox->setEnabled(false);
-              ui_->ccHexViewCheckBox->setChecked(true);
-              break;
-
-          case CrcDataType::kDATATYPE_ASCII_STRING:
-              ui_->ccRemoveLineEndingsCheckBox->setEnabled(true);
-              ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
-              ui_->ccHexViewCheckBox->setEnabled(true);
-              break;
-
-          default:
-              return;
-        } // switch
-
-        ui_->ccInputPlainTextEdit->clear();
-        bool hexview  = ui_->ccHexViewCheckBox->isChecked();
-        bool ignorews = ui_->ccRemoveLineEndingsCheckBox->isChecked();
-        ccUpdateFilePreview(filename, type, hexview, ignorews);
+      return;
     }
-    else if (  ui_->ccDirectInputRadioButton->isChecked()
-            && !ui_->ccInputPlainTextEdit->toPlainText().isEmpty())
+
+    CrcDataType type = ccGetCurrentDataTypeOption();
+
+    switch (type)
     {
-    }
+      case CrcDataType::kDATATYPE_HEX_STRING:
+        // uncheck removal line ending and disable it, but allow hex view
+        ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
+        ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setEnabled(true);
+        break;
+
+      case CrcDataType::kDATATYPE_BINARY_DATA:
+        // disable removal line endings and only hex view allow by default
+        ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
+        ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setChecked(true);
+        break;
+
+      case CrcDataType::kDATATYPE_ASCII_STRING:
+        ui_->ccRemoveLineEndingsCheckBox->setEnabled(true);
+        ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
+        ui_->ccHexViewCheckBox->setEnabled(true);
+        break;
+
+      default:
+        return;
+    }     // switch
+
+    ui_->ccInputPlainTextEdit->clear();
+    bool hexview  = ui_->ccHexViewCheckBox->isChecked();
+    bool ignorews = ui_->ccRemoveLineEndingsCheckBox->isChecked();
+    ccUpdateFilePreview(filename, type, hexview, ignorews);
+  }
+  else if (  ui_->ccDirectInputRadioButton->isChecked()
+          && !ui_->ccInputPlainTextEdit->toPlainText().isEmpty())
+  {
+  }
 } // MainWindow::on_ccInputDataComboBox_currentIndexChanged
 
 
 void
 MainWindow::on_paramRefinCheckBox_toggled(bool checked)
 {
-    ccTab_.setRefin(checked);
+  ccTab_.setRefin(checked);
 }
 
 
 void
 MainWindow::ccUpdateInputDataCombox(bool isFileInput)
 {
-    if (isFileInput)
-    {
-        ui_->ccInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_DATA]);
-    }
-    else
-    {
-        ui_->ccInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
-    }
+  if (isFileInput)
+  {
+    ui_->ccInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_DATA]);
+  }
+  else
+  {
+    ui_->ccInputDataComboBox->setItemText(1, constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
+  }
 }
 
 
 QByteArray
 MainWindow::processCrcCalcDirectInputText()
 {
-    QByteArray  res;
-    CrcDataType type = ccGetCurrentDataTypeOption();
+  QByteArray  res;
+  CrcDataType type = ccGetCurrentDataTypeOption();
 
 
-    switch (type)
+  switch (type)
+  {
+    case CrcDataType::kDATATYPE_HEX_STRING:
+      res = QByteArray::fromHex(ui_->ccInputPlainTextEdit->toPlainText().toUtf8());
+      ui_->ccInputPlainTextEdit->setPlainText(res.toHex(' ').toUpper().toStdString().c_str());
+      break;
+
+    case CrcDataType::kDATATYPE_ASCII_STRING:
+      res = ui_->ccInputPlainTextEdit->toPlainText().toUtf8();
+      break;
+
+    case CrcDataType::kDATATYPE_BINARY_STRING:
     {
-      case CrcDataType::kDATATYPE_HEX_STRING:
-          res = QByteArray::fromHex(ui_->ccInputPlainTextEdit->toPlainText().toUtf8());
-          ui_->ccInputPlainTextEdit->setPlainText(res.toHex(' ').toUpper().toStdString().c_str());
-          break;
+      QByteArray text    = ui_->ccInputPlainTextEdit->toPlainText().toUtf8();
+      QByteArray hextext = utils::AsciiBinaryStr2HexStr(text);
+      res = QByteArray::fromHex(hextext);
+      QString    formatedText = utils::Bytes2BinaryStr(res);
+      ui_->ccInputPlainTextEdit->setPlainText(formatedText.toStdString().c_str());
+      break;
+    }
 
-      case CrcDataType::kDATATYPE_ASCII_STRING:
-          res = ui_->ccInputPlainTextEdit->toPlainText().toUtf8();
-          break;
+    default:
+      return res;
+  }   // switch
 
-      case CrcDataType::kDATATYPE_BINARY_STRING:
-      {
-          QByteArray text    = ui_->ccInputPlainTextEdit->toPlainText().toUtf8();
-          QByteArray hextext = utils::AsciiBinaryStr2HexStr(text);
-          res = QByteArray::fromHex(hextext);
-          QString    formatedText = utils::Bytes2BinaryStr(res);
-          ui_->ccInputPlainTextEdit->setPlainText(formatedText.toStdString().c_str());
-          break;
-      }
-
-      default:
-          return res;
-    } // switch
-
-    ccTab_.setInputDataType(type);
-    ccTab_.setDirectInputData(res);
-    return res;
+  ccTab_.setInputDataType(type);
+  ccTab_.setDirectInputData(res);
+  return res;
 } // MainWindow::processCrcCalcDirectInputText
 
 
 void
 MainWindow::setCrcCalcInitRadioButtonChecked(bool direct)
 {
-    if (direct)
-    {
-        ui_->directInitRadioButton->setChecked(true);
-    }
-    else
-    {
-        ui_->nondirectInitRadioButton->setChecked(true);
-    }
+  if (direct)
+  {
+    ui_->directInitRadioButton->setChecked(true);
+  }
+  else
+  {
+    ui_->nondirectInitRadioButton->setChecked(true);
+  }
 }
 
 
 void
 MainWindow::on_ccCalculateDone(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool cancelled)
 {
-    LOG_ENTER();
-    // need call quit() and wait() here to reset interruption flag,
-    // otherwise, this flag remains unchanged in next run
+  LOG_ENTER();
+  // need call quit() and wait() here to reset interruption flag,
+  // otherwise, this flag remains unchanged in next run
 
-    ccTab_.thread()->quit();
-    ccTab_.thread()->wait();
-    LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
-    ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
+  ccTab_.thread()->quit();
+  ccTab_.thread()->wait();
+  LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
 
-    quint64 hi, low;
+  quint64 hi, low;
 
-    utils::decompose128(result, hi, low);
-    QString resultstr = utils::uint128ToHexString(result, ccTab_.getParamWidthValue());
+  utils::decompose128(result, hi, low);
+  QString resultstr = utils::uint128ToHexString(result, ccTab_.getParamWidthValue());
 
-    ccTab_.setCrcResultHexStr(resultstr);
-    ccTab_.setCrcResultBinStr(utils::HexString2BinaryStr(resultstr));
+  ccTab_.setCrcResultHexStr(resultstr);
+  ccTab_.setCrcResultBinStr(utils::HexString2BinaryStr(resultstr));
 
-    if (ui_->ccResultNumSysComboBox->currentIndex() == 0)
-    {
-        ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
-    }
-    else
-    {
-        ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
-    }
+  if (ui_->ccResultNumSysComboBox->currentIndex() == 0)
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
+  }
+  else
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
+  }
 
-    ui_->ccResultLineEdit->setReadOnly(true);
+  ui_->ccResultLineEdit->setReadOnly(true);
 
-    ui_->ccCalculatePushButton->setEnabled(true);
-    ui_->ccInputPlainTextEdit->setEnabled(true);
+  ui_->ccCalculatePushButton->setEnabled(true);
+  ui_->ccInputPlainTextEdit->setEnabled(true);
 
-    if (ui_->ccDirectInputRadioButton->isChecked())
-    {
-        ui_->ccInputPlainTextEdit->setReadOnly(false);
-    }
+  if (ui_->ccDirectInputRadioButton->isChecked())
+  {
+    ui_->ccInputPlainTextEdit->setReadOnly(false);
+  }
 
-    ui_->ccCalculatePushButton->setText("Calculate");
-    ui_->ccResultNumSysComboBox->setEnabled(true);
+  ui_->ccCalculatePushButton->setText("Calculate");
+  ui_->ccResultNumSysComboBox->setEnabled(true);
 
-    if (!cancelled)
-    {
-        statusBar()->showMessage(QString(tr("Completed! Processed %1 of %2 bytes")).arg(processed).arg(totalsize));
-    }
-    else
-    {
-        statusBar()->showMessage(QString(tr("Cancelled! Processed %1 of %2 bytes")).arg(processed).arg(totalsize));
-    }
+  if (!cancelled)
+  {
+    statusBar()->showMessage(QString(tr("CRC calculation completed. Processed %1 of %2 bytes")).arg(processed).arg(
+                               totalsize));
+  }
+  else
+  {
+    statusBar()->showMessage(QString(tr("CRC calculation cancelled. Processed %1 of %2 bytes")).arg(processed).arg(
+                               totalsize));
+  }
 
-    ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
-    // enable the buttons
-    ui_->crcInputGrpBox->setEnabled(true);
-    ui_->crcTypesGrpBox->setEnabled(true);
-    ui_->crcOutputGrpBox->setEnabled(true);
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
+  // enable the buttons
+  ui_->crcInputGrpBox->setEnabled(true);
+  ui_->crcTypesGrpBox->setEnabled(true);
+  ui_->crcOutputGrpBox->setEnabled(true);
 
-    if (ui_->customAlgorithmRadioButton->isChecked())
-    {
-        ui_->crcParamGrpBox->setEnabled(true);
-    }
+  if (ui_->customAlgorithmRadioButton->isChecked())
+  {
+    ui_->crcParamGrpBox->setEnabled(true);
+  }
 
-    ui_->ccResetPushButton->setEnabled(true);
+  ui_->ccResetPushButton->setEnabled(true);
 } // MainWindow::on_ccCalculateDone
 
 
 void
 MainWindow::on_crcCpToClpBtn_clicked()
 {
-    clipboard_->setText(ui_->ccResultLineEdit->text());
+  clipboard_->setText(ui_->ccResultLineEdit->text());
 }
 
 
@@ -598,7 +599,7 @@ MainWindow::on_crcCpToClpBtn_clicked()
 void
 MainWindow::on_crcmodelInfoCTabChanged(const CrcParams& crcmodel)
 {
-    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+  ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
 }
 
 
@@ -607,418 +608,413 @@ MainWindow::on_crcmodelInfoCTabChanged(const CrcParams& crcmodel)
 CrcPolyRepr
 MainWindow::getCurrentSelectedPolyRep() const
 {
-    if (ui_->polyNormalRepRadioButton->isChecked())
-    {
-        return CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
-    }
-    else if (ui_->polyReversedRepRadioButton->isChecked())
-    {
-        return CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
-    }
-    else if (ui_->polyReciprocalRepRadioButton->isChecked())
-    {
-        return CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
-    }
-    else if (ui_->polyKoopmanRepRadioButton->isChecked())
-    {
-        return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
-    }
-    else
-    {
-        ui_->polyNormalRepRadioButton->setChecked(true);
-        return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
-    }
+  if (ui_->polyNormalRepRadioButton->isChecked())
+  {
+    return CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  }
+  else if (ui_->polyReversedRepRadioButton->isChecked())
+  {
+    return CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
+  }
+  else if (ui_->polyReciprocalRepRadioButton->isChecked())
+  {
+    return CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
+  }
+  else if (ui_->polyKoopmanRepRadioButton->isChecked())
+  {
+    return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
+  }
+  else
+  {
+    ui_->polyNormalRepRadioButton->setChecked(true);
+    return CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
+  }
 } // MainWindow::getCurrentGuiPolyRep
 
 
 bool
 MainWindow::isCurrentGuiInitDirect() const
 {
-    if (ui_->directInitRadioButton->isChecked())
-    {
-        return true;
-    }
-    else if (ui_->nondirectInitRadioButton->isChecked())
-    {
-        return false;
-    }
-    else
-    {
-        ui_->directInitRadioButton->setChecked(true);
-        return true;
-    }
+  if (ui_->directInitRadioButton->isChecked())
+  {
+    return true;
+  }
+  else if (ui_->nondirectInitRadioButton->isChecked())
+  {
+    return false;
+  }
+  else
+  {
+    ui_->directInitRadioButton->setChecked(true);
+    return true;
+  }
 }
 
 
 CrcDataType
 MainWindow::ccGetCurrentDataTypeOption() const
 {
-    QString text = ui_->ccInputDataComboBox->currentText();
+  QString text = ui_->ccInputDataComboBox->currentText();
 
-    return constants::kInputDataTypeMap.key(text);
+  return constants::kInputDataTypeMap.key(text);
 }
 
 
 bool
 MainWindow::textFileHasMultipleLines(const QString& filename)
 {
-    if (filename.isEmpty())
+  if (filename.isEmpty())
+  {
+    return false;
+  }
+
+  QFile inputfile(filename);
+
+  if (inputfile.open(QIODevice::ReadOnly))
+  {
+    QTextStream in(&inputfile);
+    int         linecounter = 0;
+
+    while (!in.atEnd())
     {
-        return false;
+      QString line = in.readLine();
+      Q_UNUSED(line) linecounter++;
+
+      if (linecounter > 1)
+      {
+        inputfile.close();
+        return true;
+      }
     }
 
-    QFile inputfile(filename);
+    inputfile.close();
 
-    if (inputfile.open(QIODevice::ReadOnly))
+    if (linecounter <= 1)
     {
-        QTextStream in(&inputfile);
-        int         linecounter = 0;
-
-        while (!in.atEnd())
-        {
-            QString line = in.readLine();
-            Q_UNUSED(line) linecounter++;
-
-            if (linecounter > 1)
-            {
-                inputfile.close();
-                return true;
-            }
-        }
-
-        inputfile.close();
-
-        if (linecounter <= 1)
-        {
-            return false;
-        }
-        else
-        {
-            return true;
-        }
+      return false;
     }
     else
     {
-        return false;
+      return true;
     }
+  }
+  else
+  {
+    return false;
+  }
 } // MainWindow::textFileHasMultipleLines
 
 
 QString
 MainWindow::getFileMimeType(const QString& filename)
 {
-    if (filename.isEmpty())
-    {
-        return "";
-    }
+  if (filename.isEmpty())
+  {
+    return "";
+  }
 
-    QMimeDatabase   mimeDatabase;
-    const QFileInfo fi(filename);
-    const QMimeType mimeType = mimeDatabase.mimeTypeForFile(fi);
+  QMimeDatabase   mimeDatabase;
+  const QFileInfo fi(filename);
+  const QMimeType mimeType = mimeDatabase.mimeTypeForFile(fi);
 
-    return mimeType.name();
+  return mimeType.name();
 }
 
 
 QByteArray
 MainWindow::getTxtFilePreview(const QString& filename, const qint64 requestsize, const bool ignoreCRLF)
 {
-    QByteArray contents;
+  QByteArray contents;
 
-    if (  filename.isEmpty()
-       || (requestsize == 0))
+  if (  filename.isEmpty()
+     || (requestsize == 0))
+  {
+    return contents;
+  }
+
+  QFile inputfile(filename);
+  QFile::OpenMode flag;
+
+  if (ignoreCRLF)
+  {
+    // LOG_TRACE("read as text file");
+    flag = (QIODevice::ReadOnly | QIODevice::Text);
+  }
+  else
+  {
+    // LOG_TRACE("read as binary file");
+    flag = QIODevice::ReadOnly;
+  }
+
+  // QByteArray content;
+
+  if (inputfile.open(flag))
+  {
+    qint64 filesize = inputfile.size();
+    // LOG_DEBUG("filesize = %lld", filesize);
+
+    if (filesize == 0)
     {
-        return contents;
+      inputfile.close();
+      LOG_ERROR("cannot read file %s", filename.toStdString().c_str());
+      return contents;
     }
 
-    QFile inputfile(filename);
-    QFile::OpenMode flag;
+    qint64 leftsize = requestsize > filesize ? filesize : requestsize;
+
 
     if (ignoreCRLF)
     {
-        // LOG_TRACE("read as text file");
-        flag = (QIODevice::ReadOnly | QIODevice::Text);
+      // LOG_TRACE("start to read line by line");
+
+      while (leftsize > 0)
+      {
+        QByteArray lines = inputfile.readLine();
+        leftsize -= lines.size();
+        // LOG_TRACE("read %d bytes, left %lld bytes", lines.size(), leftsize);
+
+        if (lines.size() == 0)
+        {
+          break;
+        }
+
+        if (lines.endsWith("\r\n"))
+        {
+          lines.chop(2);
+        }
+        else if (lines.endsWith("\n"))
+        {
+          lines.chop(1);
+        }
+
+        contents.append(lines);
+      }
     }
     else
     {
-        // LOG_TRACE("read as binary file");
-        flag = QIODevice::ReadOnly;
+      LOG_TRACE("start to read blocks");
+      contents = inputfile.read(std::min(requestsize, filesize));
     }
+  }
 
-    QByteArray content;
-
-    if (inputfile.open(flag))
-    {
-        qint64 filesize = inputfile.size();
-        // LOG_DEBUG("filesize = %lld", filesize);
-
-        if (filesize == 0)
-        {
-            inputfile.close();
-            LOG_ERROR("cannot read file %s", filename.toStdString().c_str());
-            return contents;
-        }
-
-        qint64 leftsize = requestsize > filesize ? filesize : requestsize;
-
-
-        if (ignoreCRLF)
-        {
-            // LOG_TRACE("start to read line by line");
-
-            while (leftsize > 0)
-            {
-                QByteArray lines = inputfile.readLine();
-                leftsize -= lines.size();
-                // LOG_TRACE("read %d bytes, left %lld bytes", lines.size(), leftsize);
-
-                if (lines.size() == 0)
-                {
-                    break;
-                }
-
-                if (lines.endsWith("\r\n"))
-                {
-                    lines.chop(2);
-                }
-                else if (lines.endsWith("\n"))
-                {
-                    lines.chop(1);
-                }
-
-                contents.append(lines);
-            }
-        }
-        else
-        {
-            LOG_TRACE("start to read blocks");
-            contents = inputfile.read(std::min(requestsize, filesize));
-        }
-    }
-
-    inputfile.close();
-    return contents;
+  inputfile.close();
+  return contents;
 } // MainWindow::getTxtFilePreview
 
 
 QByteArray
 MainWindow::getHexStringFilePreview(const QString& filename, const qint64 requestsize)
 {
-    QByteArray contents;
+  QByteArray contents;
 
-    if (  filename.isEmpty()
-       || (requestsize == 0))
-    {
-        return contents;
-    }
-
-    QFile           inputfile(filename);
-    QFile::OpenMode flag = QIODevice::ReadOnly;
-    QByteArray      content;
-
-    if (inputfile.open(flag))
-    {
-        qint64 filesize = inputfile.size();
-
-        if (filesize == 0)
-        {
-            inputfile.close();
-            return contents;
-        }
-
-        QByteArray ba = inputfile.read(std::min(requestsize, filesize));
-        contents = QByteArray::fromHex(ba);
-    }
-
-    inputfile.close();
+  if (  filename.isEmpty()
+     || (requestsize == 0))
+  {
     return contents;
+  }
+
+  QFile inputfile(filename);
+  QFile::OpenMode flag = QIODevice::ReadOnly;
+
+  // QByteArray      content;
+
+  if (inputfile.open(flag))
+  {
+    qint64 filesize = inputfile.size();
+
+    if (filesize == 0)
+    {
+      inputfile.close();
+      return contents;
+    }
+
+    QByteArray ba = inputfile.read(std::min(requestsize, filesize));
+    contents = QByteArray::fromHex(ba);
+  }
+
+  inputfile.close();
+  return contents;
 } // MainWindow::getHexStringFilePreview
 
 
 QByteArray
 MainWindow::getBinrayFilePreview(const QString& filename, const qint64 requestsize)
 {
-    QByteArray contents;
+  QByteArray contents;
 
-    if (  (filename.size() == 0)
-       || (requestsize == 0))
-    {
-        return contents;
-    }
-
-    QFile           inputfile(filename);
-    QFile::OpenMode flag = QIODevice::ReadOnly;
-    QByteArray      content;
-
-    if (inputfile.open(flag))
-    {
-        qint64 filesize = inputfile.size();
-
-        if (filesize == 0)
-        {
-            inputfile.close();
-            return contents;
-        }
-
-        contents = inputfile.read(std::min(requestsize, filesize));
-    }
-    else
-    {
-        LOG_ERROR("open %s failed", filename.toStdString().c_str());
-    }
-
-    inputfile.close();
+  if (  (filename.size() == 0)
+     || (requestsize == 0))
+  {
     return contents;
+  }
+
+  QFile inputfile(filename);
+  QFile::OpenMode flag = QIODevice::ReadOnly;
+
+  // QByteArray      content;
+
+  if (inputfile.open(flag))
+  {
+    qint64 filesize = inputfile.size();
+
+    if (filesize == 0)
+    {
+      inputfile.close();
+      return contents;
+    }
+
+    contents = inputfile.read(std::min(requestsize, filesize));
+  }
+  else
+  {
+    LOG_ERROR("open %s failed", filename.toStdString().c_str());
+  }
+
+  inputfile.close();
+  return contents;
 } // MainWindow::getBinrayFilePreview
 
 
 void
 MainWindow::setPolyRepRadioButtonChecked(CrcPolyRepr rep)
 {
-    switch (rep)
-    {
-      case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
-          ui_->polyNormalRepRadioButton->setChecked(true);
-          break;
+  switch (rep)
+  {
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
+      ui_->polyNormalRepRadioButton->setChecked(true);
+      break;
 
-      case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
-          ui_->polyReversedRepRadioButton->setChecked(true);
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
+      ui_->polyReversedRepRadioButton->setChecked(true);
 
-          break;
+      break;
 
-      case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
-          ui_->polyReciprocalRepRadioButton->setChecked(true);
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
+      ui_->polyReciprocalRepRadioButton->setChecked(true);
 
-          break;
+      break;
 
-      case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
-          ui_->polyKoopmanRepRadioButton->setChecked(true);
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
+      ui_->polyKoopmanRepRadioButton->setChecked(true);
 
-          break;
+      break;
 
-      default:
-          break;
-    } // switch
+    default:
+      break;
+  }   // switch
 } // MainWindow::setPolyRepRadioButtonChecked
 
 
 void
 MainWindow::ccUpdateParamsGroupUI(const CrcParams& params) // TODO: do we need update all the parameters?
 {
-    QString text;
+  QString text;
 
-    text = QString::number(params.width);
-    ui_->ccParamWidthValueLineEdit->setText(text);
+  text = QString::number(params.width);
+  ui_->ccParamWidthValueLineEdit->setText(text);
 
-    text = utils::uint128ToHexString(utils::compose128(params.poly_h, params.poly), params.width);
-    ui_->ccParamPolyValueLineEdit->setText(text);
-    ui_->polyNormalRepRadioButton->setChecked(true);
+  text = utils::uint128ToHexString(utils::compose128(params.poly_h, params.poly), params.width);
+  ui_->ccParamPolyValueLineEdit->setText(text);
+  ui_->polyNormalRepRadioButton->setChecked(true);
 
-    text = utils::uint128ToHexString(utils::compose128(params.init_h, params.init), params.width);
-    ui_->paramInitValueLineEdit->setText(text);
-    ui_->directInitRadioButton->setChecked(true);
+  text = utils::uint128ToHexString(utils::compose128(params.init_h, params.init), params.width);
+  ui_->paramInitValueLineEdit->setText(text);
+  ui_->directInitRadioButton->setChecked(true);
 
-    text = utils::uint128ToHexString(utils::compose128(params.xorout_h, params.xorout), params.width);
-    ui_->paramXorOutValueLineEdit->setText(text);
+  text = utils::uint128ToHexString(utils::compose128(params.xorout_h, params.xorout), params.width);
+  ui_->paramXorOutValueLineEdit->setText(text);
 
-    text = utils::uint128ToHexString(utils::compose128(params.check_h, params.check), params.width);
-    ui_->paramCheckValueLineEdit->setText(text);
+  text = utils::uint128ToHexString(utils::compose128(params.check_h, params.check), params.width);
+  ui_->paramCheckValueLineEdit->setText(text);
 
-    if (params.refin)
-    {
-        ui_->paramRefinCheckBox->setCheckState(Qt::CheckState::Checked);
-    }
-    else
-    {
-        ui_->paramRefinCheckBox->setCheckState(Qt::CheckState::Unchecked);
-    }
+  if (params.refin)
+  {
+    ui_->paramRefinCheckBox->setCheckState(Qt::CheckState::Checked);
+  }
+  else
+  {
+    ui_->paramRefinCheckBox->setCheckState(Qt::CheckState::Unchecked);
+  }
 
-    if (params.refout)
-    {
-        ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Checked);
-    }
-    else
-    {
-        ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Unchecked);
-    }
+  if (params.refout)
+  {
+    ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Checked);
+  }
+  else
+  {
+    ui_->paramRefoutCheckBox->setCheckState(Qt::CheckState::Unchecked);
+  }
 } // MainWindow::ccUpdateParamsGroupUI
 
 
 void
 MainWindow::polyReprentationRadioButtonClicked(const CrcPolyRepr& rep)
 {
-    QString     activepoly;
-    CrcPolyRepr activerep;
+  QString     activepoly;
+  CrcPolyRepr activerep;
 
-    ccTab_.getActiveParamPolyString(activepoly, activerep);
-    ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+  ccTab_.getActiveParamPolyString(activepoly, activerep);
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-    if (activerep != rep)
+  if (activerep != rep)
+  {
+    // validate width value first
+    QString widthstr = ui_->ccParamWidthValueLineEdit->text();
+    status = ccTab_.setParamWidthString(widthstr);
+
+    if (status != ErrorCode::kERROR_NO_ERROR)
     {
-        // validate width value first
-        QString widthstr = ui_->ccParamWidthValueLineEdit->text();
-        status = ccTab_.setParamWidthString(widthstr);
-
-        if (status != ErrorCode::kERROR_NO_ERROR)
-        {
-            // INDENT_DISABLE
-            QMessageBox::critical(this,
-                                  QCoreApplication::applicationName(),
-                                  QString(tr("CRC width input '%1' is invalid:\n%2"))
-                                      .arg(widthstr)
-                                      .arg(ErrorCodeString(status)));
-            // INDENT_ENABLE
-            ui_->ccParamWidthValueLineEdit->setFocus();
-            return;
-        }
-
-        QString polystr = ui_->ccParamPolyValueLineEdit->text().trimmed();
-
-        if (polystr.isEmpty())
-        {
-            ccTab_.setActivePolyRep(rep);
-            return;
-        }
-
-        status = ccTab_.setParamPolyString(polystr, activerep);
-
-        if (status == ErrorCode::kERROR_NO_ERROR)
-        {
-            QString txt = ccTab_.getParamPolyString(rep);
-            ui_->ccParamPolyValueLineEdit->setText(txt);
-            ccTab_.setActivePolyRep(rep);
-            ccTab_.setActivePolyStr(txt);
-            ccTab_.setParamPolyString(txt, rep);
-        }
-        else
-        {
-            QMessageBox::critical(this,
-                                  QCoreApplication::applicationName(),
-                                  tr("CRC polynomial input '%1' is invalid:\n%2").arg(polystr).arg(ErrorCodeString(
-                                                                                                       status)));
-            ui_->ccParamPolyValueLineEdit->setFocus();
-            setPolyRepRadioButtonChecked(ccTab_.activePolyRep());
-        }
+      QString msgstr = "CRC  width input " + widthstr + " is invalid:\n" + ErrorCodeString(status);
+      QMessageBox::critical(this, QCoreApplication::applicationName(), QString(tr(qPrintable(msgstr))));
+      ui_->ccParamWidthValueLineEdit->setFocus();
+      return;
     }
+
+    QString polystr = ui_->ccParamPolyValueLineEdit->text().trimmed();
+
+    if (polystr.isEmpty())
+    {
+      ccTab_.setActivePolyRep(rep);
+      return;
+    }
+
+    status = ccTab_.setParamPolyString(polystr, activerep);
+
+    if (status == ErrorCode::kERROR_NO_ERROR)
+    {
+      QString txt = ccTab_.getParamPolyString(rep);
+      ui_->ccParamPolyValueLineEdit->setText(txt);
+      ccTab_.setActivePolyRep(rep);
+      ccTab_.setActivePolyStr(txt);
+      ccTab_.setParamPolyString(txt, rep);
+    }
+    else
+    {
+      QString msgstr = "CRC polynomial input " + polystr + " is invalid:\n" + ErrorCodeString(status);
+      QMessageBox::critical(this, QCoreApplication::applicationName(), tr(qPrintable(msgstr)));
+      ui_->ccParamPolyValueLineEdit->setFocus();
+      setPolyRepRadioButtonChecked(ccTab_.activePolyRep());
+    }
+  }
 } // MainWindow::polyReprentationRadioButtonClicked
 
 
 void
 MainWindow::on_ccResetPushButton_clicked()
 {
-    if (ccTab_.algorithms().size() > 0)
-    {   /* update the crc parameter field based on the first one */
-        ccTab_.setAlgorithmParameters(ccTab_.algorithms()[0]);
+  if (ccTab_.algorithms().size() > 0)
+  {     /* update the crc parameter field based on the first one */
+    ccTab_.setAlgorithmParameters(ccTab_.algorithms()[0]);
 
-        // set to use predefined crc models
-        ui_->predefinedAlgorithmsRadioButton->setChecked(true);
-        ui_->algorithmsComboBox->setCurrentIndex(0);
-        ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
-    }
-    else
-    {
-        ui_->customAlgorithmRadioButton->setChecked(true);
-        // *INDENT_DISABLE*
+    // set to use predefined crc models
+    ui_->predefinedAlgorithmsRadioButton->setChecked(true);
+    ui_->algorithmsComboBox->setCurrentIndex(0);
+    ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
+  }
+  else
+  {
+    ui_->customAlgorithmRadioButton->setChecked(true);
+    // *INDENT_DISABLE*
         CrcParams t =
             {
                 "CRC-32/MPEG-2",
@@ -1035,661 +1031,663 @@ MainWindow::on_ccResetPushButton_clicked()
                 0x0376e6e7,
                 "123456789"
             };
-        // *INDENT_ENABLE*
-        ccUpdateParamsGroupUI(t);
-    }
+    // *INDENT_ENABLE*
+    ccUpdateParamsGroupUI(t);
+  }
 
-    // reset all the values
-    ccTab_.setInputFileDir(".");
-    ccTab_.setInputFileName("");
-    ccTab_.clearInputData();
-    ccTab_.setCrcResultVal(0);
-    ccTab_.setCrcResultHexStr("");
-    ccTab_.setCrcResultBinStr("");
+  // reset all the values
+  ccTab_.setInputFileDir(".");
+  ccTab_.setInputFileName("");
+  ccTab_.clearInputData();
+  ccTab_.setCrcResultVal(0);
+  ccTab_.setCrcResultHexStr("");
+  ccTab_.setCrcResultBinStr("");
 
-    ui_->ccDirectInputRadioButton->setChecked(true);
-    ui_->ccInputFilePathLineEdit->clear();
-    ui_->ccResultLineEdit->clear();
-    ui_->ccInputPlainTextEdit->setReadOnly(false);
-    ui_->ccInputPlainTextEdit->setPlainText("123456789");
-    ui_->ccHexViewCheckBox->setChecked(false);
-    ui_->ccInputDataComboBox->setCurrentIndex(0);
-    ui_->ccInputDataComboBox->setEnabled(true);
-    ui_->ccCalculatePushButton->setEnabled(true);
-    ui_->ccResultNumSysComboBox->setCurrentIndex(0);
+  ui_->ccDirectInputRadioButton->setChecked(true);
+  ui_->ccInputFilePathLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
+  ui_->ccInputPlainTextEdit->setReadOnly(false);
+  ui_->ccInputPlainTextEdit->setPlainText("123456789");
+  ui_->ccHexViewCheckBox->setChecked(false);
+  ui_->ccInputDataComboBox->setCurrentIndex(0);
+  ui_->ccInputDataComboBox->setEnabled(true);
+  ui_->ccCalculatePushButton->setEnabled(true);
+  ui_->ccResultNumSysComboBox->setCurrentIndex(0);
+  statusBar()->clearMessage();
+  statusBar()->showMessage(tr(qPrintable(constants::kCRCCalculatorIsReadyStr)), 0);
 } // MainWindow::on_ccResetPushButton_clicked
 
 
 void
 MainWindow::on_ccSaveResultPushButton_clicked()
 {
-    if (ui_->ccResultLineEdit->text().replace(" ", "").length() == 0)
-    {
-        QMessageBox::information(this, QCoreApplication::applicationName(), tr("Empty CRC result!"));
-        return;
-    }
+  if (ui_->ccResultLineEdit->text().replace(" ", "").length() == 0)
+  {
+    QMessageBox::information(this, QCoreApplication::applicationName(), tr("Empty CRC result!"));
+    return;
+  }
 
-    QString contents;
+  QString contents;
 
 #if 0
-    Width  : 16 Poly   : 8005 Init   : 0000 RefIn: True RefOut: True XorOut : 0000 Check: BB3D
+  Width  : 16 Poly   : 8005 Init   : 0000 RefIn: True RefOut: True XorOut : 0000 Check: BB3D
 #endif
-    contents += "################  ";
-    contents += QDateTime::currentDateTime().toString("ddd MMMM d yyyy hh:mm:ss");
-    contents += "  ################  \n\n";
+  contents += "################  ";
+  contents += QDateTime::currentDateTime().toString("ddd MMMM d yyyy hh:mm:ss");
+  contents += "  ################  \n\n";
 
-    contents += "CRC Parameters:\n";
-    contents += "Width                     : " + QString::number(ccTab_.widthValue()) + "\n";
+  contents += "CRC Parameters:\n";
+  contents += "Width                     : " + QString::number(ccTab_.widthValue()) + "\n";
 
-    switch (ccTab_.activePolyRep())
+  switch (ccTab_.activePolyRep())
+  {
+    case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
+      contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.normalPolyValue(),
+                                                                               ccTab_.widthValue()) + "\n";
+      contents += "Polynomial representation : Normal\n";
+      break;
+
+    case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
+      contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.reversedPolyValue(),
+                                                                               ccTab_.widthValue()) + "\n";
+
+      contents += "Polynomial representation : Reversed\n";
+
+      break;
+
+    case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
+      contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.reciprocalPolyValue(),
+                                                                               ccTab_.widthValue()) + "\n";
+      contents += "Polynomial representation : Reciprocal\n";
+
+      break;
+
+    case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
+      contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.koopmanPolyValue(),
+                                                                               ccTab_.widthValue()) + "\n";
+      contents += "Polynomial representation : Reversed reciprocal (Koopman notation)\n";
+
+      break;
+
+    default:
+      contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.normalPolyValue(),
+                                                                               ccTab_.widthValue()) + "\n";
+      contents += "Polynomial representation : Unknown\n";
+  }   // switch
+
+  if (ccTab_.activeInitIsDirect())
+  {
+    contents += "Initial Value             : 0x" + utils::uint128ToHexString(ccTab_.directInitValue(),
+                                                                             ccTab_.widthValue()) + "\n";
+    contents += "Initial Value type        : Direct\n";
+  }
+  else
+  {
+    contents += "Initial Value             : 0x" + utils::uint128ToHexString(ccTab_.nondirectInitValue(),
+                                                                             ccTab_.widthValue()) + "\n";
+    contents += "Initial Value type        : Non-direct\n";
+  }
+
+  contents += "Final Xor Value           : " +
+              utils::uint128ToHexString(ccTab_.xorOutValue(), ccTab_.widthValue()) + "\n";
+
+  if (ccTab_.reflectInput())
+  {
+    contents += "Input reflected           : true\n";
+  }
+  else
+  {
+    contents += "Input reflected           : false\n";
+  }
+
+  if (ccTab_.reflectOutput())
+  {
+    contents += "Output reflected          : true\n";
+  }
+  else
+  {
+    contents += "Output reflected          : false\n";
+  }
+
+  contents += "\n\n";
+
+
+  contents += "Data:\n";
+
+  if (ccTab_.getInputDataFromFile())
+  {
+    contents += "Data File: " + ccTab_.getInputFileName();
+  }
+  else
+  {
+    contents += "Data Input: ";
+
+    switch (ccTab_.getInputDataType())
     {
-      case CrcPolyRepr::kCRC_POLY_REPR_NORMAL:
-          contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.normalPolyValue(),
-                                                                                   ccTab_.widthValue()) + "\n";
-          contents += "Polynomial representation : Normal\n";
-          break;
+      case CrcDataType::kDATATYPE_ASCII_STRING:
+        contents += QString(ccTab_.directInputData().toStdString().c_str());
+        break;
 
-      case CrcPolyRepr::kCRC_POLY_REPR_REVERSED:
-          contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.reversedPolyValue(),
-                                                                                   ccTab_.widthValue()) + "\n";
+      case CrcDataType::kDATATYPE_BINARY_STRING:
+        contents += utils::Bytes2BinaryStr(ccTab_.directInputData());
+        break;
 
-          contents += "Polynomial representation : Reversed\n";
-
-          break;
-
-      case CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL:
-          contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.reciprocalPolyValue(),
-                                                                                   ccTab_.widthValue()) + "\n";
-          contents += "Polynomial representation : Reciprocal\n";
-
-          break;
-
-      case CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN:
-          contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.koopmanPolyValue(),
-                                                                                   ccTab_.widthValue()) + "\n";
-          contents += "Polynomial representation : Reversed reciprocal (Koopman notation)\n";
-
-          break;
+      case CrcDataType::kDATATYPE_HEX_STRING:
+        contents += ccTab_.directInputData().toHex(' ').toUpper();
+        break;
 
       default:
-          contents += "Polynomial                : 0x" + utils::uint128ToHexString(ccTab_.normalPolyValue(),
-                                                                                   ccTab_.widthValue()) + "\n";
-          contents += "Polynomial representation : Unknown\n";
-    } // switch
+        break;
+    }
+  }
 
-    if (ccTab_.activeInitIsDirect())
-    {
-        contents += "Initial Value             : 0x" + utils::uint128ToHexString(ccTab_.directInitValue(),
-                                                                                 ccTab_.widthValue()) + "\n";
-        contents += "Initial Value type        : Direct\n";
-    }
-    else
-    {
-        contents += "Initial Value             : 0x" + utils::uint128ToHexString(ccTab_.nondirectInitValue(),
-                                                                                 ccTab_.widthValue()) + "\n";
-        contents += "Initial Value type        : Non-direct\n";
-    }
+  contents += "\n";
+  contents += "Data Type : " + constants::kInputDataTypeMap[ccTab_.getInputDataType()] + "\n";
+  contents += "\n";
+  contents += "CRC Value (HEX): 0x" + ccTab_.crcResultHexStr();
+  contents += "\n";
 
-    contents += "Final Xor Value           : " +
-                utils::uint128ToHexString(ccTab_.xorOutValue(), ccTab_.widthValue()) + "\n";
+  contents += "CRC Value (BIN): " + ccTab_.crcResultBinStr();
+  contents += "\n";
 
-    if (ccTab_.reflectInput())
-    {
-        contents += "Input reflected           : true\n";
-    }
-    else
-    {
-        contents += "Input reflected           : false\n";
-    }
+  contents += "\n######################## END ########################\n";
 
-    if (ccTab_.reflectOutput())
+  QString fileName =
+    QFileDialog::getSaveFileName(this,
+                                 tr("Save CRC Result As"),
+                                 "untitled.txt",
+                                 tr("Text files (*.txt);;All files (*.*)"));
+
+  if (fileName.isEmpty())
+  {
+    return;
+  }
+  else
+  {
+    QFile file(fileName);
+
+    if (!file.open(QIODevice::WriteOnly))
     {
-        contents += "Output reflected          : true\n";
-    }
-    else
-    {
-        contents += "Output reflected          : false\n";
+      QMessageBox::critical(this, tr("Unable to open file"), file.errorString());
+      return;
     }
 
-    contents += "\n\n";
-
-
-    contents += "Data:\n";
-
-    if (ccTab_.getInputDataFromFile())
-    {
-        contents += "Data File: " + ccTab_.getInputFileName();
-    }
-    else
-    {
-        contents += "Data Input: ";
-
-        switch (ccTab_.getInputDataType())
-        {
-          case CrcDataType::kDATATYPE_ASCII_STRING:
-              contents += QString(ccTab_.directInputData().toStdString().c_str());
-              break;
-
-          case CrcDataType::kDATATYPE_BINARY_STRING:
-              contents += utils::Bytes2BinaryStr(ccTab_.directInputData());
-              break;
-
-          case CrcDataType::kDATATYPE_HEX_STRING:
-              contents += ccTab_.directInputData().toHex(' ').toUpper();
-              break;
-
-          default:
-              break;
-        }
-    }
-
-    contents += "\n";
-    contents += "Data Type : " + constants::kInputDataTypeMap[ccTab_.getInputDataType()] + "\n";
-    contents += "\n";
-    contents += "CRC Value (HEX): 0x" + ccTab_.crcResultHexStr();
-    contents += "\n";
-
-    contents += "CRC Value (BIN): " + ccTab_.crcResultBinStr();
-    contents += "\n";
-
-    contents += "\n######################## END ########################\n";
-
-    QString fileName =
-        QFileDialog::getSaveFileName(this,
-                                     tr("Save CRC Result As"),
-                                     "untitled.txt",
-                                     tr("Text files (*.txt);;All files (*.*)"));
-
-    if (fileName.isEmpty())
-    {
-        return;
-    }
-    else
-    {
-        QFile file(fileName);
-
-        if (!file.open(QIODevice::WriteOnly))
-        {
-            QMessageBox::critical(this, tr("Unable to open file"), file.errorString());
-            return;
-        }
-
-        file.write(contents.toUtf8());
-        file.close();
-    }
+    file.write(contents.toUtf8());
+    file.close();
+  }
 } // MainWindow::on_ccSaveResultPushButton_clicked
 
 
 bool
 MainWindow::ccWidthInputIsValid()
 {
-    ErrorCode status   = ErrorCode::kERROR_NO_ERROR;
-    QString   widthstr = ui_->ccParamWidthValueLineEdit->text().trimmed();
+  ErrorCode status   = ErrorCode::kERROR_NO_ERROR;
+  QString   widthstr = ui_->ccParamWidthValueLineEdit->text().trimmed();
 
-    status = ccTab_.setParamWidthString(widthstr);
+  status = ccTab_.setParamWidthString(widthstr);
 
-    if (status == ErrorCode::kERROR_NO_ERROR)
-    {
-        // rewrite the input
-        ui_->ccParamWidthValueLineEdit->setText(QString::number(ccTab_.getParamWidthValue(), 10));
-        return true;
-    }
-    else
-    {
-        QMessageBox::critical(this,
-                              QCoreApplication::applicationName(),
-                              QString(tr("CRC width input '%1' is invalid:\n%2")).arg(widthstr).arg(ErrorCodeString(
-                                                                                                        status)));
-        ui_->ccParamWidthValueLineEdit->setFocus();
-        return false;
-    }
+  if (status == ErrorCode::kERROR_NO_ERROR)
+  {
+    // rewrite the input
+    ui_->ccParamWidthValueLineEdit->setText(QString::number(ccTab_.getParamWidthValue(), 10));
+    return true;
+  }
+  else
+  {
+    QString msgstr = "CRC width input " + widthstr + " is invalid:\n" + ErrorCodeString(status);
+    QMessageBox::critical(this, QCoreApplication::applicationName(), QString(tr(qPrintable(msgstr))));
+    ui_->ccParamWidthValueLineEdit->setFocus();
+    return false;
+  }
 } // MainWindow::ccWidthInputIsValid
 
 
 bool
 MainWindow::ccPolyInputIsValid()
 {
-    QString     pstr = ui_->ccParamPolyValueLineEdit->text().trimmed();
-    CrcPolyRepr rep  = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  QString     pstr = ui_->ccParamPolyValueLineEdit->text().trimmed();
+  CrcPolyRepr rep  = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
 
-    if (ui_->polyKoopmanRepRadioButton->isChecked())
-    {
-        rep = CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
-    }
-    else if (ui_->polyNormalRepRadioButton->isChecked())
-    {
-        rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
-    }
-    else if (ui_->polyReciprocalRepRadioButton->isChecked())
-    {
-        rep = CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
-    }
-    else if (ui_->polyReversedRepRadioButton->isChecked())
-    {
-        rep = CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
-    }
-    else
-    {
-        ui_->polyNormalRepRadioButton->setChecked(true);
-        rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
-    }
+  if (ui_->polyKoopmanRepRadioButton->isChecked())
+  {
+    rep = CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN;
+  }
+  else if (ui_->polyNormalRepRadioButton->isChecked())
+  {
+    rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  }
+  else if (ui_->polyReciprocalRepRadioButton->isChecked())
+  {
+    rep = CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL;
+  }
+  else if (ui_->polyReversedRepRadioButton->isChecked())
+  {
+    rep = CrcPolyRepr::kCRC_POLY_REPR_REVERSED;
+  }
+  else
+  {
+    ui_->polyNormalRepRadioButton->setChecked(true);
+    rep = CrcPolyRepr::kCRC_POLY_REPR_NORMAL;
+  }
 
-    ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-    status = ccTab_.setParamPolyString(pstr, rep);
+  status = ccTab_.setParamPolyString(pstr, rep);
 
-    if (status == ErrorCode::kERROR_NO_ERROR)
-    {
-        QString txt = ccTab_.getParamPolyString(rep);
-        ui_->ccParamPolyValueLineEdit->setText(txt);
-        return true;
-    }
-    else
-    {
-        QMessageBox::critical(this,
-                              QCoreApplication::applicationName(),
-                              QString(tr("CRC polynomial input '%1' is invalid:\n%2")).arg(pstr).arg(ErrorCodeString(
-                                                                                                         status)));
-        ui_->ccParamPolyValueLineEdit->setFocus();
-        return false;
-    }
+  if (status == ErrorCode::kERROR_NO_ERROR)
+  {
+    QString txt = ccTab_.getParamPolyString(rep);
+    ui_->ccParamPolyValueLineEdit->setText(txt);
+    return true;
+  }
+  else
+  {
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC polynomial input '%1' is invalid:\n%2")).arg(pstr).arg(ErrorCodeString(
+                                                                                                   status)));
+    ui_->ccParamPolyValueLineEdit->setFocus();
+    return false;
+  }
 } // MainWindow::ccPolyInputIsValid
 
 
 bool
 MainWindow::ccInitInputIsValid()
 {
-    QString istr     = ui_->paramInitValueLineEdit->text().trimmed();
-    bool    isdirect = false;
+  QString istr     = ui_->paramInitValueLineEdit->text().trimmed();
+  bool    isdirect = false;
 
-    if (ui_->directInitRadioButton->isChecked())
-    {
-        isdirect = true;
-    }
-    else if (ui_->nondirectInitRadioButton->isChecked())
-    {
-        isdirect = false;
-    }
-    else
-    {
-        ui_->directInitRadioButton->setChecked(true);
-        isdirect = true;
-    }
+  if (ui_->directInitRadioButton->isChecked())
+  {
+    isdirect = true;
+  }
+  else if (ui_->nondirectInitRadioButton->isChecked())
+  {
+    isdirect = false;
+  }
+  else
+  {
+    ui_->directInitRadioButton->setChecked(true);
+    isdirect = true;
+  }
 
-    ErrorCode status = ccTab_.setParamInitString(istr, isdirect);
+  ErrorCode status = ccTab_.setParamInitString(istr, isdirect);
 
-    if (status == ErrorCode::kERROR_NO_ERROR)
-    {
-        ui_->paramInitValueLineEdit->setText(ccTab_.getParamInitString(isdirect));
-        return true;
-    }
-    else
-    {
-        QMessageBox::critical(this,
-                              QCoreApplication::applicationName(),
-                              QString(tr("CRC init input '%1' is invalid:\n%2")).arg(istr).arg(ErrorCodeString(status)));
-        ui_->paramInitValueLineEdit->setFocus();
-        setCrcCalcInitRadioButtonChecked(isdirect);
-        return false;
-    }
+  if (status == ErrorCode::kERROR_NO_ERROR)
+  {
+    ui_->paramInitValueLineEdit->setText(ccTab_.getParamInitString(isdirect));
+    return true;
+  }
+  else
+  {
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC init input '%1' is invalid:\n%2")).arg(istr).arg(ErrorCodeString(status)));
+    ui_->paramInitValueLineEdit->setFocus();
+    setCrcCalcInitRadioButtonChecked(isdirect);
+    return false;
+  }
 } // MainWindow::ccInitInputIsValid
 
 
 bool
 MainWindow::ccXorOutInputIsValid()
 {
-    QString   xstr   = ui_->paramXorOutValueLineEdit->text();
-    ErrorCode status = ErrorCode::kERROR_NO_ERROR;
+  QString   xstr   = ui_->paramXorOutValueLineEdit->text();
+  ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
-    status = ccTab_.setParamXorOutString(xstr);
+  status = ccTab_.setParamXorOutString(xstr);
 
-    if (status == ErrorCode::kERROR_NO_ERROR)
-    {
-        ui_->paramXorOutValueLineEdit->setText(ccTab_.getParamXorOutString());
-        return true;
-    }
-    else
-    {
-        QMessageBox::critical(this,
-                              QCoreApplication::applicationName(),
-                              QString(tr("CRC xor input '%1' is invalid:\n%2")).arg(xstr).arg(ErrorCodeString(status)));
-        ui_->paramXorOutValueLineEdit->setFocus();
-        return false;
-    }
+  if (status == ErrorCode::kERROR_NO_ERROR)
+  {
+    ui_->paramXorOutValueLineEdit->setText(ccTab_.getParamXorOutString());
+    return true;
+  }
+  else
+  {
+    QMessageBox::critical(this,
+                          QCoreApplication::applicationName(),
+                          QString(tr("CRC xor input '%1' is invalid:\n%2")).arg(xstr).arg(ErrorCodeString(status)));
+    ui_->paramXorOutValueLineEdit->setFocus();
+    return false;
+  }
 }
 
 
 void
 MainWindow::on_ccCalculatePushButton_clicked()
 {
-    if (ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
+  if (ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
+  {
+    if (ccTab_.thread()->isRunning())
     {
-        if (ccTab_.thread()->isRunning())
-        {
-            ccTab_.thread()->requestInterruption();
-            LOG_INFO("%s requests interruption", ccTab_.thread()->objectName().toStdString().c_str());
-            // ccTab_.thread()->quit();
-            // ccTab_.thread()->wait();
-            // LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
-        }
-
-        return;
+      ccTab_.thread()->requestInterruption();
+      LOG_INFO("%s requests interruption", ccTab_.thread()->objectName().toStdString().c_str());
+      // ccTab_.thread()->quit();
+      // ccTab_.thread()->wait();
+      // LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
     }
 
-    if (  !ccWidthInputIsValid()
-       || !ccPolyInputIsValid()
-       || !ccInitInputIsValid()
-       || !ccXorOutInputIsValid())
+    return;
+  }
+
+  if (  !ccWidthInputIsValid()
+     || !ccPolyInputIsValid()
+     || !ccInitInputIsValid()
+     || !ccXorOutInputIsValid())
+  {
+    return;
+  }
+
+  // now the model parameters are validated.
+  // update the model name
+  if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
+  {
+    ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
+    ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
+    uint128_t check = ccTab_.solver()->calculateCheck();
+    ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
+    ccTab_.setParamCheckValue(check);
+  }
+
+  // data is from file
+  std::size_t flag = 0;
+
+  if (ui_->ccInputFromFileRadioButton->isChecked())
+  {
+    if (!ccValidateInputFilename())
     {
-        return;
+      return;
     }
 
-    // now the model parameters are validated.
-    // update the model name
-    if (ui_->predefinedAlgorithmsRadioButton->isChecked() == false)
+    ccTab_.setInputDataFromFile(true);
+    ccTab_.setInputFileName(ui_->ccInputFilePathLineEdit->text().trimmed());
+    ccTab_.setInputDataType(ui_->ccInputDataComboBox->currentText());
+    flag |= constants::kFlagInputFromFile;
+    LOG_TRACE("Input file %s is validated", ui_->ccInputFilePathLineEdit->text().toStdString().c_str());
+
+    // check if  we need ignore the newline characters
+    if (ui_->ccRemoveLineEndingsCheckBox->isChecked())
     {
-        ccTab_.setAlgorithmName(ccTab_.generateCustomAlgorithmName());
-        ccTab_.solver()->setupCrcModel(ccTab_.getAlgorithmParameters());
-        uint128_t check = ccTab_.solver()->calculateCheck();
-        ui_->paramCheckValueLineEdit->setText(utils::uint128ToHexString(check, ccTab_.getParamWidthValue()));
-        ccTab_.setParamCheckValue(check);
+      flag |= constants::kFlagRemoveLineEndings;
+      LOG_INFO("set flag kFlagRemoveLineEndings");
     }
 
-    // data is from file
-    std::size_t flag = 0;
+    ui_->ccResultLineEdit->setText("calculating ...");
 
-    if (ui_->ccInputFromFileRadioButton->isChecked())
+    // disable the GUI input
+    ui_->ccCalculatePushButton->setText("Stop");
+    ui_->ccInputPlainTextEdit->setReadOnly(true);
+    ui_->ccResultNumSysComboBox->setEnabled(false);
+
+    // disable the buttons
+    ui_->crcInputGrpBox->setEnabled(false);
+    ui_->crcTypesGrpBox->setEnabled(false);
+    ui_->crcOutputGrpBox->setEnabled(false);
+
+    if (ui_->customAlgorithmRadioButton->isChecked())
     {
-        if (!ccValidateInputFilename())
-        {
-            return;
-        }
-
-        ccTab_.setInputDataFromFile(true);
-        ccTab_.setInputFileName(ui_->ccInputFilePathLineEdit->text().trimmed());
-        ccTab_.setInputDataType(ui_->ccInputDataComboBox->currentText());
-        flag |= constants::kFlagInputFromFile;
-        LOG_TRACE("Input file %s is validated", ui_->ccInputFilePathLineEdit->text().toStdString().c_str());
-
-        // check if  we need ignore the newline characters
-        if (ui_->ccRemoveLineEndingsCheckBox->isChecked())
-        {
-            flag |= constants::kFlagRemoveLineEndings;
-            LOG_INFO("set flag kFlagRemoveLineEndings");
-        }
-
-        ui_->ccResultLineEdit->setText("calculating ...");
-
-        // disable the GUI input
-        ui_->ccCalculatePushButton->setText("Stop");
-        ui_->ccInputPlainTextEdit->setReadOnly(true);
-        ui_->ccResultNumSysComboBox->setEnabled(false);
-
-        // disable the buttons
-        ui_->crcInputGrpBox->setEnabled(false);
-        ui_->crcTypesGrpBox->setEnabled(false);
-        ui_->crcOutputGrpBox->setEnabled(false);
-
-        if (ui_->customAlgorithmRadioButton->isChecked())
-        {
-            ui_->crcParamGrpBox->setEnabled(false);
-        }
-
-        ui_->ccResetPushButton->setEnabled(false);
-
-        // start calculation
-        runCrcCalculationThread(ccTab_.getAlgorithmParameters(),
-                                ccTab_.getInputFileName(),
-                                ccTab_.getInputDataType(),
-                                QByteArray(),
-                                flag);
+      ui_->crcParamGrpBox->setEnabled(false);
     }
-    else
-    { // data is from direct input plaintextedit
-        QByteArray text = processCrcCalcDirectInputText();
 
-        if (ccTab_.directInputData().size() == 0)
-        {
-            return;
-        }
+    ui_->ccResetPushButton->setEnabled(false);
 
-        // disable the buttons
-        ui_->crcInputGrpBox->setEnabled(false);
-        ui_->crcTypesGrpBox->setEnabled(false);
-        ui_->crcOutputGrpBox->setEnabled(false);
+    // start calculation
+    runCrcCalculationThread(ccTab_.getAlgorithmParameters(),
+                            ccTab_.getInputFileName(),
+                            ccTab_.getInputDataType(),
+                            QByteArray(),
+                            flag);
+  }
+  else
+  {   // data is from direct input plaintextedit
+    QByteArray text = processCrcCalcDirectInputText();
 
-        if (ui_->customAlgorithmRadioButton->isChecked())
-        {
-            ui_->crcParamGrpBox->setEnabled(false);
-        }
-
-        ui_->ccResetPushButton->setEnabled(false);
-
-        runCrcCalculationThread(ccTab_.getAlgorithmParameters(),
-                                "",
-                                CrcDataType::kDATATYPE_ASCII_STRING,
-                                ccTab_.directInputData(),
-                                flag);
+    if (ccTab_.directInputData().size() == 0)
+    {
+      return;
     }
+
+    // disable the buttons
+    ui_->crcInputGrpBox->setEnabled(false);
+    ui_->crcTypesGrpBox->setEnabled(false);
+    ui_->crcOutputGrpBox->setEnabled(false);
+
+    if (ui_->customAlgorithmRadioButton->isChecked())
+    {
+      ui_->crcParamGrpBox->setEnabled(false);
+    }
+
+    ui_->ccResetPushButton->setEnabled(false);
+
+    runCrcCalculationThread(ccTab_.getAlgorithmParameters(),
+                            "",
+                            CrcDataType::kDATATYPE_ASCII_STRING,
+                            ccTab_.directInputData(),
+                            flag);
+  }
 } // MainWindow::on_ccCalculatePushButton_clicked
 
 
 void
 MainWindow::on_predefinedAlgorithmsRadioButton_toggled(bool checked)
 {
-    if (checked)
-    {
-        ui_->crcParamGrpBox->setEnabled(false);
-        ui_->algorithmsComboBox->setEnabled(true);
-        ui_->crcCheckValueLabel->setEnabled(true);
-        ui_->ccResultLineEdit->clear();
-        int index = ui_->algorithmsComboBox->currentIndex();
+  if (checked)
+  {
+    ui_->crcParamGrpBox->setEnabled(false);
+    ui_->algorithmsComboBox->setEnabled(true);
+    ui_->crcCheckValueLabel->setEnabled(true);
+    ui_->ccResultLineEdit->clear();
+    int index = ui_->algorithmsComboBox->currentIndex();
 
-        if (ccTab_.algorithms().size())
-        {
-            ccTab_.setAlgorithmParameters(ccTab_.algorithms()[index]);
-            ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
-        }
-    }
-    else
+    if (ccTab_.algorithms().size())
     {
-        ui_->crcParamGrpBox->setEnabled(true);
-        ui_->algorithmsComboBox->setEnabled(false);
+      ccTab_.setAlgorithmParameters(ccTab_.algorithms()[index]);
+      ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
     }
+  }
+  else
+  {
+    ui_->crcParamGrpBox->setEnabled(true);
+    ui_->algorithmsComboBox->setEnabled(false);
+  }
 } // MainWindow::on_predefinedAlgorithmsRadioButton_toggled
 
 
 void
 MainWindow::on_polyNormalRepRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
-    }
+  if (checked)
+  {
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
+  }
 }
 
 
 void
 MainWindow::on_polyReciprocalRepRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL);
-    }
+  if (checked)
+  {
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_RECIPROCAL);
+  }
 }
 
 
 void
 MainWindow::on_polyReversedRepRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_REVERSED);
-    }
+  if (checked)
+  {
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_REVERSED);
+  }
 }
 
 
 void
 MainWindow::on_polyKoopmanRepRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN);
-    }
+  if (checked)
+  {
+    polyReprentationRadioButtonClicked(CrcPolyRepr::kCRC_POLY_REPR_KOOPMAN);
+  }
 }
 
 
 void
 MainWindow::on_algorithmsComboBox_currentIndexChanged(const int index)
 {
-    if (ccTab_.algorithms().size())
-    {
-        ccTab_.setAlgorithmParameters(ccTab_.algorithms()[index]);
-        ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
-        // clear current calculation result
-        ui_->ccResultLineEdit->clear();
-    }
+  if (ccTab_.algorithms().size())
+  {
+    ccTab_.setAlgorithmParameters(ccTab_.algorithms()[index]);
+    ccUpdateParamsGroupUI(ccTab_.getAlgorithmParameters());
+    // clear current calculation result
+    ui_->ccResultLineEdit->clear();
+    statusBar()->clearMessage();
+    statusBar()->showMessage(tr(qPrintable(constants::kCRCCalculatorIsReadyStr)), 0);
+  }
 }
 
 
 void
 MainWindow::on_customAlgorithmRadioButton_toggled(bool checked)
 {
-    if (checked)
-    {
-        ui_->crcParamGrpBox->setEnabled(true);
-        /* disable the predefined ones */
-        ui_->algorithmsComboBox->setEnabled(false);
-        ui_->paramCheckValueLineEdit->setEnabled(false);
-        ui_->paramCheckValueLineEdit->setText("0");
-        ui_->crcCheckValueLabel->setEnabled(false);
-        ui_->ccResultLineEdit->clear();
-        ccTab_.setAlgorithmName(QString("custom"));
-        ccTab_.setParamCheckString(QString("0"));
-    }
+  if (checked)
+  {
+    ui_->crcParamGrpBox->setEnabled(true);
+    /* disable the predefined ones */
+    ui_->algorithmsComboBox->setEnabled(false);
+    ui_->paramCheckValueLineEdit->setEnabled(false);
+    ui_->paramCheckValueLineEdit->setText("0");
+    ui_->crcCheckValueLabel->setEnabled(false);
+    ui_->ccResultLineEdit->clear();
+    ccTab_.setAlgorithmName(QString("custom"));
+    ccTab_.setParamCheckString(QString("0"));
+  }
 }
 
 
 void
 MainWindow::initValueTypeRadioButtonClicked(const bool& isdirect)
 {
-    ErrorCode status     = ErrorCode::kERROR_NO_ERROR;
-    bool      currentint = ccTab_.activeInitIsDirect();
+  ErrorCode status     = ErrorCode::kERROR_NO_ERROR;
+  bool      currentint = ccTab_.activeInitIsDirect();
 
-    if (currentint != isdirect)
+  if (currentint != isdirect)
+  {
+    // validate width value
+    QString widthstr = ui_->ccParamWidthValueLineEdit->text();
+
+    status = ccTab_.setParamWidthString(widthstr);
+
+    if (status != ErrorCode::kERROR_NO_ERROR)
     {
-        // validate width value
-        QString widthstr = ui_->ccParamWidthValueLineEdit->text();
-
-        status = ccTab_.setParamWidthString(widthstr);
-
-        if (status != ErrorCode::kERROR_NO_ERROR)
-        {
-            QMessageBox::critical(this,
-                                  QCoreApplication::applicationName(),
-                                  QString(tr("CRC width input '%1' is invalid:\n%1")).arg(widthstr).arg(ErrorCodeString(
-                                                                                                            status)));
-            ui_->ccParamWidthValueLineEdit->setFocus();
-            setCrcCalcInitRadioButtonChecked(currentint);
-            return;
-        }
-
-        // validate polynominal value
-        QString polystr = ui_->ccParamPolyValueLineEdit->text();
-
-        if (ccTab_.setParamPolyString(polystr, getCurrentSelectedPolyRep()) != ErrorCode::kERROR_NO_ERROR)
-        {
-            QMessageBox::critical(this,
-                                  QCoreApplication::applicationName(),
-                                  QString(tr("CRC polynominal input '%1' is invalid!")).arg(polystr));
-            ui_->ccParamPolyValueLineEdit->setFocus();
-            setCrcCalcInitRadioButtonChecked(currentint);
-            return;
-        }
-
-        // validate the initial value now
-        QString   initstr = ui_->paramInitValueLineEdit->text().trimmed();
-        ErrorCode status  = ccTab_.setParamInitString(initstr, ccTab_.activeInitIsDirect());
-
-        if (status == ErrorCode::kERROR_NO_ERROR)
-        {
-            QString txt = ccTab_.getParamInitString(isdirect);
-            ui_->paramInitValueLineEdit->setText(txt);
-            ccTab_.setParamInitString(txt, isdirect);
-        }
-        else
-        {
-            QMessageBox::critical(this,
-                                  QCoreApplication::applicationName(),
-                                  QString(tr("CRC init input '%1' is invalid:\n%2")).arg(initstr).arg(ErrorCodeString(
-                                                                                                          status)));
-            ui_->paramInitValueLineEdit->setFocus();
-            setCrcCalcInitRadioButtonChecked(currentint);
-        }
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC width input '%1' is invalid:\n%1")).arg(widthstr).arg(ErrorCodeString(
+                                                                                                    status)));
+      ui_->ccParamWidthValueLineEdit->setFocus();
+      setCrcCalcInitRadioButtonChecked(currentint);
+      return;
     }
+
+    // validate polynominal value
+    QString polystr = ui_->ccParamPolyValueLineEdit->text();
+
+    if (ccTab_.setParamPolyString(polystr, getCurrentSelectedPolyRep()) != ErrorCode::kERROR_NO_ERROR)
+    {
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC polynominal input '%1' is invalid!")).arg(polystr));
+      ui_->ccParamPolyValueLineEdit->setFocus();
+      setCrcCalcInitRadioButtonChecked(currentint);
+      return;
+    }
+
+    // validate the initial value now
+    QString   initstr = ui_->paramInitValueLineEdit->text().trimmed();
+    ErrorCode status  = ccTab_.setParamInitString(initstr, ccTab_.activeInitIsDirect());
+
+    if (status == ErrorCode::kERROR_NO_ERROR)
+    {
+      QString txt = ccTab_.getParamInitString(isdirect);
+      ui_->paramInitValueLineEdit->setText(txt);
+      ccTab_.setParamInitString(txt, isdirect);
+    }
+    else
+    {
+      QMessageBox::critical(this,
+                            QCoreApplication::applicationName(),
+                            QString(tr("CRC init input '%1' is invalid:\n%2")).arg(initstr).arg(ErrorCodeString(
+                                                                                                  status)));
+      ui_->paramInitValueLineEdit->setFocus();
+      setCrcCalcInitRadioButtonChecked(currentint);
+    }
+  }
 } // MainWindow::initValueTypeRadioButtonClicked
 
 
 void
 MainWindow::on_nondirectInitRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        initValueTypeRadioButtonClicked(false);
-    }
+  if (checked)
+  {
+    initValueTypeRadioButtonClicked(false);
+  }
 }
 
 
 void
 MainWindow::on_directInitRadioButton_clicked(bool checked)
 {
-    ui_->ccResultLineEdit->clear();
+  ui_->ccResultLineEdit->clear();
 
-    if (checked)
-    {
-        initValueTypeRadioButtonClicked(true);
-    }
+  if (checked)
+  {
+    initValueTypeRadioButtonClicked(true);
+  }
 }
 
 
 bool
 MainWindow::ccValidateInputFilename()
 {
-    /* check the file exists or not */
-    QString fileName = ui_->ccInputFilePathLineEdit->text();
+  /* check the file exists or not */
+  QString fileName = ui_->ccInputFilePathLineEdit->text();
 
-    if (fileName.isEmpty())
-    {
-        QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input File Name Is Empty!"));
-        return false;
-    }
+  if (fileName.isEmpty())
+  {
+    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input File Name Is Empty!"));
+    return false;
+  }
 
-    if (QFileInfo(fileName).exists())
-    {
-        ccTab_.setInputFileDir(QFileInfo(fileName).path());
-        ccTab_.setInputFileName(fileName);
-    }
-    else
-    {
-        ccTab_.setInputFileDir(".");
-        ccTab_.setInputFileName("");
-        QString msg = QString("File Does Not Exist: ") + fileName;
+  if (QFileInfo(fileName).exists())
+  {
+    ccTab_.setInputFileDir(QFileInfo(fileName).path());
+    ccTab_.setInputFileName(fileName);
+  }
+  else
+  {
+    ccTab_.setInputFileDir(".");
+    ccTab_.setInputFileName("");
+    QString msg = QString("File Does Not Exist: ") + fileName;
 
-        QMessageBox::critical(this, QCoreApplication::applicationName(), tr(msg.toStdString().c_str()));
-        return false;
-    }
+    QMessageBox::critical(this, QCoreApplication::applicationName(), tr(msg.toStdString().c_str()));
+    return false;
+  }
 
-    return true;
+  return true;
 } // MainWindow::ccValidateInputFilename
 
 
@@ -1697,85 +1695,85 @@ void
 MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type, const bool hexview,
                                 const bool ignorews)
 {
-    QByteArray ba;
-    QString    outputstring;
-    QCursor    cursor;
+  QByteArray ba;
+  QString    outputstring;
+  QCursor    cursor;
 
-    // LOG_TRACE("file: %s, type: %d hexview: %d, ws: %d", filename.toStdString().c_str(), type, hexview, ignorews);
-    cursor.setShape(Qt::WaitCursor);
+  // LOG_TRACE("file: %s, type: %d hexview: %d, ws: %d", filename.toStdString().c_str(), type, hexview, ignorews);
+  cursor.setShape(Qt::WaitCursor);
 
-    switch (type)
-    {
-      case CrcDataType::kDATATYPE_HEX_STRING:
-          ba = getHexStringFilePreview(filename, constants::kOneKiloBytes * 512);
+  switch (type)
+  {
+    case CrcDataType::kDATATYPE_HEX_STRING:
+      ba = getHexStringFilePreview(filename, constants::kOneKiloBytes * 512);
 
-          if (ba.size())
-          {
-              outputstring = QString(ba.toHex(' ').toUpper());
-          }
+      if (ba.size())
+      {
+        outputstring = QString(ba.toHex(' ').toUpper());
+      }
 
-          break;
+      break;
 
-      case CrcDataType::kDATATYPE_BINARY_DATA:
-          ba = getBinrayFilePreview(filename, constants::kOneKiloBytes * 512);
+    case CrcDataType::kDATATYPE_BINARY_DATA:
+      ba = getBinrayFilePreview(filename, constants::kOneKiloBytes * 512);
 
-          if (ba.size())
-          {
-              outputstring = QString(ba);
-          }
+      if (ba.size())
+      {
+        outputstring = QString(ba);
+      }
 
-          break;
+      break;
 
-      case CrcDataType::kDATATYPE_ASCII_STRING:
-          ba = getTxtFilePreview(filename, constants::kOneKiloBytes * 512, ignorews);
+    case CrcDataType::kDATATYPE_ASCII_STRING:
+      ba = getTxtFilePreview(filename, constants::kOneKiloBytes * 512, ignorews);
 
-          if (ba.size())
-          {
-              outputstring = QString(ba.toStdString().c_str());
-          }
-          else
-          {
-              LOG_TRACE("cannot read as ascii string");
-          }
+      if (ba.size())
+      {
+        outputstring = QString(ba.toStdString().c_str());
+      }
+      else
+      {
+        LOG_TRACE("cannot read as ascii string");
+      }
 
-          break;
+      break;
 
-      default:
-          LOG_WARN("unsupported data type :%d", int(type));
-    } // switch
+    default:
+      LOG_WARN("unsupported data type :%d", int(type));
+  }   // switch
 
-    if (hexview)
-    {
-        QByteArray oba;
-        utils::hexdump2(ba, oba);
-        ui_->ccInputPlainTextEdit->setPlainText(oba.toStdString().c_str());
-    }
-    else
-    {
-        ui_->ccInputPlainTextEdit->setPlainText(outputstring.toStdString().c_str());
-    }
+  if (hexview)
+  {
+    QByteArray oba;
+    utils::hexdump2(ba, oba);
+    ui_->ccInputPlainTextEdit->setPlainText(oba.toStdString().c_str());
+  }
+  else
+  {
+    ui_->ccInputPlainTextEdit->setPlainText(outputstring.toStdString().c_str());
+  }
 
-    QFileInfo fileinfo(filename);
-    qint64    totalsize = fileinfo.size();
-    QString   mimetype  = getFileMimeType(filename);
-    QString   statusmsg;
+  QFileInfo fileinfo(filename);
+  qint64    totalsize = fileinfo.size();
+  QString   mimetype  = getFileMimeType(filename);
+  QString   statusmsg;
 
-    if (hexview)
-    {
-        statusmsg = QString("File type: %1, size: %2 bytes, pre-reviewing %3 bytes")
-                      .arg(mimetype)
-                      .arg(totalsize)
-                      .arg(ba.size());
-    }
-    else
-    {
-        statusmsg = QString("File type: %1, size: %2 bytes")
-                      .arg(mimetype)
-                      .arg(totalsize);
-    }
+  if (hexview)
+  {
+    statusmsg = QString("File type: %1, size: %2 bytes, pre-reviewing %3 bytes")
+                  .arg(mimetype)
+                  .arg(totalsize)
+                  .arg(ba.size());
+  }
+  else
+  {
+    statusmsg = QString("File type: %1, size: %2 bytes")
+                  .arg(mimetype)
+                  .arg(totalsize);
+  }
 
-    statusBar()->showMessage(statusmsg, 0);
-    cursor.setShape(Qt::ArrowCursor);
+  statusBar()->showMessage(statusmsg, 0);
+  cursor.setShape(Qt::ArrowCursor);
 } // MainWindow::ccUpdateFilePreview
 
 
@@ -1786,235 +1784,235 @@ MainWindow::runCrcCalculationThread(const CrcParams&  model,
                                     const QByteArray& data,
                                     const std::size_t flag)
 {
-    ccTab_.solver()->setupCrcModel(model);
-    ccTab_.thread()->start();
-    emit startCrcCalculationSig(filename, filetype, data, flag);
+  ccTab_.solver()->setupCrcModel(model);
+  ccTab_.thread()->start();
+  emit startCrcCalculationSig(filename, filetype, data, flag);
 
-    // LOG_INFO("emit startCrcCalculationSig");
+  // LOG_INFO("emit startCrcCalculationSig");
 } // MainWindow::runCrcCalculationThread
 
 
 void
 MainWindow::on_ccInputFromFileRadioButton_toggled(bool checked)
 {
-    if (checked)
-    {
-        ccTab_.setInputFileDir("");
-        ccTab_.setInputFileName("");
-        ccTab_.setInputFileBaseDir("");
-        ccTab_.setInputDataFromFile(true);
-        // reset input data type combox
-        ccUpdateInputDataCombox(true);
-        ui_->ccInputDataComboBox->setCurrentIndex(0);
-        ui_->ccInputDataComboBox->setEnabled(true);
+  if (checked)
+  {
+    ccTab_.setInputFileDir("");
+    ccTab_.setInputFileName("");
+    ccTab_.setInputFileBaseDir("");
+    ccTab_.setInputDataFromFile(true);
+    // reset input data type combox
+    ccUpdateInputDataCombox(true);
+    ui_->ccInputDataComboBox->setCurrentIndex(0);
+    ui_->ccInputDataComboBox->setEnabled(true);
 
-        // enable file input related gadgets
-        ui_->ccOpenFilePushButton->setEnabled(true);
-        ui_->ccInputFilePathLineEdit->setEnabled(true);
-        ui_->ccInputFilePathLineEdit->setReadOnly(true);
-        ui_->ccInputFilePathLineEdit->clear();
+    // enable file input related gadgets
+    ui_->ccOpenFilePushButton->setEnabled(true);
+    ui_->ccInputFilePathLineEdit->setEnabled(true);
+    ui_->ccInputFilePathLineEdit->setReadOnly(true);
+    ui_->ccInputFilePathLineEdit->clear();
 
-        // clean previous review text
-        ui_->ccInputPlainTextEdit->clear();
-        ui_->ccInputPlainTextEdit->setReadOnly(true);
+    // clean previous review text
+    ui_->ccInputPlainTextEdit->clear();
+    ui_->ccInputPlainTextEdit->setReadOnly(true);
 
-        ui_->ccHexViewCheckBox->setEnabled(true);
-        ui_->ccHexViewCheckBox->setChecked(false);
+    ui_->ccHexViewCheckBox->setEnabled(true);
+    ui_->ccHexViewCheckBox->setChecked(false);
 
-        // enable this gadget
-        ui_->ccRemoveLineEndingsCheckBox->setEnabled(true);
-        ui_->ccCalculatePushButton->setEnabled(true);
+    // enable this gadget
+    ui_->ccRemoveLineEndingsCheckBox->setEnabled(true);
+    ui_->ccCalculatePushButton->setEnabled(true);
 
-        // clear the status bar message
-        statusBar()->clearMessage();
-    }
+    // clear the status bar message
+    statusBar()->clearMessage();
+  }
 } // MainWindow::on_ccInputFromFileRadioButton_toggled
 
 
 void
 MainWindow::on_ccDirectInputRadioButton_toggled(bool checked)
 {
-    if (checked)
-    {
-        // disable the file input options
-        ccUpdateInputDataCombox(false);
-        ui_->ccInputFilePathLineEdit->setDisabled(true);
-        ui_->ccOpenFilePushButton->setDisabled(true);
-        ui_->ccInputFilePathLineEdit->clear();
-        ui_->ccInputDataComboBox->setEnabled(true);
-        ui_->ccInputDataComboBox->setCurrentIndex(0);
+  if (checked)
+  {
+    // disable the file input options
+    ccUpdateInputDataCombox(false);
+    ui_->ccInputFilePathLineEdit->setDisabled(true);
+    ui_->ccOpenFilePushButton->setDisabled(true);
+    ui_->ccInputFilePathLineEdit->clear();
+    ui_->ccInputDataComboBox->setEnabled(true);
+    ui_->ccInputDataComboBox->setCurrentIndex(0);
 
-        // clear the input area
-        ui_->ccInputPlainTextEdit->clear();
-        ui_->ccInputPlainTextEdit->setReadOnly(false);
-        ui_->ccInputPlainTextEdit->setEnabled(true);
+    // clear the input area
+    ui_->ccInputPlainTextEdit->clear();
+    ui_->ccInputPlainTextEdit->setReadOnly(false);
+    ui_->ccInputPlainTextEdit->setEnabled(true);
 
-        // clear the input data
-        ccTab_.setInputFileName("");
-        ccTab_.setDirectInputData("");
-        ccTab_.setDirectInputPreviewData("");
-        ccTab_.setInputDataFromFile(false);
+    // clear the input data
+    ccTab_.setInputFileName("");
+    ccTab_.setDirectInputData("");
+    ccTab_.setDirectInputPreviewData("");
+    ccTab_.setInputDataFromFile(false);
 
-        // clear the result fields
-        ui_->ccResultLineEdit->clear();
+    // clear the result fields
+    ui_->ccResultLineEdit->clear();
 
-        // clear the status bar message
-        statusBar()->clearMessage();
+    // clear the status bar message
+    statusBar()->clearMessage();
 
-        // disable this gadget
-        ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
-        ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
+    // disable this gadget
+    ui_->ccRemoveLineEndingsCheckBox->setChecked(false);
+    ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
 
-        // enable hex review
-        ui_->ccHexViewCheckBox->setEnabled(true);
-        ui_->ccHexViewCheckBox->setChecked(false);
-    }
+    // enable hex review
+    ui_->ccHexViewCheckBox->setEnabled(true);
+    ui_->ccHexViewCheckBox->setChecked(false);
+  }
 } // MainWindow::on_ccDirectInputRadioButton_toggled
 
 
 void
 MainWindow::on_ccOpenFilePushButton_clicked()
 {
-    // LOG_ENTER();
-    QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
+  // LOG_ENTER();
+  QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
 
-    ccTab_.setInputFileName(filename);
+  ccTab_.setInputFileName(filename);
 
-    if (!filename.isEmpty())
+  if (!filename.isEmpty())
+  {
+    LOG_TRACE("opening file %s", filename.toStdString().c_str());
+    ccTab_.setInputFileDir(QFileInfo(ccTab_.getInputFileName()).path());
+    ui_->ccInputFilePathLineEdit->setText(filename);
+
+    CrcDataType datatype   = ccGetCurrentDataTypeOption();
+    bool        ignoreCRLF = ui_->ccRemoveLineEndingsCheckBox->isChecked();
+    bool        hexview    = ui_->ccHexViewCheckBox->isChecked();
+
+    ui_->ccInputPlainTextEdit->clear();
+
+    switch (datatype)
     {
-        LOG_TRACE("opening file %s", filename.toStdString().c_str());
-        ccTab_.setInputFileDir(QFileInfo(ccTab_.getInputFileName()).path());
-        ui_->ccInputFilePathLineEdit->setText(filename);
+      case CrcDataType::kDATATYPE_HEX_STRING:
+        ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setEnabled(true);
+        break;
 
-        CrcDataType datatype   = ccGetCurrentDataTypeOption();
-        bool        ignoreCRLF = ui_->ccRemoveLineEndingsCheckBox->isChecked();
-        bool        hexview    = ui_->ccHexViewCheckBox->isChecked();
+      case CrcDataType::kDATATYPE_BINARY_DATA:
+        ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setChecked(true);
+        ui_->ccHexViewCheckBox->setEnabled(false);
+        break;
 
-        ui_->ccInputPlainTextEdit->clear();
+      case CrcDataType::kDATATYPE_ASCII_STRING:
+        ui_->ccHexViewCheckBox->setEnabled(true);
+        break;
 
-        switch (datatype)
-        {
-          case CrcDataType::kDATATYPE_HEX_STRING:
-              ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
-              ui_->ccHexViewCheckBox->setEnabled(true);
-              break;
-
-          case CrcDataType::kDATATYPE_BINARY_DATA:
-              ui_->ccRemoveLineEndingsCheckBox->setEnabled(false);
-              ui_->ccHexViewCheckBox->setChecked(true);
-              ui_->ccHexViewCheckBox->setEnabled(false);
-              break;
-
-          case CrcDataType::kDATATYPE_ASCII_STRING:
-              ui_->ccHexViewCheckBox->setEnabled(true);
-              break;
-
-          default:
-              return;
-        }
-
-        LOG_TRACE("calling ccUpdateFilePreview");
-        ccUpdateFilePreview(filename, datatype, hexview, ignoreCRLF);
+      default:
+        return;
     }
-    else
-    {
-        LOG_WARN("there is no file opened");
-    }
+
+    LOG_TRACE("calling ccUpdateFilePreview");
+    ccUpdateFilePreview(filename, datatype, hexview, ignoreCRLF);
+  }
+  else
+  {
+    LOG_WARN("there is no file opened");
+  }
 } // MainWindow::on_ccOpenFilePushButton_clicked
 
 
 void
 MainWindow::on_ccRemoveLineEndingsCheckBox_clicked(bool checked)
 {
-    QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
-    CrcDataType datatype = ccGetCurrentDataTypeOption();
-    QString     filemime = getFileMimeType(filename);
-    bool        ignorews = checked;
-    bool        hexview  = ui_->ccHexViewCheckBox->isChecked();
+  QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
+  CrcDataType datatype = ccGetCurrentDataTypeOption();
+  QString     filemime = getFileMimeType(filename);
+  bool        ignorews = checked;
+  bool        hexview  = ui_->ccHexViewCheckBox->isChecked();
 
-    // if input is from file, do preview first
+  // if input is from file, do preview first
 
-    if (ui_->ccInputFromFileRadioButton->isChecked())
+  if (ui_->ccInputFromFileRadioButton->isChecked())
+  {
+    if (filename.isEmpty())
     {
-        if (filename.isEmpty())
-        {
-            return;
-        }
-
-        LOG_TRACE("checked = %d", checked);
-        ccUpdateFilePreview(filename, datatype, hexview, ignorews);
+      return;
     }
+
+    LOG_TRACE("checked = %d", checked);
+    ccUpdateFilePreview(filename, datatype, hexview, ignorews);
+  }
 } // MainWindow::on_ccRemoveLineEndingsCheckBox_clicked
 
 
 void
 MainWindow::on_ccParamWidthValueLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_ccParamPolyValueLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_paramInitValueLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_paramXorOutValueLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_paramCheckValueLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_ccInputFilePathLineEdit_textChanged(const QString& arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_paramRefinCheckBox_stateChanged(int arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_paramRefoutCheckBox_stateChanged(int arg1)
 {
-    Q_UNUSED(arg1);
-    ui_->ccResultLineEdit->clear();
+  Q_UNUSED(arg1);
+  ui_->ccResultLineEdit->clear();
 }
 
 
 void
 MainWindow::on_ccThreadFinished()
 {
-    QObject* obj = QObject::sender();
+  QObject* obj = QObject::sender();
 
-    LOG_INFO("%s finished", obj->objectName().toStdString().c_str());
+  LOG_INFO("%s finished", obj->objectName().toStdString().c_str());
 }
