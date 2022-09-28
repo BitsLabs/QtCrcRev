@@ -1,6 +1,6 @@
 #pragma once
 
-
+#include <optional>
 #include <stdint.h>
 #include <inttypes.h>
 #include <limits.h>
