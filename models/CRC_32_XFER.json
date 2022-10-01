@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_32_XFER",
+  "width"   :  32,
+  "poly"    :  "0x000000af",
+  "init"    :  "0x00000000",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x00000000",
+  "checkstr":  "123456789",
+  "check"   :  "0xbd0be338",
+  "residue" :  "0x00000000"
+}

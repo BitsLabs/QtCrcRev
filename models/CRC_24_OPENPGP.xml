@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_24_OPENPGP</name>
+  <width>24</width>
+  <polynomial>0x864cfb</polynomial>
+  <initvalue>0xb704ce</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0x000000</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x21cf02</check>
+  <residue>0x000000</check>
+</crcmodel>

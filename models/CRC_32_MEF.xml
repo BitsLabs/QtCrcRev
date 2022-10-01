@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_32_MEF</name>
+  <width>32</width>
+  <polynomial>0x741b8cd7</polynomial>
+  <initvalue>0xffffffff</initvalue>
+  <reflectinput>true</reflectinput>
+  <reflectoutput>true</reflectoutput>
+  <xorout>0x00000000</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0xd2c22f51</check>
+  <residue>0x00000000</check>
+</crcmodel>

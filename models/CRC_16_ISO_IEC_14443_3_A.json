@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_ISO_IEC_14443_3_A",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xc6c6",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0xbf05",
+  "residue" :  "0x0000"
+}

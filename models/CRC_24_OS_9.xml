@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crcmodel>
+  <name>CRC_24_OS_9</name>
+  <width>24</width>
+  <polynomial>0x800063</polynomial>
+  <initvalue>0xffffff</initvalue>
+  <reflectinput>false</reflectinput>
+  <reflectoutput>false</reflectoutput>
+  <xorout>0xffffff</xorout>
+  <checkstring>123456789</checkstring>
+  <check>0x200fa5</check>
+  <residue>0x800fe3</check>
+</crcmodel>

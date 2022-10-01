@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_NRSC_5",
+  "width"   :  16,
+  "poly"    :  "0x080b",
+  "init"    :  "0xffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0xa066",
+  "residue" :  "0x0000"
+}

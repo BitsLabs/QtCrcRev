@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_IBM_3740",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x29b1",
+  "residue" :  "0x0000"
+}

@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_M17",
+  "width"   :  16,
+  "poly"    :  "0x5935",
+  "init"    :  "0xffff",
+  "refin"   :  false,
+  "refout"  :  false,
+  "xorout"  :  "0x0000",
+  "checkstr":  "123456789",
+  "check"   :  "0x772b",
+  "residue" :  "0x0000"
+}

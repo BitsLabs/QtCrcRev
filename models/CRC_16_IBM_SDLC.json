@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_16_IBM_SDLC",
+  "width"   :  16,
+  "poly"    :  "0x1021",
+  "init"    :  "0xffff",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0xffff",
+  "checkstr":  "123456789",
+  "check"   :  "0x906e",
+  "residue" :  "0xf0b8"
+}

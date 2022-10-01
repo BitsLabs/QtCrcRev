@@ -1,0 +1,12 @@
+{
+  "name"    :  "CRC_4_G_704",
+  "width"   :  4,
+  "poly"    :  "0x3",
+  "init"    :  "0x0",
+  "refin"   :  true,
+  "refout"  :  true,
+  "xorout"  :  "0x0",
+  "checkstr":  "123456789",
+  "check"   :  "0x7",
+  "residue" :  "0x0"
+}
