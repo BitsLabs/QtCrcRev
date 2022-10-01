@@ -7,7 +7,9 @@
 #define _CRCGEN_H_
 
 #include "model.h"
-
+#ifdef __cplusplus
+extern "C" {
+#endif
 // Generate a local function to reverse the low bits of an unsigned integer.
 // The first argument is the number of bits, and the second argument is the
 // file to write the generated code to. The name of the function will be
@@ -26,5 +28,7 @@ int rev_gen(int, FILE *);
 // to the last argument. Return 0 on success, non-zero if word_bits and
 // model->width are invalid.
 int crc_gen(model_t *, char *, unsigned, unsigned, FILE *, FILE *);
-
+#ifdef __cplusplus
+}
+#endif
 #endif

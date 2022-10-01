@@ -7,7 +7,9 @@
 #define _CRC_H_
 
 #include "model.h"
-
+#ifdef __cplusplus
+extern "C" {
+#endif
 /* Apply the len bytes at dat to crc using the CRC described in model. If dat
    is NULL, then return the initial CRC for this model.  This allows for the
    calculation of a CRC in pieces, where the first call must be with crc equal
@@ -85,5 +87,7 @@ void crc_table_combine(model_t *model);
    first portion is not needed.) This assumes that model->table_comb has been
    initialized by crc_table_combine(). */
 word_t crc_combine(model_t *model, word_t crc1, word_t crc2, uintmax_t len2);
-
+#ifdef __cplusplus
+}
+#endif
 #endif
