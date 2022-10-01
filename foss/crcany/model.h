@@ -1,5 +1,5 @@
 /* model.h -- Generic CRC parameter model routines
- * Copyright (C) 2014, 2016, 2017 Mark Adler
+ * Copyright (C) 2014, 2016, 2017, 2020, 2021 Mark Adler
  * For conditions of distribution and use, see copyright notice in crcany.c.
  */
 
@@ -12,17 +12,9 @@
 #define _MODEL_H_
 
 #include <stdio.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <limits.h>
-
-#if defined(_MSC_VER)
-#include <BaseTsd.h>
-typedef SSIZE_T ssize_t;
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 /* Verify that the number of bits in a char is eight, using limits.h. */
 #if CHAR_BIT != 8
@@ -39,7 +31,7 @@ typedef uintmax_t word_t;
 /* Determine the size of uintmax_t at pre-processor time.  (sizeof is not
    evaluated at pre-processor time.)  If word_t is instead set to an explicit
    size above, e.g. uint64_t, then #define WORDCHARS appropriately, e.g. as 8.
-   WORDCHARS must be 2, 4, or 8. */
+ */
 #if UINTMAX_MAX == UINT16_MAX
 #  define WORDCHARS 2
 #elif UINTMAX_MAX == UINT32_MAX
@@ -73,20 +65,25 @@ typedef uintmax_t word_t;
 
    poly is reflected for refin true.  xorout is reflected for refout true.
 
-   The structure includes space for pre-computed CRC tables used to speed up
-   the CRC calculation.  Both are filled in by the crc_table_wordwise()
-   routine, using the CRC parameters already defined in the structure. */
+   The structure includes space for pre-computed tables used to speed up CRC
+   and CRC combination calculations. table_byte[] and table_word[] are filled
+   in by the crc_table_wordwise() routine, using the CRC parameters already
+   defined in the structure. table_comb[] is filled in by crc_table_combine().
+ */
 typedef struct {
     unsigned short width;       /* number of bits in the CRC (the degree of the
                                    polynomial) */
+    short cycle;                /* length of the table_comb[] cycle */
+    short back;                 /* index of table_comb[] to cycle back to */
     char ref;                   /* if true, reflect input and output */
     char rev;                   /* if true, reverse output */
+    char *name;                 /* text description of this CRC */
     word_t poly, poly_hi;       /* polynomial representation (sans x^width) */
     word_t init, init_hi;       /* CRC of a zero-length sequence */
     word_t xorout, xorout_hi;   /* final CRC is exclusive-or'ed with this */
-    word_t check, check_hi;     /* CRC of the nine ASCII bytes "12345679" */
+    word_t check, check_hi;     /* CRC of the nine ASCII bytes "123456789" */
     word_t res, res_hi;         /* Residue of the CRC */
-    char *name;                 /* text description of this CRC */
+    word_t table_comb[67];              /* table for CRC combination */
     word_t table_byte[256];             /* table for byte-wise calculation */
     word_t table_word[WORDCHARS][256];  /* tables for word-wise calculation */
 } model_t;
@@ -129,18 +126,20 @@ typedef struct {
    "init", "xorout", and "residue" are optional, and are set to zero if not
    provided.  Either "refin" or "refout" can be omitted, in which case the one
    missing is set to the one provided.  At least one of "refin" or "refout"
-   must be provided. All other parameters must be provided.
+   must be provided. All other parameters must be provided. If lenient is true,
+   then "check" can be omitted.
 
    Example (from the RevEng catalogue at
    http://reveng.sourceforge.net/crc-catalogue/all.htm ):
 
-      width=16 poly=0x1021 init=0x0000 refin=true refout=true xorout=0x0000 check=0x2189 residue=0x0000 name="KERMIT"
+      width=16 poly=0x1021 init=0x0000 refin=true refout=true xorout=0x0000
+          check=0x2189 residue=0x0000 name="KERMIT"
 
    The same model maximally abbreviated:
 
       w=16 p=4129 r=t c=8585 n=KERMIT
  */
-int read_model(model_t *model, char *str);
+int read_model(model_t *model, char *str, int lenient);
 
 /* Return the reversal of the low n-bits of x.  1 <= n <= WORDBITS.  The high
    WORDBITS - n bits in x are ignored, and are set to zero in the returned
@@ -171,10 +170,6 @@ void process_model(model_t *model);
    done.  The first call can be with *line == NULL, in which case a line buffer
    will be allocated.  *line will be reallocated as needed for longer input
    lines. */
-ssize_t getcleanline(char **line, size_t *size, FILE *in);
-
-#ifdef __cplusplus
-}
-#endif
+ptrdiff_t getcleanline(char **line, size_t *size, FILE *in);
 
 #endif

@@ -235,4 +235,5 @@ ENV/
 build_xcode
 # other builds
 build_*
+build/
 

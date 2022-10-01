@@ -19,6 +19,7 @@
 #include <QElapsedTimer>
 #include <QtEndian>
 #include <algorithm>
+#include <QSysInfo>
 
 #include "crcsolver.h"
 #include "crcgen.h"
@@ -1267,7 +1268,7 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
       int preprogress  = 0;
       int currprogress = 0;
 
-      ::crc_table_wordwise(&model_);
+      ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
       while (!QThread::currentThread()->isInterruptionRequested())
@@ -1474,7 +1475,7 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
       int preprogress = 0;
       int curprogress = 0;
 
-      ::crc_table_wordwise(&model_);
+      ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
       while (!QThread::currentThread()->isInterruptionRequested())
@@ -1686,7 +1687,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
       qint64 readbytes   = 0;
       qint64 leftbytes   = totalsize - readbytes;
 
-      ::crc_table_wordwise(&model_);
+      ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
       crc64     = ::crc_wordwise(&model_, 0, nullptr, 0);
       processed = 0;
 
@@ -1901,24 +1902,24 @@ CrcSolver::getLookupTableStr() const
   QString  crctabletype;
   unsigned little = 1;
 
-  little = *((unsigned char*)(&little));
+  little = QSysInfo::ByteOrder;
 
   ::process_model(const_cast<model_t*>(&model_));
   ::crc_table_bytewise(const_cast<model_t*>(&model_));
 
-  if (model_.width <= CHAR_BIT)
+  if (model_.width <= 8)
   {
     crctabletype = "uint8_t";
   }
-  else if (model_.width <= SHRT_BIT)
+  else if (model_.width <= 16)
   {
     crctabletype = "uint16_t";
   }
-  else if (model_.width <= WORD_BIT)
+  else if (model_.width <= 32)
   {
     crctabletype = "uint32_t";
   }
-  else if (model_.width <= LONG_BIT)
+  else if (model_.width <= 64)
   {
     crctabletype = "uint64_t";
   }
@@ -1932,7 +1933,7 @@ CrcSolver::getLookupTableStr() const
            || (model_.width <= 8)))
      || (  !little
         && !model_.ref
-        && (model_.width == INTMAX_BIT)))
+        && (model_.width == 64)))
   {
     d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;     // hex digits per entry
   }
@@ -1964,19 +1965,19 @@ CrcSolver::getSlicingBy8LookupTableStr() const
   unsigned d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;   // hex digits per entry
   QString  crctabletype;
 
-  if (model_.width <= CHAR_BIT)
+  if (model_.width <= 8)
   {
     crctabletype = "uint8_t";
   }
-  else if (model_.width <= SHRT_BIT)
+  else if (model_.width <= 16)
   {
     crctabletype = "uint16_t";
   }
-  else if (model_.width <= WORD_BIT)
+  else if (model_.width <= 32)
   {
     crctabletype = "uint32_t";
   }
-  else if (model_.width <= LONG_BIT)
+  else if (model_.width <= 64)
   {
     crctabletype = "uint64_t";
   }
@@ -1986,7 +1987,7 @@ CrcSolver::getSlicingBy8LookupTableStr() const
   }
 
   ::process_model(const_cast<model_t*>(&model_));
-  ::crc_table_wordwise(const_cast<model_t*>(&model_));
+  ::crc_table_wordwise(const_cast<model_t*>(&model_), QSysInfo::ByteOrder, WORDBITS);
 
 
   lutstr += "static const ";
@@ -2265,7 +2266,7 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
 
   // generate the c and h file
   ::process_model(&model_);
-  ::crc_gen(&model_, algorithm, hfilehandle, cfilehandle, nullptr, tfilehandle);
+  ::crc_gen(&model_, algorithm, QSysInfo::ByteOrder, WORD_BIT, hfilehandle, cfilehandle);
   ::fprintf(tfilehandle, "\n" "    return 0;\n" "}\n");
 
   // cleanup
@@ -2459,7 +2460,7 @@ CrcSolver::calcHomogeneousCRC(const char*   data,
   }
   else
   {
-    ::crc_table_wordwise(&model_);
+    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
     crcval = ::crc_wordwise(&model_, 0, nullptr, 0);
     crcval = ::crc_wordwise(&model_, crcval, data, static_cast<std::size_t>(len));
   }

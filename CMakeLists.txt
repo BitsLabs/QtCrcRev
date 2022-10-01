@@ -141,10 +141,8 @@ add_definitions(${Qt5Concurrent_DEFINITIONS})
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${Qt5Widgets_EXECUTABLE_COMPILE_FLAGS}")
 
 #create macro for short file names
-if(NOT WIN32)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.cpp %.c, $(abspath $<))))\"'")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.c, $(abspath $<))))\"'")
-endif()
 
 # define log level
 add_definitions(-DLOG_LEVEL=spdlog::level::debug)
@@ -204,88 +202,3 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 #Link the executable to the Qt 5 widgets library.
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::Widgets Qt5::Concurrent spdlog::spdlog)
 
-if(WIN32)
-    ## define required dlls from Qt
-    if("${BUILD_PLATFORM_LOWER}" STREQUAL "win32")
-        if(DEFINED ENV{QT5_X86_PATH})
-            set(QT5_INSTALL_PATH $ENV{QT5_X86_PATH})
-        else()
-            message(FATAL_ERROR "Environment variable QT5_X86_PATH is not defined")
-        endif()
-    elseif ("${BUILD_PLATFORM_LOWER}" STREQUAL "x64")
-        if(DEFINED ENV{QT5_X64_PATH})
-            set(QT5_INSTALL_PATH $ENV{QT5_X64_PATH})
-        else()
-            message(FATAL_ERROR "Environment variable QT5_X64_PATH is not defined")
-        endif()
-    else()
-            message(FATAL_ERROR "Invalid BUILD_PLATFORM: ${BUILD_PLATFORM}")
-    endif()
-
-    if("${BUILD_TYPE_LOWER}" STREQUAL "debug")
-        set(QT5CORE_DLL Qt5Cored.dll)
-        set(Qt5GUI_DLL Qt5Guid.dll)
-        set(Qt5WIDGETS_DLL Qt5Widgetsd.dll)
-        set(Qt5NETWORK_DLL Qt5Networkd.dll)
-        set(QWINDOWS_DLL qwindowsd.dll)
-    else()
-        set(QT5CORE_DLL Qt5Core.dll)
-        set(Qt5GUI_DLL Qt5Gui.dll)
-        set(Qt5WIDGETS_DLL Qt5Widgets.dll)
-        set(Qt5NETWORK_DLL Qt5Network.dll)
-        set(QWINDOWS_DLL qwindows.dll)
-    endif()
-
-
-    ##### find all the required dlls from Qt and copy them to bin folder
-    set(QT5DLLS)
-    find_file(QT5COREDLL NAMES ${QT5CORE_DLL}
-              HINTS ${QT5_INSTALL_PATH}/bin)
-    if(DEFINED QT5COREDLL-NOTFOUND)
-    message(FATAL_ERROR "cannot find ${QT5CORE_DLL},make sure QT5_X86_PATH or QT5_X64_PATH is set correctly!")
-    endif()
-    list( APPEND QT5DLLS ${QT5COREDLL})
-
-    find_file(Qt5GUIDLL NAMES ${Qt5GUI_DLL}
-              HINTS ${QT5_INSTALL_PATH}/bin)
-    if(DEFINED Qt5GUIDLL-NOTFOUND)
-    message(FATAL_ERROR "cannot find ${Qt5GUI_DLL},make sure QT5_X86_PATH or QT5_X64_PATH is set correctly!")
-    endif()
-    list( APPEND QT5DLLS ${Qt5GUIDLL})
-
-
-    find_file(Qt5WIDGETSDLL NAMES ${Qt5WIDGETS_DLL}
-              HINTS ${QT5_INSTALL_PATH}/bin)
-    if(DEFINED Qt5WIDGETSDLL-NOTFOUND)
-    message(FATAL_ERROR "cannot find ${Qt5WIDGETS_DLL},make sure QT5_X86_PATH or QT5_X64_PATH is set correctly!")
-    endif()
-    list( APPEND QT5DLLS ${Qt5WIDGETSDLL})
-
-    find_file(Qt5NETWORKDLL NAMES ${Qt5NETWORK_DLL}
-              HINTS ${QT5_INSTALL_PATH}/bin)
-    if(DEFINED Qt5NETWORKDLL-NOTFOUND)
-    message(FATAL_ERROR "cannot find ${Qt5NETWORK_DLL},make sure QT5_X86_PATH or QT5_X64_PATH is set correctly!")
-    endif()
-    list( APPEND QT5DLLS ${Qt5NETWORKDLL})
-
-    find_file(QWINDOWSDLL NAMES ${QWINDOWS_DLL}
-              HINTS ${QT5_INSTALL_PATH}/plugins/platforms)
-    if(DEFINED QWINDOWSDLL-NOTFOUND)
-    message(FATAL_ERROR "cannot find ${QWINDOWS_DLL},make sure QT5_X86_PATH or QT5_X64_PATH is set correctly!")
-    endif()
-
-    add_custom_command(TARGET ${PROJECT_NAME}
-                       POST_BUILD
-                       COMMAND ${CMAKE_COMMAND} -E copy ${QT5DLLS} ${GLOBAL_OUTPUT_PATH}
-                       COMMAND ${CMAKE_COMMAND} -E make_directory ${GLOBAL_OUTPUT_PATH}/platforms
-                       COMMAND ${CMAKE_COMMAND} -E copy ${QWINDOWSDLL} ${GLOBAL_OUTPUT_PATH}/platforms
-    )
-endif(WIN32)
-
-if(NOT WIN32)
-# add_subdirectory(foss)
-endif()
-
-#if("${BUILD_TYPE_LOWER}" STREQUAL "debug")
-    add_subdirectory(tests)
-#endif()

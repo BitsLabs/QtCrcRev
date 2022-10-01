@@ -1,5 +1,5 @@
 /* model.c -- Generic CRC parameter model routines
- * Copyright (C) 2014, 2016, 2017 Mark Adler
+ * Copyright (C) 2014, 2016, 2017, 2020 Mark Adler
  * For conditions of distribution and use, see copyright notice in crcany.c.
  */
 
@@ -10,90 +10,30 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
-#if defined(_MSC_VER)
-#define strncasecmp _strnicmp
-#include <stdlib.h>
-static size_t getline(char **lineptr, size_t *n, FILE *stream);
-size_t getline(char **lineptr, size_t *n, FILE *stream) {
-  char *bufptr = NULL;
-  char *p = bufptr;
-  size_t size;
-  int c;
 
-  if (lineptr == NULL) {
-    return -1;
-  }
-  if (stream == NULL) {
-    return -1;
-  }
-  if (n == NULL) {
-    return -1;
-  }
-  bufptr = *lineptr;
-  size = *n;
-
-  c = fgetc(stream);
-  if (c == EOF) {
-    return -1;
-  }
-  if (bufptr == NULL) {
-    bufptr = malloc(128);
-    if (bufptr == NULL) {
-      return -1;
-    }
-    size = 128;
-  }
-  p = bufptr;
-  while (c != EOF) {
-    if ((p - bufptr) > (int)(size - 1)) {
-      size = size + 128;
-      bufptr = realloc(bufptr, size);
-      if (bufptr == NULL) {
-        return -1;
-      }
-    }
-    *p++ = c;
-    if (c == '\n') {
-      break;
-    }
-    c = fgetc(stream);
-  }
-
-  *p++ = '\0';
-  *lineptr = bufptr;
-  *n = size;
-
-  return p - bufptr - 1;
-}
-#endif
-
-
-/* Read one variable name and value from a string.  The format is name=value,
-   possibly preceded by white space, with the value ended by white space or the
-   end of the string.  White space is not permitted in the name, value, or
-   around the = sign.  Except that value can contain white space if it starts
-   with a double quote.  In that case, the value is taken from after the
-   initial double-quote to before the closing double quote.  A double-quote can
-   be included in the value with two adjacent double-quotes.  A double-quote in
-   a name or in a value when the first character isn't a double-quote is
-   treated like any other non-white-space character.  On return *str points
-   after the value, name is the zero-terminated name and value is the
-   zero-terminated value.  *str is modified to contain the zero-terminated name
-   and value.  read_vars() returns 1 on success, 0 on end of string, or -1 if
-   there was an error, such as no name, no "=", no value, or no closing quote.
-   If -1, *str is not modified, though *next and *value may be modified. */
-static int read_var(char **str, char **name, char **value)
-{
-    char *next, *copy;
-
-    /* skip any leading white space, check for end of string */
-    next = *str;
+// Read one variable name and value from a string.  The format is name=value,
+// possibly preceded by white space, with the value ended by white space or the
+// end of the string.  White space is not permitted in the name, value, or
+// around the = sign.  Except that value can contain white space if it starts
+// with a double quote.  In that case, the value is taken from after the
+// initial double-quote to before the closing double quote.  A double-quote can
+// be included in the value with two adjacent double-quotes.  A double-quote in
+// a name or in a value when the first character isn't a double-quote is
+// treated like any other non-white-space character.  On return *str points
+// after the value, name is the zero-terminated name and value is the
+// zero-terminated value.  *str is modified to contain the zero-terminated name
+// and value.  read_vars() returns 1 on success, 0 on end of string, or -1 if
+// there was an error, such as no name, no "=", no value, or no closing quote.
+// If -1, *str is not modified, though *next and *value may be modified.
+static int read_var(char **str, char **name, char **value) {
+    // Skip any leading white space, check for end of string.
+    char *next = *str;
     while (isspace(*next))
         next++;
     if (*next == 0)
         return 0;
 
-    /* get name */
+    // Get name.
     *name = next;
     while (*next && !isspace(*next) && *next != '=')
         next++;
@@ -101,16 +41,16 @@ static int read_var(char **str, char **name, char **value)
         return -1;
     *next++ = 0;
 
-    /* get value */
+    // Get value.
     if (*next == '"') {
-        /* get quoted value */
+        // Get quoted value.
         *value = ++next;
         next = strchr(next, '"');
         if (next == NULL)
             return -1;
 
-        /* handle embedded quotes */
-        copy = next;
+        // Handle embedded quotes.
+        char *copy = next;
         while (next[1] == '"') {
             next++;
             do {
@@ -122,7 +62,7 @@ static int read_var(char **str, char **name, char **value)
         }
     }
     else {
-        /* get non-quoted value */
+        // Get non-quoted value.
         *value = next;
         while (*next && !isspace(*next))
             next++;
@@ -130,20 +70,20 @@ static int read_var(char **str, char **name, char **value)
             return -1;
     }
 
-    /* skip terminating character if not end of string, terminate value */
+    // Skip terminating character if not end of string, terminate value.
     if (*next)
         *next++ = 0;
 
-    /* return updated string location */
+    // Return updated string location.
     *str = next;
     return 1;
 }
 
-/* Shift left a double-word quantity by n bits: r = a << n, 0 < n < WORDBITS.
-   Return NULL from the enclosing function on overflow.  rh and rl must be
-   word_t lvalues.  It is allowed for a to be r, shifting in place.  ah and al
-   are each used twice in this macro, so beware of side effects.  WORDBITS is
-   the number of bits in a word_t, which must be an unsigned integer type. */
+// Shift left a double-word quantity by n bits: r = a << n, 0 < n < WORDBITS.
+// Return NULL from the enclosing function on overflow.  rh and rl must be
+// word_t lvalues.  It is allowed for a to be r, shifting in place.  ah and al
+// are each used twice in this macro, so beware of side effects.  WORDBITS is
+// the number of bits in a word_t, which must be an unsigned integer type.
 #define SHLO(rh, rl, ah, al, n) \
     do { \
         if ((word_t)(ah) >> (WORDBITS - (n))) \
@@ -152,13 +92,12 @@ static int read_var(char **str, char **name, char **value)
         rl = (word_t)(al) << (n); \
     } while (0)
 
-/* Add two double-word quantities: r += a.  Return NULL from the enclosing
-   function on overflow.  rh and rl must be word_t lvalues.  Note that rh and
-   rl are referenced more than once, so beware of side effects. */
+// Add two double-word quantities: r += a.  Return NULL from the enclosing
+// function on overflow.  rh and rl must be word_t lvalues.  Note that rh and
+// rl are referenced more than once, so beware of side effects.
 #define ADDO(rh, rl, ah, al) \
     do { \
-        word_t t; \
-        t = rh; \
+        word_t t = rh; \
         rh += (ah); \
         if (rh < t) \
             return NULL; \
@@ -168,31 +107,29 @@ static int read_var(char **str, char **name, char **value)
             return NULL; \
     } while (0)
 
-/* Convert a string of digits to a double-word unsigned integer, that is, two
-   word_t unsigned integers making up a single unsigned integer with twice as
-   many bits.  If the string starts with "0x" or "0X", consider the string to
-   be hexadecimal.  If it starts with "0", consider it to be octal.  Otherwise
-   consider it to be decimal. If the string starts with "-", return the two's
-   complement of the number that follows. Return a pointer to the first
-   character in the string that is not a valid digit, or the end of the string
-   if all were valid.  If the provided digits result in an overflow of the
-   double-length integer, then NULL is returned.  If NULL is returned, *high
-   and *low are unaltered. */
-static char *strtobig(char *str, word_t *high, word_t *low)
-{
-    unsigned neg = 0;   /* true if "-" prefix */
-    unsigned k;         /* base, then digits */
-    word_t nh, nl;      /* double-length number accumulated */
-    word_t th, tl;      /* temporary double-length number */
+// Convert a string of digits to a double-word unsigned integer, that is, two
+// word_t unsigned integers making up a single unsigned integer with twice as
+// many bits.  If the string starts with "0x" or "0X", consider the string to
+// be hexadecimal.  If it starts with "0", consider it to be octal.  Otherwise
+// consider it to be decimal. If the string starts with "-", return the two's
+// complement of the number that follows. Return a pointer to the first
+// character in the string that is not a valid digit, or the end of the string
+// if all were valid.  If the provided digits result in an overflow of the
+// double-length integer, then NULL is returned.  If NULL is returned, *high
+// and *low are unaltered.
+static char *strtobig(char *str, word_t *high, word_t *low) {
+    unsigned neg = 0;   // true if "-" prefix
+    word_t nh, nl;      // double-length number accumulated
+    word_t th, tl;      // temporary double-length number
 
-    /* look for minus sign */
+    // Look for minus sign.
     if (*str == '-') {
         str++;
         neg = 1;
     }
 
-    /* determine base from prefix */
-    k = 10;
+    // Determine base from prefix.
+    unsigned k = 10;
     if (*str == '0') {
         str++;
         k = 8;
@@ -202,7 +139,7 @@ static char *strtobig(char *str, word_t *high, word_t *low)
         }
     }
 
-    /* accumulate digits until a non-digit */
+    // Accumulate digits until a non-digit.
     nh = nl = 0;
     switch (k) {
         case 8:
@@ -215,10 +152,10 @@ static char *strtobig(char *str, word_t *high, word_t *low)
         case 10:
             while (*str >= '0' && *str <= '9') {
                 k = *str++ - '0';
-                SHLO(nh, nl, nh, nl, 1);        /* n <<= 1 */
-                SHLO(th, tl, nh, nl, 2);        /* t = n << 2 */
-                ADDO(nh, nl, th, tl);           /* n += t */
-                ADDO(nh, nl, 0, k);             /* n += k */
+                SHLO(nh, nl, nh, nl, 1);        // n <<= 1
+                SHLO(th, tl, nh, nl, 2);        // t = n << 2
+                ADDO(nh, nl, th, tl);           // n += t
+                ADDO(nh, nl, 0, k);             // n += k
             }
             break;
         case 16:
@@ -231,23 +168,22 @@ static char *strtobig(char *str, word_t *high, word_t *low)
             }
     }
 
-    /* if negative, negate */
+    // If negative, negate.
     if (neg) {
         nl = ~nl + 1;
         nh = ~nh + (nl == 0 ? 1 : 0);
     }
 
-    /* return result and string position after number */
+    // Return result and string position after number.
     *high = nh;
     *low = nl;
     return str;
 }
 
-/* Check that high:low bits above width bits are either all zeros or all ones.
-   If they are all ones, make them all zeros.  Return true if those bits were
-   not all zeros or all ones. */
-static int normal_big(word_t *low, word_t *high, unsigned width)
-{
+// Check that high:low bits above width bits are either all zeros or all ones.
+// If they are all ones, make them all zeros.  Return true if those bits were
+// not all zeros or all ones.
+static int normal_big(word_t *low, word_t *high, unsigned width) {
     const word_t ones = (word_t)0 - 1;
     word_t mask_lo = width < WORDBITS ? ones << width : 0;
     word_t mask_hi = width <= WORDBITS ? ones :
@@ -265,7 +201,7 @@ static int normal_big(word_t *low, word_t *high, unsigned width)
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Masks for parameters. */
+// Masks for parameters.
 #define WIDTH 1
 #define POLY 2
 #define INIT 4
@@ -277,24 +213,34 @@ static int normal_big(word_t *low, word_t *high, unsigned width)
 #define NAME 256
 #define ALL (WIDTH|POLY|INIT|REFIN|REFOUT|XOROUT|CHECK|RES|NAME)
 
-/* See model.h. */
-int read_model(model_t *model, char *str)
-{
-    int ret;
-    char *name, *value, *end;
-    size_t n, k;
-    unsigned got, bad, rep;
-    char *unk;
-    word_t hi, lo;
+// A strncmp() that ignores case, like POSIX strncasecmp().
+static int strncmpi(char const *s1, char const *s2, size_t n) {
+    unsigned char const *a = (unsigned char const *)s1,
+                        *b = (unsigned char const *)s2;
+    for (size_t i = 0; i < n; i++) {
+        int diff = tolower(a[i]) - tolower(b[i]);
+        if (diff != 0)
+            return diff;
+        if (a[i] == 0)
+            break;
+    }
+    return 0;
+}
 
-    /* read name=value pairs from line */
-    got = bad = rep = 0;
-    unk = NULL;
+// See model.h.
+int read_model(model_t *model, char *str, int lenient) {
+    // Read name=value pairs from line.
+    unsigned got = 0, bad = 0, rep = 0;
+    char *unk = NULL;
     model->name = NULL;
+    int ret;
+    char *name, *value;
     while ((ret = read_var(&str, &name, &value)) == 1) {
-        n = strlen(name);
-        k = strlen(value);
-        if (strncasecmp(name, "width", n) == 0) {
+        size_t n = strlen(name);
+        size_t k = strlen(value);
+        word_t hi, lo;
+        char *end;
+        if (strncmpi(name, "width", n) == 0) {
             if (got & WIDTH) {
                 rep |= WIDTH;
                 continue;
@@ -303,10 +249,10 @@ int read_model(model_t *model, char *str)
                 bad |= WIDTH;
                 continue;
             }
-            model->width = (unsigned short)lo;
+            model->width = lo;
             got |= WIDTH;
         }
-        else if (strncasecmp(name, "poly", n) == 0) {
+        else if (strncmpi(name, "poly", n) == 0) {
             if (got & POLY) {
                 rep |= POLY;
                 continue;
@@ -319,7 +265,7 @@ int read_model(model_t *model, char *str)
             model->poly_hi = hi;
             got |= POLY;
         }
-        else if (strncasecmp(name, "init", n) == 0) {
+        else if (strncmpi(name, "init", n) == 0) {
             if (got & INIT) {
                 rep |= INIT;
                 continue;
@@ -332,33 +278,33 @@ int read_model(model_t *model, char *str)
             model->init_hi = hi;
             got |= INIT;
         }
-        else if (strncasecmp(name, "refin", n) == 0) {
+        else if (strncmpi(name, "refin", n) == 0) {
             if (got & REFIN) {
                 rep |= REFIN;
                 continue;
             }
-            if (strncasecmp(value, "true", k) &&
-                    strncasecmp(value, "false", k)) {
+            if (strncmpi(value, "true", k) &&
+                strncmpi(value, "false", k)) {
                 bad |= REFIN;
                 continue;
             }
             model->ref = *value == 't' ? 1 : 0;
             got |= REFIN;
         }
-        else if (strncasecmp(name, "refout", n < 4 ? 4 : n) == 0) {
+        else if (strncmpi(name, "refout", n < 4 ? 4 : n) == 0) {
             if (got & REFOUT) {
                 rep |= REFOUT;
                 continue;
             }
-            if (strncasecmp(value, "true", k) &&
-                    strncasecmp(value, "false", k)) {
+            if (strncmpi(value, "true", k) &&
+                strncmpi(value, "false", k)) {
                 bad |= REFOUT;
                 continue;
             }
             model->rev = *value == 't' ? 1 : 0;
             got |= REFOUT;
         }
-        else if (strncasecmp(name, "xorout", n) == 0) {
+        else if (strncmpi(name, "xorout", n) == 0) {
             if (got & XOROUT) {
                 rep |= XOROUT;
                 continue;
@@ -371,7 +317,7 @@ int read_model(model_t *model, char *str)
             model->xorout_hi = hi;
             got |= XOROUT;
         }
-        else if (strncasecmp(name, "check", n) == 0) {
+        else if (strncmpi(name, "check", n) == 0) {
             if (got & CHECK) {
                 rep |= CHECK;
                 continue;
@@ -384,7 +330,7 @@ int read_model(model_t *model, char *str)
             model->check_hi = hi;
             got |= CHECK;
         }
-        else if (strncasecmp(name, "residue", n < 3 ? 3 : n) == 0) {
+        else if (strncmpi(name, "residue", n < 3 ? 3 : n) == 0) {
             if (got & RES) {
                 rep |= RES;
                 continue;
@@ -397,7 +343,7 @@ int read_model(model_t *model, char *str)
             model->res_hi = hi;
             got |= RES;
         }
-        else if (strncasecmp(name, "name", n) == 0) {
+        else if (strncmpi(name, "name", n) == 0) {
             if (got & NAME) {
                 rep |= NAME;
                 continue;
@@ -412,7 +358,7 @@ int read_model(model_t *model, char *str)
             unk = name;
     }
 
-    /* provide defaults for some parameters */
+    // Provide defaults for some parameters.
     if ((got & INIT) == 0) {
         model->init = 0;
         model->init_hi = 0;
@@ -436,8 +382,12 @@ int read_model(model_t *model, char *str)
         model->res_hi = 0;
         got |= RES;
     }
+    if (lenient && (got & CHECK) == 0) {
+        model->check = 0;
+        got |= CHECK;
+    }
 
-    /* check for parameter values out of range */
+    // Check for parameter values out of range.
     if (got & WIDTH) {
         if (model->width < 1 || model->width > WORDBITS*2)
             bad |= WIDTH;
@@ -459,8 +409,8 @@ int read_model(model_t *model, char *str)
         }
     }
 
-    /* issue error messages for noted problems (this section can be safely
-       removed if error messages are not desired) */
+    // Issue error messages for noted problems (this section can be safely
+    // removed if error messages are not desired).
     if (ret == -1)
         fprintf(stderr, "bad syntax (not 'parm=value') at: '%s'\n", str);
     else {
@@ -469,28 +419,27 @@ int read_model(model_t *model, char *str)
         name = model->name == NULL ? "<no name>" : model->name;
         if (unk != NULL)
             fprintf(stderr, "%s: unknown parameter %s\n", name, unk);
-        for (n = rep, k = 0; n; n >>= 1, k++)
+        for (size_t n = rep, k = 0; n; n >>= 1, k++)
             if (n & 1)
                 fprintf(stderr, "%s: %s repeated\n", name, parm[k]);
-        for (n = bad, k = 0; n; n >>= 1, k++)
+        for (size_t n = bad, k = 0; n; n >>= 1, k++)
             if (n & 1)
                 fprintf(stderr, "%s: %s out of range\n", name, parm[k]);
-        for (n = (got ^ ALL) & ~bad, k = 0; n; n >>= 1, k++)
+        for (size_t n = (got ^ ALL) & ~bad, k = 0; n; n >>= 1, k++)
             if (n & 1)
                 fprintf(stderr, "%s: %s missing\n", name, parm[k]);
     }
 
-    /* return error if model not fully specified and valid */
+    // Return error if model not fully specified and valid.
     if (ret == -1 || unk != NULL || rep || bad || got != ALL)
         return 1;
 
-    /* all good */
+    // All good.
     return 0;
 }
 
-/* See model.h. */
-word_t reverse(word_t x, unsigned n)
-{
+// See model.h.
+word_t reverse(word_t x, unsigned n) {
     if (n == 1)
         return x & 1;
     if (n == 2)
@@ -537,17 +486,14 @@ word_t reverse(word_t x, unsigned n)
     return n < 2*WORDBITS ? reverse(x, WORDBITS) << (n - WORDBITS) : 0;
 }
 
-/* See model.h. */
-void reverse_dbl(word_t *hi, word_t *lo, unsigned n)
-{
-    word_t tmp;
-
+// See model.h.
+void reverse_dbl(word_t *hi, word_t *lo, unsigned n) {
     if (n <= WORDBITS) {
         *lo = reverse(*lo, n);
         *hi = 0;
     }
     else {
-        tmp = reverse(*lo, WORDBITS);
+        word_t tmp = reverse(*lo, WORDBITS);
         *lo = reverse(*hi, n - WORDBITS);
         if (n < WORDBITS*2) {
             *lo |= tmp << (n - WORDBITS);
@@ -558,9 +504,8 @@ void reverse_dbl(word_t *hi, word_t *lo, unsigned n)
     }
 }
 
-/* See model.h. */
-void process_model(model_t *model)
-{
+// See model.h.
+void process_model(model_t *model) {
     if (model->ref)
         reverse_dbl(&model->poly_hi, &model->poly, model->width);
     if (model->rev)
@@ -570,28 +515,53 @@ void process_model(model_t *model)
     model->rev ^= model->ref;
 }
 
-/* See model.h. */
-ssize_t getcleanline(char **line, size_t *size, FILE *in)
-{
-    ssize_t len, n, k;
-    char *ln;
+// Like POSIX getline().
+ptrdiff_t fgetline(char **line, size_t *size, FILE *in) {
+    if (*line == NULL || *size == 0) {
+        free(*line);
+        *line = malloc(1);
+        if (*line == NULL)
+            return -1;
+        *size = 1;
+    }
+    int ch;
+    size_t len = 0;
+    while ((ch = getc(in)) != EOF) {
+        if (len + 1 >= *size) {
+            size_t more = *size << 1;
+            void *mem = realloc(*line, more);
+            if (mem == NULL)
+                return -1;
+            *line = mem;
+            *size = more;
+        }
+        (*line)[len++] = ch;
+        if (ch == '\n')
+            break;
+    }
+    (*line)[len] = 0;
+    ptrdiff_t ret = len;
+    return ret < 1 ? -1 : ret;
+}
 
-    /* get a line, return -1 on EOF or error */
-    len = getline(line, size, in);    /* POSIX function */
+// See model.h.
+ptrdiff_t getcleanline(char **line, size_t *size, FILE *in) {
+    // Get a line, return -1 on EOF or error.
+    ptrdiff_t len = fgetline(line, size, in);
     if (len == -1)
         return -1;
 
-    /* delete any embedded nulls */
-    ln = *line;
-    n = 0;
+    // Delete any embedded nulls.
+    char *ln = *line;
+    ptrdiff_t n = 0;
     while (n < len && ln[n])
         n++;
-    k = n;
+    ptrdiff_t k = n;
     while (++n < len)
         if (ln[n])
             ln[k++] = ln[n];
 
-    /* delete any trailing space */
+    // Delete any trailing space.
     while (k && isspace(ln[k - 1]))
         k--;
     ln[k] = 0;

@@ -1,277 +1,201 @@
-/*
-  crcgen version 1.7, 23 December 2017
-
-  Copyright (C) 2016, 2017 Mark Adler
-
-  This software is provided 'as-is', without any express or implied
-  warranty.  In no event will the authors be held liable for any damages
-  arising from the use of this software.
-
-  Permission is granted to anyone to use this software for any purpose,
-  including commercial applications, and to alter it and redistribute it
-  freely, subject to the following restrictions:
-
-  1. The origin of this software must not be misrepresented; you must not
-     claim that you wrote the original software. If you use this software
-     in a product, an acknowledgment in the product documentation would be
-     appreciated but is not required.
-  2. Altered source versions must be plainly marked as such, and must not be
-     misrepresented as being the original software.
-  3. This notice may not be removed or altered from any source distribution.
-
-  Mark Adler
-  madler@alumni.caltech.edu
-*/
-
-/* Version history:
-   1.0  17 Jul 2016  First version (bit-wise and byte-wise only)
-   1.1  18 Jul 2016  Improve generated code
-   1.2  22 Jul 2016  Add word-wise code generation
-                     Define WORD_BIT and LONG_BIT for non-posix-compliant
-                     Add comments in .h files with architecture assumptions
-                     Add random data testing from middle to middle of words
-                     Test CRC header files as well
-                     Use word table for byte table when possible
-   1.3  24 Jul 2016  Build xorout into the tables
-                     Use word table for byte table for 8-bit or less CRCs
-                     Avoid use of uintmax_t outside loop for little endian
-                     Improve bit reverse function
-   1.4  30 Jul 2016  Avoid generating byte-wise table twice in crcgen
-                     Fix a bug in word-wise table generation
-                     Use void * type to pass crc data
-                     Use x = ~x instead of x ^= 0xff... where appropriate
-   1.5  23 Oct 2016  Improve use of data types and C99 compatibility
-   1.6  11 Feb 2017  Add creation of remaining bits function (_rem)
-                     Improve the generated comments and prototypes
-   1.7  23 Dec 2017  Update to the latest CRC catalog
-                     Minor improvements to code generation
+/* crcgen.c -- Generate CRC code
+ * Copyright (C) 2014, 2016, 2017, 2020 Mark Adler
+ * For conditions of distribution and use, see copyright notice in crcany.c.
  */
 
-/* Generate C code to compute the given CRC. This generates code that will work
-   with the architecture and compiler that it is being run on. */
-#ifndef BUILD_SUMX
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
-#include <ctype.h>
-#include <errno.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
-#include "model.h"
 #include "crc.h"
-#else
 #include "crcgen.h"
-#endif
 
-#ifndef BUILD_SUMX
-// Define WORD_BIT and LONG_BIT for a non-POSIX-compliant limit.h. Also define
-// similar constants SHRT_BIT and INTMAX_BIT.
-#ifndef SHRT_BIT
-#  if SHRT_MAX == 127
-#    define SHRT_BIT 8
-#  elif SHRT_MAX == 32767
-#    define SHRT_BIT 16
-#  elif SHRT_MAX == 2147483647
-#    define SHRT_BIT 32
-#  elif SHRT_MAX == 9223372036854775807
-#    define SHRT_BIT 64
-#  else
-#    error Unexpected integer size
-#  endif
-#endif
-#ifndef WORD_BIT
-#  if INT_MAX == 32767
-#    define WORD_BIT 16
-#  elif INT_MAX == 2147483647
-#    define WORD_BIT 32
-#  elif INT_MAX == 9223372036854775807
-#    define WORD_BIT 64
-#  else
-#    error Unexpected integer size
-#  endif
-#endif
-#ifndef LONG_BIT
-#  if LONG_MAX == 32767
-#    define LONG_BIT 16
-#  elif LONG_MAX == 2147483647
-#    define LONG_BIT 32
-#  elif LONG_MAX == 9223372036854775807
-#    define LONG_BIT 64
-#  else
-#    error Unexpected integer size
-#  endif
-#endif
-#ifndef INTMAX_BIT
-#  if INTMAX_MAX == 32767
-#    define INTMAX_BIT 16
-#  elif INTMAX_MAX == 2147483647
-#    define INTMAX_BIT 32
-#  elif INTMAX_MAX == 9223372036854775807
-#    define INTMAX_BIT 64
-#  else
-#    error Unexpected integer size
-#  endif
-#endif
-#endif
 // printf() directive to print a uintmax_t in hexadecimal (e.g. "llx" or "jx").
 #define X PRIxMAX
 
 // Maximum line length (not including new line character) for printing tables.
 #define COLS 84
 
-// Generate the header and code for the CRC described in model, writing to head
-// and code respectively. This assumes that the code will be compiled on the
-// same architecture that this is running on, for the purpose of selecting word
-// sizes and endianess. name is the prefix used for all externally visible
-// names in the source files. Test code is written to test, which consists of a
-// computation of the CRC of "123456789" (nine bytes), and a comparison to the
-// check value. If the check value does not match the computed CRC, then the
-// generated code prints an error to stderr.
-#ifndef BUILD_SUMX
-static
-#endif
-void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
-                    FILE *defs, FILE *test) {
-    // provide usage information in the header, and make sure size_t is defined
+// Mask value below which to print in decimal in generated code.
+#define DEC 10
+
+// See crcgen.h.
+int rev_gen(int bits, FILE *src) {
+    // Check for a valid argument.
+    if (bits < 2 || bits > 64)
+        return 1;
+
+    // Pick the argument and return type.
+    char *type;
+    if (bits <= 8)
+        type = "uint8_t";
+    else if (bits <= 16)
+        type = "uint16_t";
+    else if (bits <= 32)
+        type = "uint32_t";
+    else
+        type = "uint64_t";
+
+    // Open function with header.
+    fprintf(src,
+            "\n"
+            "static inline %s revlow%d(%s val) {\n",
+            type, bits, type);
+
+    // Pick optimal approach, based on counting arithmetic operations. For some
+    // values of bits, it is fewer operations to reverse the next power of two
+    // bits, and then shift down.
+    int down = 0;
+    if (bits == 31) {
+        down = 1;
+        bits = 32;
+    }
+    else if (bits == 47 || bits == 55 || bits == 59 || bits == 61 ||
+             bits == 62 || bits == 63) {
+        down = 64 - bits;
+        bits = 64;
+    }
+
+    // Mask of the low bits bits.
+    uintmax_t all = (((uintmax_t)1 << (bits - 1)) << 1) - 1;
+
+    // Generate shift, mask, and combine operations.
+    uintmax_t kept = 0;         // accumulator of the kept middle bits
+    uintmax_t mask = all;       // mask for left shift at each step
+    do {
+        // Bits becomes the number of bits in each segment that is moved, and
+        // mid becomes 1 if there is a middle bit between segments to keep --
+        // the amount to shift becomes bits + mid.
+        int mid = bits & 1;
+        bits >>= 1;
+
+        if (mid) {
+            // Compute the locations of the new middle bits.
+            uintmax_t keep = (mask >> bits) ^ (mask >> (bits + 1));
+
+            // Create or update mid variable in generated code with middle bits
+            // to keep.
+            if (kept)
+                fprintf(src,
+            "    mid |=");                              // update middle bits
+            else
+                fprintf(src,
+            "    %s mid =", type);                      // save middle bits
+            if (keep < DEC)
+                fprintf(src, " val & %ju;\n", keep);
+            else
+                fprintf(src, " val & 0x%jx;\n", keep);
+
+            // kept is the accumuation of middle bits so far.
+            kept |= keep;
+        }
+
+        // Update mask with the bits to keep for the left shift.
+        mask ^= mask >> (bits + mid);
+
+        // Compute the masks for the left and right shifts, removing the middle
+        // bits.
+        uintmax_t left = mask & ~kept;
+        uintmax_t right = all ^ kept ^ left;
+
+        // Update the value in the generated code with the masked shifts.
+        if (right < DEC)
+            fprintf(src,
+            "    val = ((val >> %d) & %ju) | ", bits + mid, right);
+        else
+            fprintf(src,
+            "    val = ((val >> %d) & 0x%jx) | ", bits + mid, right);
+        if (left < DEC)
+            fprintf(src, "((val << %d) & %ju);\n", bits + mid, left);
+        else
+            fprintf(src, "((val << %d) & 0x%jx);\n", bits + mid, left);
+    } while (bits > 1);
+
+    // Finish with returned value and close function.
+    if (down)
+        fprintf(src,
+            "    return val >> %d;\n}\n", down);
+    else
+        fputs(kept ?
+            "    return val | mid;\n"
+            "}\n" :
+            "    return val;\n"
+            "}\n", src);
+    return 0;
+}
+
+// See crcgen.h.
+int crc_gen(model_t *model, char *name,
+                   unsigned little, unsigned word_bits,
+                   FILE *head, FILE *code) {
+    // Check input -- if invalid, do nothing.
+    if ((word_bits != 32 && word_bits != 64) || model->width > word_bits)
+        return 1;
+
+    // Select the unsigned integer type to be used for CRC calculations.
+    char *crc_type;
+    unsigned crc_bits;
+    if (model->width <= 8) {
+        crc_type = "uint8_t";
+        crc_bits = 8;
+    }
+    else if (model->width <= 16) {
+        crc_type = "uint16_t";
+        crc_bits = 16;
+    }
+    else if (model->width <= 32) {
+        crc_type = "uint32_t";
+        crc_bits = 32;
+    }
+    else {
+        crc_type = "uint64_t";
+        crc_bits = 64;
+    }
+
+    // Set the unsigned integer type to be used internally by word-wise CRC
+    // calculation routines -- this size is fetched from memory and
+    // exlusive-ored to the CRC at each step of the word-wise calculation.
+    char *word_type = word_bits == 32 ? "uint32_t" : "uint64_t";
+    unsigned word_bytes = word_bits >> 3;
+    unsigned word_shift = word_bytes == 4 ? 2 : 3;
+
+    // Provide usage information in the header, and define the integer types.
     fprintf(head,
-        "// The _bit, _byte, and _word routines return the CRC of the len bytes at mem,\n"
-        "// applied to the previous CRC value, crc. If mem is NULL, then the other\n"
-        "// arguments are ignored, and the initial CRC, i.e. the CRC of zero bytes, is\n"
-        "// returned. Those routines will all return the same result, differing only in\n"
-        "// speed and code complexity. The _rem routine returns the CRC of the remaining\n"
-        "// bits in the last byte, for when the number of bits in the message is not a\n"
-        "// multiple of eight. The %s bits bits of the low byte of val are applied to\n"
-        "// crc. bits must be in 0..8.\n"
+        "// The _bit, _byte, and _word routines return the CRC of the len\n"
+        "// bytes at mem, applied to the previous CRC value, crc. If mem is\n"
+        "// NULL, then the other arguments are ignored, and the initial CRC,\n"
+        "// i.e. the CRC of zero bytes, is returned. Those routines will all\n"
+        "// return the same result, differing only in speed and code\n"
+        "// complexity. The _rem routine returns the CRC of the remaining\n"
+        "// bits in the last byte, for when the number of bits in the\n"
+        "// message is not a multiple of eight. The %s bits bits of the low\n"
+        "// byte of val are applied to crc. bits must be in 0..8.\n"
         "\n"
-#ifdef BUILD_SUMX
         "#include <stddef.h>\n"
         "#include <stdint.h>\n", model->ref ? "low" : "high");
-#else
-        "#include <stddef.h>\n", model->ref ? "low" : "high");
-#endif
-    // select the unsigned integer type to be used for CRC calculations
-    char *crc_t;
-    unsigned crc_t_bit;
 
-#ifdef BUILD_SUMX
-    char *crc_table_t;
-    unsigned crc_table_t_bit;
-
-    if (model->width <= CHAR_BIT) {
-        crc_t = "uint8_t";
-        crc_t_bit = CHAR_BIT;
-        crc_table_t = "uint8_t";
-        crc_table_t_bit = CHAR_BIT;
-    }
-    else if (model->width <= SHRT_BIT) {
-        crc_t = "uint16_t";
-        crc_t_bit = SHRT_BIT;
-        crc_table_t = "uint16_t";
-        crc_table_t_bit = SHRT_BIT;
-    }
-    else
-#endif
-    if (model->width <= WORD_BIT) {
-#ifdef BUILD_SUMX
-        crc_t = "uint32_t";
-        crc_t_bit = WORD_BIT;
-        crc_table_t = "uint32_t";
-        crc_table_t_bit = WORD_BIT;
-#else
-        crc_t = "unsigned";
-        crc_t_bit = WORD_BIT;
-#endif
-    }
-    else if (model->width <= LONG_BIT) {
-#ifdef BUILD_SUMX
-        crc_t = "uint64_t";
-        crc_t_bit = LONG_BIT;
-        crc_table_t = "uint64_t";
-        crc_table_t_bit = LONG_BIT;
-#else
-        crc_t = "unsigned long";
-        crc_t_bit = LONG_BIT;
-#endif
-    }
-    else {
-        fputs(
-        "#include <stdint.h>\n", head);
-        crc_t = "uintmax_t";
-        crc_t_bit = INTMAX_BIT;
-#ifdef BUILD_SUMX
-        crc_table_t = "uintmax_t";
-        crc_table_t_bit = INTMAX_BIT;
-#endif
-    }
-
-
-#ifndef BUILD_SUMX
-    // select the unsigned integer type to be used for table entries
-    char *crc_table_t;
-    unsigned crc_table_t_bit;
-    if (model->width <= CHAR_BIT) {
-        crc_table_t = "unsigned char";
-        crc_table_t_bit = CHAR_BIT;
-    }
-    else if (model->width <= SHRT_BIT) {
-        crc_table_t = "unsigned short";
-        crc_table_t_bit = SHRT_BIT;
-    }
-    else {
-        crc_table_t = crc_t;
-        crc_table_t_bit = crc_t_bit;
-    }
-#endif
-    // include the header in the code
+    // Include that header in the code.
     fprintf(code,
-        "#include <stdint.h>\n"
         "#include \"%s.h\"\n", name);
+    if (model->back == -1)
+        fputs(
+        "#include <assert.h>\n", code);
 
-    // function to reverse the low model->width bits, if needed (unlikely)
-    if (model->rev) {
-        fprintf(code,
-        "\n"
-        "static inline %s revlow(%s crc) {\n", crc_t, crc_t);
-        unsigned dist = crc_table_t_bit;
-        uintmax_t mask = (((uintmax_t)1 << (dist - 1)) << 1) - 1;
-        uintmax_t pick = mask;
-        while (dist >>= 1) {
-            pick ^= pick << dist;
-            fprintf(code,
-        "    crc = ((crc >> %u) & %#"X") + ((crc << %u) & %#"X");\n",
-                    dist, pick & mask, dist, ~pick & mask);
-        }
-        if (crc_table_t_bit != model->width)
-            fprintf(code,
-        "    return crc >> %u;\n"
-        "}\n", crc_table_t_bit - model->width);
-        else
-            fputs(
-        "    return crc;\n"
-        "}\n", code);
-    }
+    // Function to reverse the low model->width bits, if needed (unlikely).
+    if (model->rev)
+        rev_gen(model->width, code);
 
-    // bit-wise CRC calculation function
+    // Bit-wise CRC calculation function.
     fprintf(head,
         "\n"
         "// Compute the CRC a bit at a time.\n"
         "%s %s_bit(%s crc, void const *mem, size_t len);\n",
-            crc_t, name, crc_t);
+            crc_type, name, crc_type);
     fprintf(code,
         "\n"
-        "// This code assumes that %s is %u bytes.\n"
-        "\n"
-        "%s %s_bit(%s crc, void const *mem, size_t len)\n"
-        "{\n"
+        "%s %s_bit(%s crc, void const *mem, size_t len) {\n"
         "    unsigned char const *data = mem;\n"
-        "\n"
         "    if (data == NULL)\n"
-        "    {\n"
-        "        return %#"X";\n"
-        "    }\n",
-            crc_t, crc_t_bit >> 3, crc_t, name, crc_t, model->init);
+        "        return %#"X";\n", crc_type, name, crc_type, model->init);
     if (model->xorout) {
         if (model->xorout == ONES(model->width))
             fputs(
@@ -281,28 +205,25 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
         "    crc ^= %#"X";\n", model->xorout);
         }
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
     if (model->ref) {
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
         fprintf(code,
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc ^= *(data++);\n"
-        "\n"
-        "        for (unsigned k = 0; k < 8; k++)\n"
-        "        {\n"
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc ^= data[i];\n"
+        "        for (unsigned k = 0; k < 8; k++) {\n"
         "            crc = crc & 1 ? (crc >> 1) ^ %#"X" : crc >> 1;\n"
         "        }\n"
-        "    }\n\n", model->poly);
+        "    }\n", model->poly);
         if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
+            fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
         if (model->xorout) {
-            if (model->xorout == ONES(model->width) && crc_t_bit == model->width)
+            if (model->xorout == ONES(model->width) &&
+                crc_bits == model->width)
                 fputs(
         "    crc = ~crc;\n", code);
             else
@@ -315,50 +236,40 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
             fprintf(code,
         "    crc <<= %u;\n", 8 - model->width);
         fprintf(code,
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc ^= *(data++);\n"
-        "\n"
-        "        for (unsigned k = 0; k < 8; k++)\n"
-        "        {\n"
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc ^= data[i];\n"
+        "        for (unsigned k = 0; k < 8; k++) {\n"
         "            crc = crc & 0x80 ? (crc << 1) ^ %#"X" : crc << 1;\n"
         "        }\n"
-        "    }\n\n", model->poly << (8 - model->width));
+        "    }\n", model->poly << (8 - model->width));
+        if (model->xorout) {
+            if (model->xorout == ONES(model->width) && !model->rev)
+                fputs(
+        "    crc = ~crc;\n", code);
+            else
+                fprintf(code,
+        "    crc ^= %#"X";\n", model->xorout << (8 - model->width));
+        }
         if (model->width < 8)
             fprintf(code,
         "    crc >>= %u;\n", 8 - model->width);
         if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
-        if (model->xorout) {
-            if (model->xorout == ONES(model->width) && !model->rev)
-                fputs(
-        "    crc = ~crc;\n", code);
-            else
-                fprintf(code,
-        "    crc ^= %#"X";\n", model->xorout);
-        }
-        if (!model->rev)
             fprintf(code,
-        "    crc &= %#"X";\n", ONES(model->width));
+        "    crc = revlow%d(crc);\n", model->width);
     }
     else {
         fprintf(code,
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc ^= (%s)(*(data++)) << %u;\n"
-        "\n"
-        "        for (unsigned k = 0; k < 8; k++)\n"
-        "        {\n"
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc ^= (%s)data[i] << %u;\n"
+        "        for (unsigned k = 0; k < 8; k++) {\n"
         "            crc = crc & %#"X" ? (crc << 1) ^ %#"X" : crc << 1;\n"
-        "        }\n\n"
-        "    }\n\n",
-        crc_t, model->width - 8, (word_t)1 << (model->width - 1), model->poly);
+        "        }\n"
+        "    }\n",
+                crc_type, model->width - 8, (word_t)1 << (model->width - 1),
+                model->poly);
         if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
+            fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
         if (model->xorout) {
             if (model->xorout == ONES(model->width) && !model->rev)
                 fputs(
@@ -367,53 +278,25 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
                 fprintf(code,
         "    crc ^= %#"X";\n", model->xorout);
         }
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
     }
     fputs("    return crc;\n"
           "}\n", code);
 
-    // write test code for bit-wise function
-#ifdef BUILD_SUMX
-  if(defs)
-  {
-#endif
-    fprintf(defs,
-        "#include \"%s.h\"\n", name);
-#ifdef BUILD_SUMX
-  }
-#endif
-    fprintf(test,
-        "\n"
-#ifndef BUILD_SUMX
-        "    // %s\n"
-#endif
-        "    init = %s_bit(0, NULL, 0);\n"
-        "\n"
-        "    if (%s_bit(init, \"123456789\", 9) != %#"X")\n"
-        "    {\n"
-        "        fputs(\"bit-wise mismatch for %s\\n\", stderr);\n"
-        "    }\n\n"
-        "    crc = %s_bit(init, data + 1, sizeof(data) - 1);\n",
-#ifndef BUILD_SUMX
-            name, name, name, model->check, name, name);
-#else
-                  name, name, model->check, name, name);
-#endif
-
-    // bit-wise CRC calculation function for a small number of bits (0..8)
+    // Bit-wise CRC calculation function for a small number of bits (0..8).
     fprintf(head,
         "\n"
         "// Compute the CRC of the %s bits bits in %sval.\n"
         "%s %s_rem(%s crc, unsigned val, unsigned bits);\n",
             model->ref ? "low" : "high",
             model->ref ? "" : "the low byte of ",
-            crc_t, name, crc_t);
+            crc_type, name, crc_type);
     fprintf(code,
         "\n"
-        "%s %s_rem(%s crc, unsigned val, unsigned bits)\n"
-        "{\n", crc_t, name, crc_t);
+        "%s %s_rem(%s crc, unsigned val, unsigned bits) {\n",
+            crc_type, name, crc_type);
     if (model->xorout) {
         if (model->xorout == ONES(model->width))
             fputs(
@@ -423,25 +306,24 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
         "    crc ^= %#"X";\n", model->xorout);
         }
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
     if (model->ref) {
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
         fprintf(code,
         "    val &= (1U << bits) - 1;\n"
         "    crc ^= val;\n"
-        "\n"
-        "    while (bits--)\n"
-        "    {\n"
+        "    for (unsigned i = 0; i < bits; i++) {\n"
         "        crc = crc & 1 ? (crc >> 1) ^ %#"X" : crc >> 1;\n"
-        "    }\n\n", model->poly);
+        "    }\n", model->poly);
         if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
+            fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
         if (model->xorout) {
-            if (model->xorout == ONES(model->width) && crc_t_bit == model->width)
+            if (model->xorout == ONES(model->width) &&
+                crc_bits == model->width)
                 fputs(
         "    crc = ~crc;\n", code);
             else
@@ -454,45 +336,38 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
             fprintf(code,
         "    crc <<= %u;\n", 8 - model->width);
         fprintf(code,
-        "    val &= 0x100 - (0x100 >> bits) ;\n"
+        "    val &= 0x100 - (0x100 >> bits);\n"
         "    crc ^= val;\n"
-        "\n"
-        "    while (bits--)\n"
-        "    {\n"
+        "    for (unsigned i = 0; i < bits; i++) {\n"
         "        crc = crc & 0x80 ? (crc << 1) ^ %#"X" : crc << 1;\n"
-        "    }\n\n",
-                model->poly << (8 - model->width));
-        if (model->width < 8)
-            fprintf(code,
-        "    crc >>= %u;\n", 8 - model->width);
-        if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
+        "    }\n", model->poly << (8 - model->width));
         if (model->xorout) {
             if (model->xorout == ONES(model->width) && !model->rev)
                 fputs(
         "    crc = ~crc;\n", code);
             else
                 fprintf(code,
-        "    crc ^= %#"X";\n", model->xorout);
+        "    crc ^= %#"X";\n", model->xorout << (8 - model->width));
         }
-        if (!model->rev)
+        if (model->width < 8)
             fprintf(code,
-        "    crc &= %#"X";\n", ONES(model->width));
+        "    crc >>= %u;\n", 8 - model->width);
+        if (model->rev)
+            fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
     }
     else {
         fprintf(code,
         "    val &= 0x100 - (0x100 >> bits) ;\n"
         "    crc ^= (%s)val << %u;\n"
-        "\n"
-        "    while (bits--)\n"
-        "    {\n"
+        "    for (unsigned i = 0; i < bits; i++) {\n"
         "        crc = crc & %#"X" ? (crc << 1) ^ %#"X" : crc << 1;\n"
-        "    }\n\n",
-        crc_t, model->width - 8, (word_t)1 << (model->width - 1), model->poly);
+        "    }\n",
+                crc_type, model->width - 8, (word_t)1 << (model->width - 1),
+                model->poly);
         if (model->rev)
-            fputs(
-        "    crc = revlow(crc);\n", code);
+            fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
         if (model->xorout) {
             if (model->xorout == ONES(model->width) && !model->rev)
                 fputs(
@@ -501,94 +376,89 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
                 fprintf(code,
         "    crc ^= %#"X";\n", model->xorout);
         }
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
     }
-    fputs("    return crc;\n"
-          "}\n", code);
+    fputs(
+        "    return crc;\n"
+        "}\n", code);
 
-    // write test code for small number of bits function
-    if (model->ref)
-        fprintf(test,
-            "\n"
-            "    if (%s_bit(init, \"\\xda\", 1) != %s_rem(%s_rem(init, 0xda, 3), 0x1b, 5))\n"
-            "    {\n"
-            "        fputs(\"small bits mismatch for %s\\n\", stderr);\n"
-            "    }\n\n", name, name, name, name);
-    else
-        fprintf(test,
-            "\n"
-            "    if (%s_bit(init, \"\\xda\", 1) != %s_rem(%s_rem(init, 0xda, 3), 0xd0, 5))\n"
-            "    {\n"
-            "        fputs(\"small bits mismatch for %s\\n\", stderr);\n"
-            "    }\n\n", name, name, name, name);
+    // Generate byte-wise and word-wise tables.
+    crc_table_wordwise(model, little, word_bits);
 
-    // determine endianess of this machine
-    unsigned little = 1;
-    little = *((unsigned char *)(&little));
-
-    // generate byte-wise and word-wise tables
-    crc_table_wordwise(model);
-
-    // byte-wise table
+    // Byte-wise table.
     if ((little && (model->ref || model->width <= 8)) ||
-        (!little && !model->ref && model->width == INTMAX_BIT))
+        (!little && !model->ref && model->width == word_bits))
         fputs(
         "\n"
         "#define table_byte table_word[0]\n", code);
     else {
         fprintf(code,
         "\n"
-        "static %s const table_byte[] =\n"
-        "{\n", crc_table_t);
+        "static %s const table_byte[] = {\n", crc_type);
         {
-            unsigned const d = (model->width + 3) >> 2; // hex digits per entry
-            char const *pre = "   ";        // this plus one space is line prefix
-            unsigned const max = COLS;      // maximum length before new line
-            unsigned n = 0;                 // characters on this line, so far
+            word_t most = 0;
+            for (unsigned k = 0; k < 256; k++)
+                if (model->table_byte[k] > most)
+                    most = model->table_byte[k];
+            int hex = most > 9;
+            int digits = 0;
+            while (most) {
+                most >>= 4;
+                digits++;
+            }
+            char const *pre = "   ";    // this plus one space is line prefix
+            unsigned const max = COLS;  // maximum length before new line
+            unsigned n = 0;             // characters on this line, so far
             for (unsigned k = 0; k < 255; k++) {
                 if (n == 0)
                     n += fprintf(code, "%s", pre);
                 n += fprintf(code, " %s%0*"X",",
-                             d == 1 && model->width < 4 ? "" : "0x", d,
-                             model->table_byte[k]);
-                if (n + d + 4 > max) {
+                             hex ? "0x" : "", digits, model->table_byte[k]);
+                if (n + digits + (hex ? 4 : 2) > max) {
                     putc('\n', code);
                     n = 0;
                 }
             }
             fprintf(code, "%s %s%0*"X, n ? "" : pre,
-                    d == 1 && model->width < 4 ? "" : "0x", d,
-                    model->table_byte[255]);
+                    hex ? "0x" : "", digits, model->table_byte[255]);
         }
         fputs(
         "\n"
         "};\n", code);
     }
 
-    // word-wise table
+    // Word-wise table.
     fprintf(code,
         "\n"
-        "static %s const table_word[][256] =\n"
-        "{\n", little ? crc_table_t : "uintmax_t");
+        "static %s const table_word[][256] = {\n",
+            little ? crc_type : word_type);
     {
-        unsigned d = little ? model->ref ? (model->width + 3) >> 2 :
-                                           ((model->width + 7) >> 3) << 1 :
-                              WORDCHARS << 1;   // hex digits per entry
+        word_t most = 0;
+        for (unsigned j = 0; j < word_bytes; j++)
+            for (unsigned k = 0; k < 256; k++)
+                if (model->table_word[j][k] > most)
+                    most = model->table_word[j][k];
+        int hex = most > 9;
+        int digits = 0;
+        while (most) {
+            most >>= 4;
+            digits++;
+        }
         char const *pre = "   ";        // this plus one space is line prefix
         unsigned const max = COLS;      // maximum length before new line
         unsigned n = 0;                 // characters on this line, so far
-        for (unsigned j = 0; j < WORDCHARS; j++) {
+        for (unsigned j = 0; j < word_bytes; j++) {
             for (unsigned k = 0; k < 256; k++) {
                 if (n == 0)
                     n += fprintf(code, "%s", pre);
                 n += fprintf(code, "%s%s%0*"X"%s",
-                             k ? " " : "{",
-                             d == 1 && model->width < 4 ? "" : "0x", d,
+                             k ? " " : "{", hex ? "0x" : "", digits,
                              model->table_word[j][k],
-                             k != 255 ? "," : j != WORDCHARS-1 ? "}," : "}");
-                if (n + d + 5 > max || k == 255) {
+                             k != 255 ? "," :
+                                        j != word_bytes - 1 ? "}," : "}");
+                if (n + digits + (hex ? 5 : 3) > max || k == 255) {
                     putc('\n', code);
                     n = 0;
                 }
@@ -598,101 +468,81 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
     fputs(
         "};\n", code);
 
-    // byte-wise CRC calculation function
+    // Byte-wise CRC calculation function.
     fprintf(head,
         "\n"
         "// Compute the CRC a byte at a time.\n"
-        "%s %s_byte(%s crc, void const *mem, size_t len);\n", crc_t, name, crc_t);
+        "%s %s_byte(%s crc, void const *mem, size_t len);\n",
+            crc_type, name, crc_type);
     fprintf(code,
         "\n"
-        "%s %s_byte(%s crc, void const *mem, size_t len)\n"
-        "{\n"
+        "%s %s_byte(%s crc, void const *mem, size_t len) {\n"
         "    unsigned char const *data = mem;\n"
-        "\n"
         "    if (data == NULL)\n"
-        "    {\n"
-        "        return %#"X";\n"
-        "    }\n\n", crc_t, name, crc_t, model->init);
+        "        return %#"X";\n", crc_type, name, crc_type, model->init);
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
     if (model->ref) {
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
         if (model->width > 8)
             fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = (crc >> 8) ^ table_byte[(crc ^ *(data++)) & 0xff];\n"
-        "    }\n\n", code);
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc = (crc >> 8) ^\n"
+        "              table_byte[(crc ^ data[i]) & 0xff];\n"
+        "    }\n", code);
         else
             fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = table_byte[crc ^ *(data++)];\n"
-        "    }\n\n", code);
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc = table_byte[crc ^ data[i]];\n"
+        "    }\n", code);
 
     }
     else if (model->width <= 8) {
-        if (model->width != crc_t_bit && !model->rev)
-            fprintf(code,
-        "    crc &= %#"X";\n", ONES(model->width));
         if (model->width < 8)
             fprintf(code,
         "    crc <<= %u;\n", 8 - model->width);
         fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = table_byte[crc ^ *(data++)];\n"
-        "    }\n\n", code);
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc = table_byte[crc ^ data[i]];\n"
+        "    }\n", code);
         if (model->width < 8)
             fprintf(code,
         "    crc >>= %u;\n", 8 - model->width);
     }
     else {
         fprintf(code,
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = (crc << 8) ^ table_byte[((crc >> %u) ^ *(data++)) & 0xff];\n"
-        "    }\n\n", model->width - 8);
-        if (model->width != crc_t_bit && !model->rev)
+        "    for (size_t i = 0; i < len; i++) {\n"
+        "        crc = (crc << 8) ^\n"
+        "              table_byte[((crc >> %u) ^ data[i]) & 0xff];\n"
+        "    }\n", model->width - 8);
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
-        "\n"
         "    crc &= %#"X";\n", ONES(model->width));
     }
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
-    fputs("    return crc;\n"
-          "}\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
+    fputs(
+        "    return crc;\n"
+        "}\n", code);
 
-    // write test code for byte-wise function
-    fprintf(test,
-        "\n"
-        "    if (   %s_byte(0, NULL, 0) != init\n"
-        "        || %s_byte(init, \"123456789\", 9) != %#"X"\n"
-        "        || %s_byte(init, data + 1, sizeof(data) - 1) != crc)\n"
-        "    {\n"
-        "        fputs(\"byte-wise mismatch for %s\\n\", stderr);\n"
-        "    }\n\n", name, name, model->check, name, name);
-
-    // word-wise CRC calculation function
+    // Word-wise CRC calculation function.
     unsigned shift = model->width <= 8 ? 8 - model->width : model->width - 8;
-    if ((little && !model->ref && model->width > 8) || (!little && model->ref)) {
-        // function to swap low bytes, just enough to contain CRC for little-endian
+    if ((little && !model->ref && model->width > 8) ||
+        (!little && model->ref)) {
+        // Function to swap low bytes, just enough to contain CRC for
+        // little-endian.
         fprintf(code,
         "\n"
         "static inline %s swap%s(%s crc) {\n"
         "    return\n",
-        little ? crc_t : "uintmax_t", little ? "low" : "max",
-        little ? crc_t : "uintmax_t");
+        little ? crc_type : word_type, little ? "low" : "max",
+        little ? crc_type : word_type);
         uintmax_t pick = 0xff;
-        int mid = little ? (model->width - 1) & ~7 : WORDBITS - 8;
+        int mid = little ? (model->width - 1) & ~7 : (int)word_bits - 8;
         int last = -mid;
         do {
             fprintf(code,
@@ -720,383 +570,316 @@ void crc_gen(model_t *model, char *name, FILE *head, FILE *code,
         "\n"
         "// Compute the CRC a word at a time.\n"
         "%s %s_word(%s crc, void const *mem, size_t len);\n",
-        crc_t, name, crc_t);
+            crc_type, name, crc_type);
     fprintf(code,
         "\n"
         "// This code assumes that integers are stored %s-endian.\n"
         "\n"
-        "%s %s_word(%s crc, void const *mem, size_t len)\n"
-        "{\n"
+        "%s %s_word(%s crc, void const *mem, size_t len) {\n"
         "    unsigned char const *data = mem;\n"
-        "\n"
         "    if (data == NULL)\n"
-        "    {\n"
-        "        return %#"X";\n"
-        "    }\n\n", little ? "little" : "big", crc_t, name, crc_t, model->init);
+        "        return %#"X";\n",
+            little ? "little" : "big", crc_type, name, crc_type, model->init);
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
 
-    // do bytes up to word boundary
+    // Do bytes up to word boundary.
     if (model->ref) {
-        if (model->width != crc_t_bit && !model->rev)
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
         fprintf(code,
-        "\n"
-        "    while (len && ((ptrdiff_t)data & %#x))\n"
-        "    {\n", WORDCHARS - 1);
+        "    while (len && ((ptrdiff_t)data & %#x)) {\n", word_bytes - 1);
         if (model->width > 8)
             fputs(
-        "        crc = (crc >> 8) ^ table_byte[(crc ^ *(data++)) & 0xff];\n", code);
+        "        len--;\n"
+        "        crc = (crc >> 8) ^\n"
+        "              table_byte[(crc ^ *data++) & 0xff];\n", code);
         else
             fputs(
-        "        crc = table_byte[crc ^ *(data++)];\n", code);
-        fputs(
         "        len--;\n"
-        "    }\n\n", code);
-
+        "        crc = table_byte[crc ^ *data++];\n", code);
+        fputs(
+        "    }\n", code);
     }
     else if (model->width <= 8) {
-        if (model->width != crc_t_bit && !model->rev)
-            fprintf(code,
-        "    crc &= %#"X";\n", ONES(model->width));
         if (model->width < 8)
             fprintf(code,
         "    crc <<= %u;\n", shift);
         fprintf(code,
-        "\n"
-        "    while (len && ((ptrdiff_t)data & %#x))\n"
-        "    {\n"
-        "        crc = table_byte[crc ^ *(data++)];\n"
+        "    while (len && ((ptrdiff_t)data & %#x)) {\n"
         "        len--;\n"
-        "    }\n\n", WORDCHARS - 1);
+        "        crc = table_byte[crc ^ *data++];\n"
+        "    }\n", word_bytes - 1);
     }
     else {
         fprintf(code,
-        "\n"
-        "    while (len && ((ptrdiff_t)data & %#x))\n"
-        "    {\n"
-        "        crc = (crc << 8) ^ table_byte[((crc >> %u) ^ *(data++)) & 0xff];\n"
+        "    while (len && ((ptrdiff_t)data & %#x)) {\n"
         "        len--;\n"
-        "    }\n\n", WORDCHARS - 1, shift);
+        "        crc = (crc << 8) ^\n"
+        "              table_byte[((crc >> %u) ^ *data++) & 0xff];\n"
+        "    }\n", word_bytes - 1, shift);
     }
 
-    // do full words if there are any
-    fprintf(code,
-        "\n"
-        "    if (len >= %u)\n"
-        "    {\n", WORDCHARS);
-
-    // do full words for little-endian
+    // Do full words for little-endian.
     if (little) {
         unsigned top = model->width > 8 ? -model->width & 7 : 0;
         if (!model->ref) {
             if (top)
                 fprintf(code,
-        "        crc <<= %u;\n", top);
+        "    crc <<= %u;\n", top);
             if (model->width > 8)
                 fputs(
-        "        crc = swaplow(crc);\n", code);
+                      "    crc = swaplow(crc);\n", code);
         }
         fprintf(code,
-        "\n"
-        "        do {\n"
-        "            uintmax_t word = crc ^ *(uintmax_t const *)data;\n"
-        "            crc = table_word[%u][word & 0xff] ^\n", WORDCHARS - 1);
-        for (unsigned k = 1; k < WORDCHARS - 1; k++) {
+        "    size_t n = len >> %u;\n"
+        "    for (size_t i = 0; i < n; i++) {\n"
+        "        %s word = crc ^ ((%s const *)data)[i];\n"
+        "        crc = table_word[%u][word & 0xff] ^\n",
+                word_shift, word_type, word_type, word_bytes - 1);
+        for (unsigned k = 1; k < word_bytes - 1; k++) {
             fprintf(code,
-        "                  table_word[%u][(word >> %u) & 0xff] ^\n",
-                    WORDCHARS - k - 1, k << 3);
+        "              table_word[%u][(word >> %u) & 0xff] ^\n",
+                    word_bytes - k - 1, k << 3);
         }
         fprintf(code,
-        "                  table_word[0][word >> %u];\n"
-        "            data += %u;\n"
-        "            len -= %u;\n"
-        "        } while (len >= %u);\n\n",
-                (WORDCHARS - 1) << 3, WORDCHARS, WORDCHARS, WORDCHARS);
+        "              table_word[0][word >> %u];\n"
+        "    }\n"
+        "    data += n << %u;\n"
+        "    len &= %u;\n",
+                (word_bytes - 1) << 3, word_shift, word_bytes - 1);
         if (!model->ref) {
             if (model->width > 8)
                 fputs(
-        "        crc = swaplow(crc);\n", code);
+        "    crc = swaplow(crc);\n", code);
             if (top)
                 fprintf(code,
-        "        crc >>= %u;\n", top);
+        "    crc >>= %u;\n", top);
         }
     }
 
-    // do full words for big-endian
+    // Do full words for big-endian.
     else {
-        unsigned top = model->ref ? 0 : WORDBITS - (model->width > 8 ? model->width : 8);
+        unsigned top = model->ref ? 0 :
+                       word_bits - (model->width > 8 ? model->width : 8);
         if (model->ref)
-            fputs(
-        "        uintmax_t word = swapmax(crc);\n", code);
+            fprintf(code,
+        "    %s word = swapmax(crc);\n", word_type);
         else
             fprintf(code,
-        "        uintmax_t word = (uintmax_t)crc << %u;\n", top);
-        fputs(
-        "\n"
-        "        do {\n"
-        "            word ^= *(uintmax_t const *)data;\n"
-        "            word = table_word[0][word & 0xff] ^\n", code);
-        for (unsigned k = 1; k < WORDCHARS - 1; k++) {
+        "    %s word = (%s)crc << %u;\n", word_type, word_type, top);
+        fprintf(code,
+        "    size_t n = len >> %u;\n"
+        "    for (size_t i = 0; i < n; i++) {\n"
+        "        word ^= ((%s const *)data)[i];\n"
+        "        word = table_word[0][word & 0xff] ^\n",
+                word_shift, word_type);
+        for (unsigned k = 1; k < word_bytes - 1; k++) {
             fprintf(code,
-        "                   table_word[%u][(word >> %u) & 0xff] ^\n", k, k << 3);
+        "               table_word[%u][(word >> %u) & 0xff] ^\n", k, k << 3);
         }
         fprintf(code,
-        "                   table_word[%u][word >> %u];\n"
-        "            data += %u;\n"
-        "            len -= %u;\n"
-        "        } while (len >= %u);\n\n",
-                WORDCHARS - 1, (WORDCHARS - 1) << 3,
-                WORDCHARS, WORDCHARS, WORDCHARS);
+        "               table_word[%u][word >> %u];\n"
+        "    };\n"
+        "    data += n << %u;\n"
+        "    len &= %u;\n",
+                word_bytes - 1, (word_bytes - 1) << 3, word_shift,
+                word_bytes - 1);
         if (model->ref)
             fputs(
-        "        crc = swapmax(word);\n", code);
+        "    crc = swapmax(word);\n", code);
         else
             fprintf(code,
-        "        crc = word >> %u;\n", top);
+        "    crc = word >> %u;\n", top);
     }
 
-    // no more full words
-    fputs(
-        "    }\n\n", code);
-
-    // do last few bytes
+    // Do last few bytes.
     if (model->ref) {
         if (model->width > 8)
             fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = (crc >> 8) ^ table_byte[(crc ^ *(data++)) & 0xff];\n"
-        "    }\n\n", code);
+        "    while (len) {\n"
+        "        len--;\n"
+        "        crc = (crc >> 8) ^\n"
+        "              table_byte[(crc ^ *data++) & 0xff];\n"
+        "    }\n", code);
         else
             fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = table_byte[crc ^ *(data++)];\n"
-        "    }\n\n", code);
+        "    while (len) {\n"
+        "        len--;\n"
+        "        crc = table_byte[crc ^ *data++];\n"
+        "    }\n", code);
     }
     else if (model->width <= 8) {
         fputs(
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = table_byte[crc ^ *(data++)];\n"
-        "    }\n\n", code);
+        "    while (len) {\n"
+        "        len--;\n"
+        "        crc = table_byte[crc ^ *data++];\n"
+        "    }\n", code);
         if (model->width < 8)
             fprintf(code,
         "    crc >>= %u;\n", shift);
     }
     else {
         fprintf(code,
-        "\n"
-        "    while (len--)\n"
-        "    {\n"
-        "        crc = (crc << 8) ^ table_byte[((crc >> %u) ^ *(data++)) & 0xff];\n"
-        "    }\n\n", shift);
-        if (model->width != crc_t_bit && !model->rev)
+        "    while (len) {\n"
+        "        len--;\n"
+        "        crc = (crc << 8) ^\n"
+        "              table_byte[((crc >> %u) ^ *data++) & 0xff];\n"
+        "    }\n",
+        shift);
+        if (model->width != crc_bits && !model->rev)
             fprintf(code,
         "    crc &= %#"X";\n", ONES(model->width));
     }
     if (model->rev)
-        fputs(
-        "    crc = revlow(crc);\n", code);
+        fprintf(code,
+        "    crc = revlow%d(crc);\n", model->width);
     fputs(
         "    return crc;\n"
         "}\n", code);
 
-    // write test code for word-wise function
-    fprintf(test,
+    // Multiply mod poly for CRC combination.
+    if (model->ref)
+        fprintf(code,
         "\n"
-        "    if (   %s_word(0, NULL, 0) != init\n"
-        "        || %s_word(init, \"123456789\", 9) != %#"X"\n"
-        "        || %s_word(init, data + 1, sizeof(data) - 1) != crc)\n"
-        "    {\n"
-        "        fputs(\"word-wise mismatch for %s\\n\", stderr);\n"
-        "    }\n\n", name, name, model->check, name, name);
-}
-#ifndef BUILD_SUMX
-// Make a base name for the CRC routines and source files, making use of the
-// name in the model description. All names start with "crc*", where "*" is
-// replaced by the number of bits in the CRC. The returned name is allocated
-// space, or NULL if there was an error. This transformation is tuned to the
-// names that appear in the RevEng CRC catalogue.
-static char *crc_name(model_t *model) {
-    char *id = model->name;
-    char *name = malloc(8 + strlen(id));
-    if (name == NULL)
-        return NULL;
-    char *next = stpcpy(name, "crc");
-    next += sprintf(next, "%u", model->width);
-    if (strncasecmp(id, "crc", 3) == 0) {
-        id += 3;
-        if (*id == '-')
-            id++;
-        while (*id >= '0' && *id <= '9')
-            id++;
-        if (*id == '/')
-            id++;
-    }
-    if (*id) {
-        char *suff = next;
-        do {
-            if (isalnum(*id)) {
-                if (next == suff && isdigit(*id))
-                    *next++ = '_';
-                *next++ = tolower(*id);
-            }
-            else if (*id == '-')
-                *next++ = '_';
-        } while (*++id);
-    }
-    *next = 0;
-    return name;
-}
-
-// Create the src directory if necessary, and create src/name.h and src/name.c
-// source files for writing, returning their handles in *head and *code
-// respectively. If a file by either of those names already exists, then an
-// error is returned. A failure to create the directory or writable files will
-// return true, with no open handles and *head and *code containing NULL. If
-// the problem was a source file that already existed, then create_source()
-// will return 2. Otherwise it will return 1 on error, 0 on success.
-static int create_source(char *src, char *name, FILE **head, FILE **code) {
-    // for error return
-    *head = NULL;
-    *code = NULL;
-
-    // create the src directory if it does not exist
-    int ret = mkdir(src, 0755);
-    if (ret && errno != EEXIST)
-        return 1;
-
-    // construct the path for the source files, leaving suff pointing to the
-    // position for the 'h' or 'c'.
-    char path[strlen(src) + 1 + strlen(name) + 2 + 1];
-    char *suff = stpcpy(path, src);
-    *suff++ = '/';
-    suff = stpcpy(suff, name);
-    *suff++ = '.';
-    suff[1] = 0;
-
-    // create header file
-    *suff = 'h';
-    *head = fopen(path, "wx");
-    if (*head == NULL)
-        return errno == EEXIST ? 2 : 1;
-
-    // create code file
-    *suff = 'c';
-    *code = fopen(path, "wx");
-    if (*code == NULL) {
-        int err = errno;
-        fclose(*head);
-        *head = NULL;
-        *suff = 'h';
-        unlink(path);
-        return err == EEXIST ? 2 : 1;
-    }
-
-    // all good -- return handles for header and code
-    return 0;
-}
-
-// Subdirectory for source files.
-#define SRC "src"
-
-// Read CRC models from stdin, one per line, and generate C tables and routines
-// to compute each one. Each CRC goes into it's own .h and .c source files in
-// the "src" subdirectory of the current directory.
-int main(void) {
-    // create test source files
-    FILE *defs, *test;
-    {
-        int ret = create_source(SRC, "crc_test", &defs, &test);
-        if (ret) {
-            fputs("could not create test code files -- aborting\n", stderr);
-            return 1;
-        }
-    }
-    fputs(
-        "#include <stdio.h>\n"
-        "#include <stdlib.h>\n"
-        "#include <stdint.h>\n"
-        "#include <time.h>\n"
-        "#include \"crc_test.h\"\n"
-        "\n"
-        "int main(void) {\n"
-        "    unsigned char data[31];\n"
-        "    srandom(time(NULL));\n"
-        "    {\n"
-        "        uint64_t ran = 1;\n"
-        "        size_t n = sizeof(data);\n"
-        "        do {\n"
-        "            if (ran < 0x100)\n"
-        "                ran = (ran << 31) + random();\n"
-        "            data[--n] = ran;\n"
-        "            ran >>= 8;\n"
-        "        } while (n);\n"
+        "static %s multmodp(%s a, %s b) {\n"
+        "    %s prod = 0;\n"
+        "    for (;;) {\n"
+        "        if (a & %#"X") {\n"
+        "            prod ^= b;\n"
+        "            if ((a & %#"X") == 0)\n"
+        "                break;\n"
+        "        }\n"
+        "        a <<= 1;\n"
+        "        b = b & 1 ? (b >> 1) ^ %#"X" : b >> 1;\n"
         "    }\n"
-        "    uintmax_t init, crc;\n", test);
-
-    // read each line from stdin, process the CRC description
-    char *line = NULL;
-    size_t size;
-    ssize_t len;
-    while ((len = getcleanline(&line, &size, stdin)) != -1) {
-        if (len == 0)
-            continue;
-        model_t model;
-
-        // read the model
-        model.name = NULL;
-        int ret = read_model(&model, line);
-        if (ret == 2) {
-            fputs("out of memory -- aborting\n", stderr);
-            break;
-        }
-        else if (ret == 1)
-            fprintf(stderr, "%s is an unusable model -- skipping\n",
-                    model.name);
-        else if (model.width > WORDBITS)
-            fprintf(stderr, "%s is too wide (%u bits) -- skipping\n",
-                    model.name, model.width);
-        else {
-            // convert the parameters to form for calculation
-            process_model(&model);
-
-            // generate the routine name prefix for this model
-            char *name = crc_name(&model);
-            if (name == NULL) {
-                fputs("out of memory -- aborting\n", stderr);
-                break;
-            }
-
-            // generate the code
-            FILE *head, *code;
-            int ret = create_source(SRC, name, &head, &code);
-            if (ret)
-                fprintf(stderr, "%s/%s.[ch] %s -- skipping\n", SRC, name,
-                        errno == 1 ? "create error" : "exists");
-            else {
-                crc_gen(&model, name, head, code, defs, test);
-                fclose(code);
-                fclose(head);
-            }
-            free(name);
-        }
-        free(model.name);
+        "    return prod;\n"
+        "}\n",
+            crc_type, crc_type, crc_type, crc_type,
+                (word_t)1 << (model->width - 1),
+                ((word_t)1 << (model->width - 1)) - 1, model->poly);
+    else {
+        fprintf(code,
+        "\n"
+        "static %s multmodp(%s a, %s b) {\n"
+        "    %s prod = 0;\n"
+        "    for (;;) {\n"
+        "        if (a & 1) {\n"
+        "            prod ^= b;\n"
+        "            if (a == 1)\n"
+        "                break;\n"
+        "        }\n"
+        "        a >>= 1;\n"
+        "        b = b & %#"X" ? (b << 1) ^ %#"X" : b << 1;\n"
+        "    }\n",
+            crc_type, crc_type, crc_type, crc_type,
+            (word_t)1 << (model->width - 1), model->poly);
+        if (model->width != crc_bits)
+            fprintf(code,
+        "    prod &= %#"X";\n", ONES(model->width));
+        fputs(
+        "    return prod;\n"
+        "}\n", code);
     }
-    free(line);
 
+    // CRC combination table.
+    fprintf(head,
+        "\n"
+        "// Compute the combination of two CRCs.\n"
+        "%s %s_comb(%s crc1, %s crc2, uintmax_t len2);\n",
+            crc_type, name, crc_type, crc_type);
+    fprintf(code,
+        "\n"
+        "static %s const table_comb[] = {\n", crc_type);
+    {
+        word_t most = 0;
+        int len = model->cycle;
+        for (int k = 0; k < len; k++)
+            if (model->table_comb[k] > most)
+                most = model->table_comb[k];
+        int hex = most > 9;
+        int digits = 0;
+        while (most) {
+            most >>= 4;
+            digits++;
+        }
+        char const *pre = "   ";    // this plus one space is line prefix
+        unsigned const max = COLS;  // maximum length before new line
+        unsigned n = 0;             // characters on this line, so far
+        for (int k = 0; k < len - 1; k++) {
+            if (n == 0)
+                n += fprintf(code, "%s", pre);
+            n += fprintf(code, " %s%0*"X",",
+                         hex ? "0x" : "", digits, model->table_comb[k]);
+            if (n + digits + (hex ? 4 : 2) > max) {
+                putc('\n', code);
+                n = 0;
+            }
+        }
+        fprintf(code, "%s %s%0*"X, n ? "" : pre,
+                hex ? "0x" : "", digits, model->table_comb[len - 1]);
+    }
     fputs(
         "\n"
-        "    return 0;\n"
-        "}\n", test);
-    fclose(test);
+        "};\n", code);
+
+    // Calculate x^(8n) mod poly for CRC combination.
+    fprintf(code,
+        "\n"
+        "static %s x8nmodp(uintmax_t n) {\n", crc_type);
+    if (model->ref)
+        fprintf(code,
+        "    %s xp = %#"X";\n",
+        crc_type, (word_t)1 << (model->width - 1));
+    else
+        fprintf(code,
+        "    %s xp = 1;\n", crc_type);
+    fprintf(code,
+        "    int k = %d;\n", model->cycle > 3 ? 3 :
+                             model->cycle == 3 ? model->back :
+                             model->cycle - 1);
+    fputs(
+        "    for (;;) {\n"
+        "        if (n & 1)\n"
+        "            xp = multmodp(table_comb[k], xp);\n"
+        "        n >>= 1;\n"
+        "        if (n == 0)\n"
+        "            break;\n", code);
+    if (model->back != -1)
+        fprintf(code,
+        "        if (++k == %d)\n"
+        "            k = %d;\n",
+                model->cycle, model->back);
+    else
+        fprintf(code,
+        "        k++;\n"
+        "        assert(k < %d);\n", model->cycle);
+    fputs(
+        "    }\n"
+        "    return xp;\n"
+        "}\n", code);
+
+    // Combine CRCs.
+    fprintf(code,
+        "\n"
+        "%s %s_comb(%s crc1, %s crc2,\n"
+        "        uintmax_t len2) {\n",
+        crc_type, name, crc_type, crc_type);
+    if (model->init)
+        fprintf(code,
+        "    crc1 ^= %#"X";\n",
+        model->init);
+    if (model->rev)
+        fprintf(code,
+        "    return revlow%u(multmodp(x8nmodp(len2), revlow%u(crc1)) ^\n"
+        "                    revlow%u(crc2));\n",
+            model->width, model->width, model->width);
+    else
+        fputs(
+        "    return multmodp(x8nmodp(len2), crc1) ^ crc2;\n", code);
+    fputs(
+        "}\n", code);
     return 0;
 }
-#endif
