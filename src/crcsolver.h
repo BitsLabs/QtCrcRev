@@ -229,10 +229,11 @@ public slots:
   void      on_pauseCrcSearch(bool paused);
 private:
   quint8*   removeBOM(quint8 *data, qint32& size);
+#if 0  
   uint128_t calcCrcPlainTextFile(const QString& filename, const std::size_t flag, std::size_t& processed);
   uint128_t calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed);
   quint64   calcCrcPlainTextFile64(const QString& filename, const std::size_t flag, std::size_t& processed);
-
+#endif
   uint128_t calcCrcHexFile(const QString& filename, std::size_t& processed);
   uint128_t calcCrcHexFile128(const QString& filename, std::size_t& processed);
   quint64   calcCrcHexFile64(const QString& filename, std::size_t& processed);

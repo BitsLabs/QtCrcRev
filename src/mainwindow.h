@@ -85,7 +85,7 @@ private:
     void ccUpdateFilePreview(const QString&    filename,
                              const CrcDataType type,
                              const bool        hexview);
-    void runCrcCalculationThread(const CrcInputParams&  model,
+    void runCrcCalculationThread(const CrcInputParams&  params,
                                  const QString&    filename,
                                  const CrcDataType filetype,
                                  const QByteArray& data,

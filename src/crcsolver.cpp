@@ -1103,6 +1103,7 @@ CrcSolver::removeBOM(quint8 *data, qint32& size)
 } // CRCSolver::removeBOM
 
 
+#if 0
 uint128_t
 CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed)
 {
@@ -1362,6 +1363,8 @@ CrcSolver::calcCrcPlainTextFile(const QString& filename, const std::size_t flag,
   }
 }
 
+
+#endif
 
 uint128_t
 CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
@@ -1803,7 +1806,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
       }
     }
 
-    LOG_INFO("calcCrc128BinaryFile64 Done");
+    LOG_INFO("calcCrcBinaryFile64 Done");
     inputfile.close();
     return crc64;
   }
@@ -1813,7 +1816,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
 
     return model_.init;
   }
-} // CrcSolver::calcCrc128BinaryFile64
+} // CrcSolver::calcCrcBinaryFile64
 
 
 uint128_t
@@ -1836,7 +1839,7 @@ CrcSolver::calcCrcBinaryFile(const QString& filename, const CrcDataType datatype
   }
 }
 
-
+#define USE_CRC_ANY_API 1
 uint128_t
 CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed)
 {
@@ -1847,18 +1850,41 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed)
     return utils::compose128(model_.init_hi, model_.init);
   }
 
-  quint64 crc = 0;
-
   processed = static_cast<std::size_t>(inData.size());
 
   if (model_.width <= 64)
   {
-    crc = crcTableDriven64(inData);
+#if USE_CRC_ANY_API
+    ::process_model(&model_);
+    ::crc_table_combine(&model_);
+    ::crc_table_bytewise(&model_);
+    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+    word_t crc;
+    auto   data_ptr = (const void *)inData.constData();
+    crc = ::crc_wordwise(&model_, 0, nullptr, 0);
+    crc = ::crc_wordwise(&model_, crc, data_ptr, inData.size());
+#else
+    auto crc = crcTableDriven64(inData);
+#endif
     return utils::compose128(0, crc);
   }
   else if (model_.width <= 128)
   {
+#if USE_CRC_ANY_API
+    ::process_model(&model_);
+    ::crc_table_combine(&model_);
+    ::crc_table_bytewise(&model_);
+    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+    word_t crc_hi, crc;
+    auto   data_ptr = (unsigned char const *)inData.constData();
+    crc_bitwise_dbl(&model_, &crc_hi, &crc, nullptr, 0);
+    crc_bitwise_dbl(&model_, &crc_hi, &crc, data_ptr, inData.size());
+    LOG_INFO("call bit by bit now.");
+    return utils::compose128(crc_hi, crc);
+#else
+    LOG_INFO("call table driven now.");
     return crcTableDriven128(inData);
+#endif
   }
   else
   {
@@ -1870,6 +1896,8 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed)
 uint128_t
 CrcSolver::calcCrc128(const QString& filename, const CrcDataType type, std::size_t flag, std::size_t& processed)
 {
+  Q_UNUSED(flag);
+
   uint128_t res = 0;
 
   switch (type)
@@ -1969,7 +1997,6 @@ CrcSolver::getLookupTableStr() const
   little = QSysInfo::ByteOrder;
 
   ::process_model(const_cast<model_t *>(&model_));
-  ::crc_table_bytewise(const_cast<model_t *>(&model_));
 
   if (model_.width <= 8)
   {
@@ -2051,10 +2078,6 @@ CrcSolver::getSlicingBy8LookupTableStr() const
   {
     crctabletype = "uintmax_t";
   }
-
-  ::process_model(const_cast<model_t *>(&model_));
-  ::crc_table_wordwise(const_cast<model_t *>(&model_), QSysInfo::ByteOrder, WORDBITS);
-
 
   lutstr += "static const ";
   lutstr += crctabletype;
@@ -2376,16 +2399,18 @@ CrcSolver::calculateCheck(const QString &definition)
   if (ret == 0)
   {
     ::process_model(&model);
-    ::crc_table_combine(&model);
-    ::crc_table_bytewise(&model);
-
 
     const unsigned char test_input[] = "123456789";
     ::crc_bitwise_dbl(&model, &crc_hi, &crc, NULL, 0);
     ::crc_bitwise_dbl(&model, &crc_hi, &crc, test_input, 9);
 
-    free(model.name);
     LOG_INFO("crc_hi = 0x%lx, crc = 0x%lx", crc_hi, crc);
+  }
+
+  if (model.name)
+  {
+    free(model.name);
+    model.name = nullptr;
   }
 
   return utils::compose128(crc_hi, crc);
@@ -2546,6 +2571,9 @@ CrcSolver::calcHomogeneousCRC(const char    *data,
   model_.ref     = refin;
   model_.rev     = refout;
   ::process_model(&model_);
+  ::crc_table_combine(&model_);
+  ::crc_table_bytewise(&model_);
+  ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
 
   word_t crcval = 0;
 
@@ -2556,13 +2584,11 @@ CrcSolver::calcHomogeneousCRC(const char    *data,
   }
   else if (len <= 256 * 8)
   {
-    ::crc_table_bytewise(&model_);
     crcval = ::crc_bytewise(&model_, 0, nullptr, 0);
     crcval = ::crc_bytewise(&model_, crcval, data, static_cast<std::size_t>(len));
   }
   else
   {
-    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
     crcval = ::crc_wordwise(&model_, 0, nullptr, 0);
     crcval = ::crc_wordwise(&model_, crcval, data, static_cast<std::size_t>(len));
   }

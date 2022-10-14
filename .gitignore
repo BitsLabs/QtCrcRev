@@ -234,6 +234,7 @@ ENV/
 # xcode build folder
 build_xcode
 # other builds
-build_*
-build/
+build
+_build
 
+.editorconfig

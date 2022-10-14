@@ -1727,13 +1727,13 @@ MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type,
 
 
 void
-MainWindow::runCrcCalculationThread(const CrcInputParams& model,
+MainWindow::runCrcCalculationThread(const CrcInputParams& params,
                                     const QString       & filename,
                                     const CrcDataType   filetype,
                                     const QByteArray    & data,
                                     const std::size_t   flag)
 {
-  ccTab_.solver()->setupCrcModel(model);
+  ccTab_.solver()->setupCrcModel(params);
   ccTab_.thread()->start();
 
   emit startCrcCalculationSig(filename, filetype, data, flag);
