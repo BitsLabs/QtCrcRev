@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>1</number>
+           <number>0</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -685,13 +685,6 @@ QGroupBox::title {
                  </property>
                  <property name="alignment">
                   <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="6">
-                <widget class="QCheckBox" name="ccRemoveLineEndingsCheckBox">
-                 <property name="text">
-                  <string>Remove Line Endings</string>
                  </property>
                 </widget>
                </item>
@@ -1923,10 +1916,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="buttonGroup"/>
-  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
   <buttongroup name="crcInputGrp"/>
+  <buttongroup name="buttonGroup"/>
  </buttongroups>
 </ui>

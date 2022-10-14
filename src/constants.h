@@ -13,11 +13,14 @@
 namespace constants {
 constexpr std::size_t  kFlagInputFromFile     = (1 << 0);
 constexpr std::size_t  kFlagRemoveLineEndings = (1 << 1);
+constexpr std::size_t  kFlagDirectInput       = (1 << 2);
 constexpr std::size_t  kOneKiloBytes         = 1024;
 constexpr std::size_t  kOneMegaBytes         = kOneKiloBytes * kOneKiloBytes;
 constexpr std::size_t  kMaxMemorySize        = kOneMegaBytes * 10;
 constexpr std::size_t  kMinMemorySize        = kOneMegaBytes;
 constexpr int          kMaxCrcAlgorithmWidth = 128;
+const QRegExp          kReNumberOnly("[0-9]{1,3}");
+const QRegExpValidator kNumberOnlyValidator(kReNumberOnly);
 const QRegExp          kReHex128("[0-9a-fA-F]{1,32}");
 const QRegExpValidator kHex128Validator(kReHex128);
 const QRegExp          kReHex64("[0-9a-fA-F]{1,16}");

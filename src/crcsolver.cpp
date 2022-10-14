@@ -51,10 +51,10 @@ CrcSolver::~CrcSolver()
 
 
 void
-CrcSolver::setupCrcModel(const CrcParams& param)
+CrcSolver::setupCrcModel(const CrcInputParams& param)
 {
   modelName_       = param.name;
-  model_.name      = const_cast<char*>(modelName_.toStdString().c_str());
+  model_.name      = const_cast<char *>(modelName_.toStdString().c_str());
   model_.width     = param.width;
   model_.poly      = param.poly;
   model_.poly_hi   = param.poly_h;
@@ -68,6 +68,8 @@ CrcSolver::setupCrcModel(const CrcParams& param)
   model_.check_hi  = param.check_h;
   model_.res       = 0;
   model_.res_hi    = 0;
+  model_.back      = 0;
+  model_.cycle     = 0;
 
   crcShift_ = param.width < 8 ? 8 - param.width : 0;
 
@@ -259,7 +261,7 @@ CrcSolver::setCrcShift(int crcShift)
 }
 
 
-quint64*
+quint64 *
 CrcSolver::getLookupTable() const
 {
   return nullptr;     // reinterpret_cast<quint64 *>(&(m_model.table_byte));
@@ -267,9 +269,9 @@ CrcSolver::getLookupTable() const
 
 
 void
-CrcSolver::on_startCrcCalculation(const QString&    filename,
+CrcSolver::on_startCrcCalculation(const QString     & filename,
                                   const CrcDataType fileType,
-                                  const QByteArray& bytes,
+                                  const QByteArray  & bytes,
                                   const std::size_t flag)
 {
   uint128_t   res       = 0;
@@ -280,14 +282,14 @@ CrcSolver::on_startCrcCalculation(const QString&    filename,
   if (flag & constants::kFlagInputFromFile)
   {
     res = calcCrc128(filename, fileType, flag, processed);
+
     emit ccCalculateDoneSig(res, QFileInfo(filename).size(), processed, 0);
-    LOG_INFO("emit ccCalculateDoneSig for %s", filename.toStdString().c_str());
   }
-  else
+  else if (flag & constants::kFlagDirectInput)
   {
     res = calcCrc128(bytes, processed);
+
     emit ccCalculateDoneSig(res, bytes.size(), processed, 0);
-    LOG_INFO("emit ccCalculateDoneSig for data");
   }
 }
 
@@ -295,24 +297,25 @@ CrcSolver::on_startCrcCalculation(const QString&    filename,
 void
 CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
                                  const QByteArray& data2,
-                                 const int         width,
-                                 const quint64     polystart,
-                                 const quint64     polyend,
-                                 const bool        refin,
-                                 const bool        refout,
-                                 const int         tag)
+                                 const int       width,
+                                 const quint64   polystart,
+                                 const quint64   polyend,
+                                 const bool      refin,
+                                 const bool      refout,
+                                 const int       tag)
 {
   int id          = tag & 0xFF;
   int myTotal     = tag >> 8;
   int interrupted = false;
 
-  if (  (myId_ != id)
-     || (state_ != CrcSolverState::kSTATE_READY))
+  if ((myId_ != id)
+      || (state_ != CrcSolverState::kSTATE_READY))
   {
     return;
   }
 
   state_ = CrcSolverState::kSTATE_WORKING;
+
   quint64 myStart = 0;
   quint64 myEnd   = 0;
 
@@ -321,7 +324,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 #if 0
   LOG_TRACE(
     "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
-    static_cast<void*>(QThread::currentThreadId()),
+    static_cast<void *>(QThread::currentThreadId()),
     id,
     myTotal,
     tag,
@@ -336,8 +339,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     return;
   }
 
-  if (  !myStart
-     || !myEnd)
+  if (!myStart
+      || !myEnd)
   {
     emit cfSearchCompletedSig(tag);
     return;
@@ -376,7 +379,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
   }
 
   // check predefined algorithms first
-  int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+  int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcInputParams);
 
   // for (int j = 0; j < predefinednum; j++)
   int index = 0;
@@ -384,10 +387,10 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
   for (auto& param : constants::kPredefinedCrcAlgorithms)
   {
     QCoreApplication::processEvents();
-    // CrcParams param = constants::kPredefinedCrcAlgorithms[j];
+    // CrcInputParams param = constants::kPredefinedCrcAlgorithms[j];
 
-    if (  (param.width == width)
-       && (myId_ == 0))
+    if ((param.width == width)
+        && (myId_ == 0))
     {
       emit        updateStatusBarMsgSig(QString(tr("Checking predefined algorithm: %1").arg(param.name)), 0);
       std::size_t processed;
@@ -406,8 +409,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
       quint64    crc2hi, crc2lo;
       utils::decompose128(crcval2, crc2hi, crc2lo);
 
-      if (  (crc1lo == crc1)
-         && (crc2lo == crc2))
+      if ((crc1lo == crc1)
+          && (crc2lo == crc2))
       {
         emit cfSearchPolyNewPolySig(param);
       }
@@ -418,8 +421,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 
     curprogress = ((index++) * 1.0f) / (predefinednum * 1.0f);
 
-    if (  (refreshtimer.elapsed() >= 1000)
-       && (myId_ == 0))
+    if ((refreshtimer.elapsed() >= 1000)
+        && (myId_ == 0))
     {
       elapsedms      = elapsedtimer.elapsed();
       durationms     = qint64(elapsedms / curprogress);
@@ -464,15 +467,15 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     }
 
     // to handle the interrupt request received during pause state
-    if (  (interrupted == true)
-       || (state_ != CrcSolverState::kSTATE_WORKING))
+    if ((interrupted == true)
+        || (state_ != CrcSolverState::kSTATE_WORKING))
     {
       break;
     }
 
     // this is to handle the stop request during regular search process
-    if (  QThread::currentThread()->isInterruptionRequested()
-       || (state_ != CrcSolverState::kSTATE_WORKING))
+    if (QThread::currentThread()->isInterruptionRequested()
+        || (state_ != CrcSolverState::kSTATE_WORKING))
     {
       interrupted = true;
       state_      = CrcSolverState::kSTATE_READY;
@@ -505,7 +508,7 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
 #endif
       {
         LOG_INFO(">>>>>find poly candidate as 0x%llX", poly);
-        CrcParams param;
+        CrcInputParams param;
         param.width    = static_cast<unsigned char>(width);
         param.poly_h   = 0;
         param.poly     = poly;
@@ -530,8 +533,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     quint64 calculated = poly - myStart;
     curprogress = (calculated * 1.0f) / (total * 1.0f);
 
-    if (  (refreshtimer.elapsed() >= 1000)
-       && (myId_ == 0))
+    if ((refreshtimer.elapsed() >= 1000)
+        && (myId_ == 0))
     {
       elapsedms      = elapsedtimer.elapsed();
       durationms     = qint64(elapsedms / curprogress);
@@ -582,8 +585,8 @@ CrcSolver::on_startCrcPolySearch(const QByteArray& data1,
     }
 
     // this is to handle stop request during regular search process
-    if (  QThread::currentThread()->isInterruptionRequested()
-       || (state_ != CrcSolverState::kSTATE_WORKING))
+    if (QThread::currentThread()->isInterruptionRequested()
+        || (state_ != CrcSolverState::kSTATE_WORKING))
     {
       interrupted = true;
       state_      = CrcSolverState::kSTATE_READY;
@@ -607,17 +610,18 @@ void
 CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
                                    const QByteArray& data2,
                                    const QByteArray& data3,
-                                   const int         width,
-                                   const quint64     polystart,
-                                   const quint64     polyend,
-                                   const quint64     init,
-                                   const quint64     xorout,
-                                   const bool        refin,
-                                   const bool        refout,
-                                   const int         tag)
+                                   const int       width,
+                                   const quint64   polystart,
+                                   const quint64   polyend,
+                                   const quint64   init,
+                                   const quint64   xorout,
+                                   const bool      refin,
+                                   const bool      refout,
+                                   const int       tag)
 {
   UNUSED_VAR(init);
   UNUSED_VAR(xorout);
+
   int id          = tag & 0xFF;
   int total       = tag >> 8;
   int interrupted = false;
@@ -627,14 +631,16 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
     // m_stopCrcSearchPoly = false;
 
     state_ = CrcSolverState::kSTATE_WORKING;
+
     quint64 mys = 0;
     quint64 mye = 0;
+
     calculateMyRange(polystart, polyend, id, total, mys, mye);
 
 #if 0
     LOG_TRACE(
       "received signal to start search for params on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
-      static_cast<void*>(QThread::currentThreadId()),
+      static_cast<void *>(QThread::currentThreadId()),
       id,
       total,
       tag,
@@ -650,8 +656,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
       return;
     }
 
-    if (  !mys
-       || !mye)
+    if (!mys
+        || !mye)
     {
       emit cfSearchCompletedSig(tag);
       state_ = CrcSolverState::kSTATE_READY;
@@ -699,16 +705,16 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
     /*INDENT_ENABLE*/
 
     // check predefined algorithms first
-    int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+    int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcInputParams);
     int j = 0;
 
     for (auto& param: constants::kPredefinedCrcAlgorithms)
     {
       QCoreApplication::processEvents();
-      // CrcParams param = constants::kPredefinedCrcAlgorithms[j];
+      // CrcInputParams param = constants::kPredefinedCrcAlgorithms[j];
 
-      if (  (param.width == width)
-         && (myId_ == 0))
+      if ((param.width == width)
+          && (myId_ == 0))
       {
         emit        updateStatusBarMsgSig(QString(tr("Checking predefined algorithm: %1").arg(param.name)), 0);
         std::size_t processed;
@@ -734,9 +740,9 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
         quint64    crc3hi, crc3lo;
         utils::decompose128(crcval3, crc3hi, crc3lo);
 
-        if (  (crc1lo == C1_val)
-           && (crc2lo == C2_val)
-           && (crc3lo == C3_val))
+        if ((crc1lo == C1_val)
+            && (crc2lo == C2_val)
+            && (crc3lo == C3_val))
         {
           emit cfSearchParamsNewParamSig(param);
         }
@@ -747,8 +753,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
 
       curprogress = (((j++) + 1) * 1.0f) / (predefinednum * 1.0f);
 
-      if (  (refreshtimer.elapsed() >= 1000)
-         && (myId_ == 0))
+      if ((refreshtimer.elapsed() >= 1000)
+          && (myId_ == 0))
       {
         elapsedms      = elapsedtimer.elapsed();
         durationms     = static_cast<qint64>(elapsedms / curprogress);
@@ -788,8 +794,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
       }
 
       // to handle the interrupt request received during pause state
-      if (  (interrupted == true)
-         || (state_ != CrcSolverState::kSTATE_WORKING))
+      if ((interrupted == true)
+          || (state_ != CrcSolverState::kSTATE_WORKING))
       {
         break;
       }
@@ -807,8 +813,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
     for (quint64 poly = mys; poly <= mye; poly++)
     {
       // if stop request received during checking predefined algorithms,no need to continue
-      if (  interrupted
-         || (state_ != CrcSolverState::kSTATE_WORKING))
+      if (interrupted
+          || (state_ != CrcSolverState::kSTATE_WORKING))
       {
         break;
       }
@@ -823,7 +829,7 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
         if (((D1 ^ D2)) == ((C1_val ^ C2_val)))
         {
           LOG_INFO("find poly candidate as 0x%llX", poly);
-          CrcParams param;
+          CrcInputParams param;
           param.width    = quint8(width);
           param.poly_h   = 0;
           param.poly     = poly;
@@ -852,8 +858,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
       quint64 calculated = poly - mys;
       curprogress = (calculated * 1.0f) / (total * 1.0f);
 
-      if (  (refreshtimer.elapsed() >= 1000)
-         && (myId_ == 0))
+      if ((refreshtimer.elapsed() >= 1000)
+          && (myId_ == 0))
       {
         elapsedms      = elapsedtimer.elapsed();
         durationms     = qint32(elapsedms / curprogress);
@@ -947,147 +953,147 @@ CrcSolver::on_pauseCrcSearch(bool paused)
 }
 
 
-quint8*
-CrcSolver::removeBOM(quint8* data, qint32& size)
+quint8 *
+CrcSolver::removeBOM(quint8 *data, qint32& size)
 {
   // utf-8
-  if (  (data[0] == 0xEF)
-     && (data[1] == 0xBB)
-     && (data[2] == 0xBF))
+  if ((data[0] == 0xEF)
+      && (data[1] == 0xBB)
+      && (data[2] == 0xBF))
   {
     size = 3;
     return data + 3;
   }
 
   // utf-16-BE
-  if (  (data[0] == 0xFE)
-     && (data[1] == 0xFF))
+  if ((data[0] == 0xFE)
+      && (data[1] == 0xFF))
   {
     size = 2;
     return data + 2;
   }
 
   // utf-16-LE
-  if (  (data[0] == 0xFF)
-     && (data[1] == 0xFE))
+  if ((data[0] == 0xFF)
+      && (data[1] == 0xFE))
   {
     size = 2;
     return data + 2;
   }
 
   // utf-32-BE
-  if (  (data[0] == 0x00)
-     && (data[1] == 0x00)
-     && (data[2] == 0xFE)
-     && (data[3] == 0xFF))
+  if ((data[0] == 0x00)
+      && (data[1] == 0x00)
+      && (data[2] == 0xFE)
+      && (data[3] == 0xFF))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-32-LE
-  if (  (data[0] == 0xFF)
-     && (data[1] == 0xFE)
-     && (data[2] == 0x00)
-     && (data[3] == 0x00))
+  if ((data[0] == 0xFF)
+      && (data[1] == 0xFE)
+      && (data[2] == 0x00)
+      && (data[3] == 0x00))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-7
-  if (  (data[0] == 0x2B)
-     && (data[1] == 0x2F)
-     && (data[2] == 0x76)
-     && (data[3] == 0x38))
+  if ((data[0] == 0x2B)
+      && (data[1] == 0x2F)
+      && (data[2] == 0x76)
+      && (data[3] == 0x38))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-7
-  if (  (data[0] == 0x2B)
-     && (data[1] == 0x2F)
-     && (data[2] == 0x76)
-     && (data[3] == 0x39))
+  if ((data[0] == 0x2B)
+      && (data[1] == 0x2F)
+      && (data[2] == 0x76)
+      && (data[3] == 0x39))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-7
-  if (  (data[0] == 0x2B)
-     && (data[1] == 0x2F)
-     && (data[2] == 0x76)
-     && (data[3] == 0x2B))
+  if ((data[0] == 0x2B)
+      && (data[1] == 0x2F)
+      && (data[2] == 0x76)
+      && (data[3] == 0x2B))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-7
-  if (  (data[0] == 0x2B)
-     && (data[1] == 0x2F)
-     && (data[2] == 0x76)
-     && (data[3] == 0x2F))
+  if ((data[0] == 0x2B)
+      && (data[1] == 0x2F)
+      && (data[2] == 0x76)
+      && (data[3] == 0x2F))
   {
     size = 4;
     return data + 4;
   }
 
   // utf-7
-  if (  (data[0] == 0x2B)
-     && (data[1] == 0x2F)
-     && (data[2] == 0x76)
-     && (data[3] == 0x38)
-     && (data[4] == 0x2D))
+  if ((data[0] == 0x2B)
+      && (data[1] == 0x2F)
+      && (data[2] == 0x76)
+      && (data[3] == 0x38)
+      && (data[4] == 0x2D))
   {
     size = 5;
     return data + 5;
   }
 
   // utf-1
-  if (  (data[0] == 0xF7)
-     && (data[1] == 0x64)
-     && (data[2] == 0x4C))
+  if ((data[0] == 0xF7)
+      && (data[1] == 0x64)
+      && (data[2] == 0x4C))
   {
     size = 3;
     return data + 3;
   }
 
   // utf-ebcdic
-  if (  (data[0] == 0xDD)
-     && (data[1] == 0x73)
-     && (data[2] == 0x66)
-     && (data[3] == 0x73))
+  if ((data[0] == 0xDD)
+      && (data[1] == 0x73)
+      && (data[2] == 0x66)
+      && (data[3] == 0x73))
   {
     size = 4;
     return data + 4;
   }
 
   // scsu
-  if (  (data[0] == 0x0E)
-     && (data[1] == 0xFE)
-     && (data[2] == 0xFF))
+  if ((data[0] == 0x0E)
+      && (data[1] == 0xFE)
+      && (data[2] == 0xFF))
   {
     size = 3;
     return data + 3;
   }
 
   // bocu-1
-  if (  (data[0] == 0xFB)
-     && (data[1] == 0xEE)
-     && (data[2] == 0x28))
+  if ((data[0] == 0xFB)
+      && (data[1] == 0xEE)
+      && (data[2] == 0x28))
   {
     size = 3;
     return data + 3;
   }
 
   // gb-18030
-  if (  (data[0] == 0x84)
-     && (data[1] == 0x31)
-     && (data[2] == 0x95)
-     && (data[3] == 0x33))
+  if ((data[0] == 0x84)
+      && (data[1] == 0x31)
+      && (data[2] == 0x95)
+      && (data[3] == 0x33))
   {
     size = 4;
     return data + 4;
@@ -1101,9 +1107,11 @@ uint128_t
 CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed)
 {
   UNUSED_VAR(flag);
+
   QFile inputfile(filename);
 
   processed = 0;
+
   qint64    totalsize = 0;
   uint128_t crc128    = utils::compose128(model_.init_hi, model_.init);
 
@@ -1114,6 +1122,7 @@ CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t fl
     if (totalsize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is empty or cannot be read"), "");
+
       return model_.init;
     }
 
@@ -1128,10 +1137,11 @@ CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t fl
     while (!QThread::currentThread()->isInterruptionRequested())
     {
       QByteArray lineread = inputfile.readLine();
+
       processed += lineread.size();
 
-      if (  (lineread.size() == 0)
-         || (processed > std::size_t(totalsize)))
+      if ((lineread.size() == 0)
+          || (processed > std::size_t(totalsize)))
       {
         processed -= lineread.size();
         break;
@@ -1149,14 +1159,16 @@ CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t fl
         }
       }
 
-      unsigned char const* data = reinterpret_cast<unsigned char const*>(lineread.data());
+      unsigned char const *data = reinterpret_cast<unsigned char const *>(lineread.data());
       ::crc_bitwise_dbl(&model_, &crchi, &crclo, data, std::size_t(lineread.size()));
+
       crc128       = utils::compose128(crchi, crclo);
       currprogress = int((processed * 100.0) / totalsize);
 
       if (currprogress - preprogress > 1)
       {
         emit updateProcessedBytesSig(processed, totalsize);
+
         preprogress = currprogress;
       }
 
@@ -1169,6 +1181,7 @@ CrcSolver::calcCrcPlainTextFile128(const QString& filename, const std::size_t fl
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     return model_.init;
   }
 } // CrcSolver::calcCrcPlainTextFile128
@@ -1181,6 +1194,7 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
   quint64 crc64 = 0;
 
   processed = 0;
+
   qint64 totalsize = 0;
 
   if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
@@ -1190,6 +1204,7 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
     if (totalsize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is empty or cannot be read"), "");
+
       inputfile.close();
       return model_.init;
     }
@@ -1205,10 +1220,11 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
       while (true)
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += lineread.size();
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalsize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalsize)))
         {
           processed -= lineread.size();
           break;
@@ -1238,10 +1254,11 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
       while (!QThread::currentThread()->isInterruptionRequested())
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += lineread.size();
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalsize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalsize)))
         {
           processed -= lineread.size();
           break;
@@ -1269,15 +1286,17 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
       int currprogress = 0;
 
       ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
       while (!QThread::currentThread()->isInterruptionRequested())
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += lineread.size();
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalsize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalsize)))
         {
           processed -= lineread.size();
           break;
@@ -1301,6 +1320,7 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
         if (currprogress - preprogress > 1)
         {
           emit updateProcessedBytesSig(processed, totalsize);
+
           preprogress = currprogress;
         }
 
@@ -1313,6 +1333,7 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     crc64 = model_.init;
   }
 
@@ -1328,6 +1349,7 @@ CrcSolver::calcCrcPlainTextFile(const QString& filename, const std::size_t flag,
   if (model_.width <= 64)
   {
     quint64 crc64 = calcCrcPlainTextFile64(filename, flag, processed);
+
     return utils::compose128(0, crc64);
   }
   else if (model_.width <= 128)
@@ -1347,6 +1369,7 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
   QFile inputfile(filename);
 
   processed = 0;
+
   qint64 totalSize = 0;
 
   if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
@@ -1356,17 +1379,20 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
     if (totalSize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is empty or cannot be read"), "");
+
       return model_.init;
     }
 
     word_t    crc64   = 0;
     word_t    crc64_h = 0;
     uint128_t crc128;
+
     crcProcessModel128(&model_);
 
     if (totalSize <= 256)
     {
       ::crc_bitwise_dbl(&model_, &crc64_h, &crc64, nullptr, 0);
+
       // read all the data in one shot
 
       QByteArray content;
@@ -1374,10 +1400,11 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
       while (true)
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += lineread.size();
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalSize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalSize)))
         {
           processed -= lineread.size();
           break;
@@ -1390,8 +1417,9 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
       ::crc_bitwise_dbl(&model_,
                         &crc64_h,
                         &crc64,
-                        reinterpret_cast<unsigned const char*>(hexba.data()),
+                        reinterpret_cast<unsigned const char *>(hexba.data()),
                         size_t(hexba.size()));
+
       return utils::compose128(crc64_h, crc64);
     }
     else
@@ -1405,16 +1433,18 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
       while (!QThread::currentThread()->isInterruptionRequested())
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += std::size_t(lineread.size());
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalSize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalSize)))
         {
           processed -= lineread.size();
           break;
         }
 
         QByteArray hexba = QByteArray::fromHex(lineread);
+
         crc128 = calcCrcBytewise128(&model_, crc128, hexba.data(), size_t(hexba.size()));
         QCoreApplication::processEvents();
       }
@@ -1425,6 +1455,7 @@ CrcSolver::calcCrcHexFile128(const QString& filename, std::size_t& processed)
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     return model_.init;
   }
 } // CrcSolver::calcCrcHexFile128
@@ -1436,6 +1467,7 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
   QFile inputfile(filename);
 
   processed = 0;
+
   qint64 totalsize = 0;
 
   if (inputfile.open(QIODevice::ReadOnly | QFile::Text))
@@ -1445,6 +1477,7 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
     if (totalsize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is empty or cannot read"), "");
+
       return model_.init;
     }
 
@@ -1455,18 +1488,26 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
     if (totalsize <= 256)
     {
       crc64 = ::crc_bitwise(&model_, 0, nullptr, 0);
+
       QByteArray ba = inputfile.readAll();
+
       processed = std::size_t(ba.size());
+
       QByteArray hexba = QByteArray::fromHex(ba);
+
       crc64 = ::crc_bitwise(&model_, crc64, hexba.constData(), static_cast<std::size_t>(hexba.size()));
     }
     else if (totalsize <= 256 * 8)
     {
       ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
+
       QByteArray ba = inputfile.readAll();
+
       processed = std::size_t(ba.size());
+
       QByteArray hexba = QByteArray::fromHex(ba);
+
       crc64 = ::crc_bytewise(&model_, crc64, hexba.constData(), static_cast<std::size_t>(hexba.size()));
     }
     else
@@ -1476,27 +1517,31 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
       int curprogress = 0;
 
       ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
       while (!QThread::currentThread()->isInterruptionRequested())
       {
         QByteArray lineread = inputfile.readLine();
+
         processed += lineread.size();
 
-        if (  (lineread.size() == 0)
-           || (processed > std::size_t(totalsize)))
+        if ((lineread.size() == 0)
+            || (processed > std::size_t(totalsize)))
         {
           processed -= lineread.size();
           break;
         }
 
         QByteArray ba = QByteArray::fromHex(lineread);
+
         crc64       = ::crc_wordwise(&model_, crc64, ba.constData(), static_cast<std::size_t>(ba.size()));
         curprogress = int((processed * 100.0) / totalsize);
 
         if (curprogress - preprogress >= 1)
         {
           emit updateProcessedBytesSig(qint64(processed), totalsize);
+
           preprogress = curprogress;
         }
 
@@ -1510,6 +1555,7 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed)
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     return model_.init;
   }
 } // CrcSolver::calcCrcHexFile64
@@ -1521,6 +1567,7 @@ CrcSolver::calcCrcHexFile(const QString& filename, std::size_t& processed)
   if (model_.width <= 64)
   {
     quint64 crc64 = calcCrcHexFile64(filename, processed);
+
     return utils::compose128(0, crc64);
   }
   else if (model_.width <= 128)
@@ -1550,6 +1597,7 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
     if (totalsize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is Empty or Cannot Read"), "");
+
       return crc128;
     }
 
@@ -1564,6 +1612,7 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
     crc128 = calcCrcBytewise128(&model_, 0, nullptr, 0);
 
     QSharedPointer<QByteArray> readbuffer = QSharedPointer<QByteArray>(new QByteArray);
+
     readbuffer->reserve(2 * constants::kOneMegaBytes);
 
     while (leftbytes > 0)
@@ -1576,7 +1625,9 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
       }
 
       readbuffer->resize(constants::kOneMegaBytes);
+
       qint64 reads = inputfile.read(readbuffer->data(), constants::kOneMegaBytes);
+
       readbuffer->truncate(int(reads));
       readbytes += reads;
       leftbytes -= reads;
@@ -1586,20 +1637,24 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
         QString extra = QString(tr("Trying to read %1 bytes, but can only read %2 bytes")).arg(totalsize).arg(
           readbytes);
         emit    openFileReadFailedSig(filename, inputfile.errorString(), extra);
+
         break;
       }
 
       if (datatype == CrcDataType::kDATATYPE_HEX_STRING)
       {
         QByteArray hexba = QByteArray::fromHex(*readbuffer.get());
+
         crc128 =
-          calcCrcBytewise128(&model_, crc128, static_cast<void const*>(hexba.data()), std::size_t(hexba.size()));
+          calcCrcBytewise128(&model_, crc128, static_cast<void const *>(hexba.data()), std::size_t(hexba.size()));
         processedBytes += std::size_t(hexba.size());
       }
       else
       {
-        crc128 =
-          calcCrcBytewise128(&model_, crc128, static_cast<void const*>(readbuffer->data()), std::size_t(reads));
+        crc128 = calcCrcBytewise128(&model_,
+                                    crc128,
+                                    static_cast<void const *>(readbuffer->data()),
+                                    std::size_t(reads));
         processedBytes += std::size_t(reads);
       }
 
@@ -1608,6 +1663,7 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
       if (curprogress - preprogress >= 1)
       {
         emit updateProcessedBytesSig(readbytes, totalsize);
+
         preprogress = curprogress;
       }
     }
@@ -1618,6 +1674,7 @@ CrcSolver::calcCrcBinaryFile128(const QString& filename, const CrcDataType datat
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     return crc128;
   }
 } // CrcSolver::calcCrc128BinaryFile128
@@ -1638,6 +1695,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
     if (totalsize == 0)
     {
       emit openFileReadFailedSig(filename, tr("File is empty or cannot read"), "");
+
       return model_.init;
     }
 
@@ -1647,6 +1705,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
     if (totalsize <= 256)
     {
       crc64 = ::crc_bitwise(&model_, 0, nullptr, 0);
+
       QByteArray ba = inputfile.readAll();
 
       if (datatype == CrcDataType::kDATATYPE_HEX_STRING)
@@ -1665,6 +1724,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
     {
       ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
+
       QByteArray ba = inputfile.readAll();
 
       if (datatype == CrcDataType::kDATATYPE_HEX_STRING)
@@ -1688,18 +1748,22 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
       qint64 leftbytes   = totalsize - readbytes;
 
       ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+
       crc64     = ::crc_wordwise(&model_, 0, nullptr, 0);
       processed = 0;
 
 
       QSharedPointer<QByteArray> readbuffer = QSharedPointer<QByteArray>(new QByteArray);
+
       readbuffer->reserve(2 * constants::kOneMegaBytes);
 
-      while (  (leftbytes > 0)
-            && (!QThread::currentThread()->isInterruptionRequested()))
+      while ((leftbytes > 0)
+             && (!QThread::currentThread()->isInterruptionRequested()))
       {
         readbuffer->resize(constants::kOneMegaBytes);
+
         qint64 reads = inputfile.read(readbuffer->data(), constants::kOneMegaBytes);
+
         readbuffer->truncate(int(reads));
         readbytes += reads;
         leftbytes -= reads;
@@ -1709,6 +1773,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
           QString extra = QString(tr("Trying to read %1 bytes, but only read %2 bytes")).arg(totalsize).arg(
             readbytes);
           emit    openFileReadFailedSig(filename, inputfile.errorString(), extra);
+
           inputfile.close();
           return crc64;
         }
@@ -1730,6 +1795,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
         if (curprogress - preprogress >= 1)
         {
           emit updateProcessedBytesSig(readbytes, totalsize);
+
           preprogress = curprogress;
         }
 
@@ -1744,6 +1810,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
   else
   {
     emit openFileReadFailedSig(filename, inputfile.errorString(), "");
+
     return model_.init;
   }
 } // CrcSolver::calcCrc128BinaryFile64
@@ -1755,6 +1822,7 @@ CrcSolver::calcCrcBinaryFile(const QString& filename, const CrcDataType datatype
   if (model_.width <= 64)
   {
     quint64 crc64 = calcCrcBinaryFile64(filename, datatype, processedBytes);
+
     return utils::compose128(0, crc64);
   }
   else if (model_.width <= 128)
@@ -1814,10 +1882,6 @@ CrcSolver::calcCrc128(const QString& filename, const CrcDataType type, std::size
       res = calcCrcHexFile(filename, processed);
       break;
 
-    case CrcDataType::kDATATYPE_ASCII_STRING:
-      res = calcCrcPlainTextFile(filename, flag, processed);
-      break;
-
     default:
       processed = 0;
   }
@@ -1827,7 +1891,7 @@ CrcSolver::calcCrc128(const QString& filename, const CrcDataType type, std::size
 
 
 void
-CrcSolver::crcProcessModel128(model_t* model)
+CrcSolver::crcProcessModel128(model_t *model)
 {
   if (!model)
   {
@@ -1851,14 +1915,14 @@ CrcSolver::crcProcessModel128(model_t* model)
 
 
 QString
-CrcSolver::lookupTableStr(const quint64* table, const int length, const quint8 hexwidth) const
+CrcSolver::lookupTableStr(const quint64 *table, const int length, const quint8 hexwidth) const
 {
   QString lutstr = "";
 
   for (int i = 0; i < length; i++)
   {
-    if (  (i != 0)
-       && (i % 16 == 0))
+    if ((i != 0)
+        && (i % 16 == 0))
     {
       lutstr += "\n    ";
     }
@@ -1878,8 +1942,8 @@ CrcSolver::lookupTableStr(const quint64* table, const int length, const quint8 h
     lutstr += "0x";
     lutstr += pltxt.toUpper();
 
-    if (  ((i + 1) % 16 == 0)
-       && (i != 255))
+    if (((i + 1) % 16 == 0)
+        && (i != 255))
     {
       lutstr += ",";
     }
@@ -1904,8 +1968,8 @@ CrcSolver::getLookupTableStr() const
 
   little = QSysInfo::ByteOrder;
 
-  ::process_model(const_cast<model_t*>(&model_));
-  ::crc_table_bytewise(const_cast<model_t*>(&model_));
+  ::process_model(const_cast<model_t *>(&model_));
+  ::crc_table_bytewise(const_cast<model_t *>(&model_));
 
   if (model_.width <= 8)
   {
@@ -1928,12 +1992,12 @@ CrcSolver::getLookupTableStr() const
     crctabletype = "uintmax_t";
   }
 
-  if (  (  little
-        && (  model_.ref
+  if ((little
+       && (model_.ref
            || (model_.width <= 8)))
-     || (  !little
-        && !model_.ref
-        && (model_.width == 64)))
+      || (!little
+          && !model_.ref
+          && (model_.width == 64)))
   {
     d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;     // hex digits per entry
   }
@@ -1945,7 +2009,8 @@ CrcSolver::getLookupTableStr() const
   lutstr += "static const ";
   lutstr += crctabletype;
   lutstr += " table_byte[256] = {\n";
-  const quint64* datap = reinterpret_cast<const quint64*>(&(model_.table_byte));
+
+  const quint64 *datap = reinterpret_cast<const quint64 *>(&(model_.table_byte));
 
   lutstr += lookupTableStr(datap, 256, d).replace("{", " ").replace("}", "");
   lutstr += "\n}\n";
@@ -1961,7 +2026,8 @@ CrcSolver::getSlicingBy8LookupTableStr() const
   // determine endianess of this machine
   unsigned little = 1;
 
-  little = *((unsigned char*)(&little));
+  little = *((unsigned char *)(&little));
+
   unsigned d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;   // hex digits per entry
   QString  crctabletype;
 
@@ -1986,8 +2052,8 @@ CrcSolver::getSlicingBy8LookupTableStr() const
     crctabletype = "uintmax_t";
   }
 
-  ::process_model(const_cast<model_t*>(&model_));
-  ::crc_table_wordwise(const_cast<model_t*>(&model_), QSysInfo::ByteOrder, WORDBITS);
+  ::process_model(const_cast<model_t *>(&model_));
+  ::crc_table_wordwise(const_cast<model_t *>(&model_), QSysInfo::ByteOrder, WORDBITS);
 
 
   lutstr += "static const ";
@@ -1996,7 +2062,8 @@ CrcSolver::getSlicingBy8LookupTableStr() const
 
   for (int i = 0; i < WORDCHARS; i++)
   {
-    const quint64* datap = reinterpret_cast<const quint64*>(&(model_.table_word[i]));
+    const quint64 *datap = reinterpret_cast<const quint64 *>(&(model_.table_word[i]));
+
     lutstr += lookupTableStr(datap, 256, d);
 
     if (i != WORDCHARS - 1)
@@ -2016,13 +2083,13 @@ CrcSolver::getSlicingBy8LookupTableStr() const
 
 
 uint128_t
-CrcSolver::calcCrcBitwise128(model_t* model, uint128_t crc, void const* data, size_t len)
+CrcSolver::calcCrcBitwise128(model_t *model, uint128_t crc, void const *data, size_t len)
 {
-  unsigned char* buf     = static_cast<unsigned char*>(const_cast<void*>(data));
-  uint128_t      poly    = utils::compose128(model->poly_hi, model->poly);
-  uint128_t      msbmask = static_cast<uint128_t>(1) << (model->width - 1);
-  uint128_t      crcmask = ((msbmask - 1) << 1) | 1;
-  uint128_t      xorout  = utils::compose128(model->xorout_hi, model->xorout);
+  unsigned char *buf    = static_cast<unsigned char *>(const_cast<void *>(data));
+  uint128_t     poly    = utils::compose128(model->poly_hi, model->poly);
+  uint128_t     msbmask = static_cast<uint128_t>(1) << (model->width - 1);
+  uint128_t     crcmask = ((msbmask - 1) << 1) | 1;
+  uint128_t     xorout  = utils::compose128(model->xorout_hi, model->xorout);
 
   /* if requested, return the initial CRC */
   if (buf == nullptr)
@@ -2059,6 +2126,7 @@ CrcSolver::calcCrcBitwise128(model_t* model, uint128_t crc, void const* data, si
   else if (model->width <= 8)
   {
     unsigned shift = 8 - model->width;            /* 0..7 */
+
     poly <<= shift;
     crc  <<= shift;
 
@@ -2109,7 +2177,7 @@ CrcSolver::calcCrcBitwise128(model_t* model, uint128_t crc, void const* data, si
 
 
 void
-CrcSolver::genCrcTableBytewise128(model_t* model)
+CrcSolver::genCrcTableBytewise128(model_t *model)
 {
   if (!model)
   {
@@ -2130,8 +2198,8 @@ CrcSolver::genCrcTableBytewise128(model_t* model)
       crc = utils::reverse128(crc, model->width);
     }
 
-    if (  (model->width < 8)
-       && !model->ref)
+    if ((model->width < 8)
+        && !model->ref)
     {
       crc <<= (8 - model->width);
     }
@@ -2142,13 +2210,13 @@ CrcSolver::genCrcTableBytewise128(model_t* model)
 
 
 uint128_t
-CrcSolver::calcCrcBytewise128(model_t* model, uint128_t crc, void const* data, size_t len)
+CrcSolver::calcCrcBytewise128(model_t *model, uint128_t crc, void const *data, size_t len)
 {
-  unsigned char* buf = static_cast<unsigned char*>(const_cast<void*>(data));
+  unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
 
   /* if requested, return the initial CRC */
-  if (  (buf == nullptr)
-     || (model == nullptr))
+  if ((buf == nullptr)
+      || (model == nullptr))
   {
     return utils::compose128(model->init_hi, model->init);
   }
@@ -2215,13 +2283,13 @@ bool
 CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
 {
   // create test source files
-  FILE* tfilehandle = nullptr;
-  FILE* cfilehandle = nullptr;
-  FILE* hfilehandle = nullptr;
-  char  cfilename[FILENAME_MAX];
-  char  algorithm[FILENAME_MAX];
-  char  hfilename[FILENAME_MAX];
-  char  tfilename[FILENAME_MAX];
+  FILE *tfilehandle = nullptr;
+  FILE *cfilehandle = nullptr;
+  FILE *hfilehandle = nullptr;
+  char cfilename[FILENAME_MAX];
+  char algorithm[FILENAME_MAX];
+  char hfilename[FILENAME_MAX];
+  char tfilename[FILENAME_MAX];
 
   memset(cfilename, 0, sizeof(cfilename));
   memset(algorithm, 0, sizeof(algorithm));
@@ -2242,6 +2310,7 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
   if (tfilehandle == nullptr)
   {
     emit openFileWriteFailedSig(tfilenamestr, QString(strerror(errno)), "");
+
     return false;
   }
 
@@ -2250,6 +2319,7 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
   if (tfilehandle == nullptr)
   {
     emit openFileWriteFailedSig(cfilenamestr, QString(strerror(errno)), "");
+
     return false;
   }
 
@@ -2258,6 +2328,7 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
   if (tfilehandle == nullptr)
   {
     emit openFileWriteFailedSig(hfilenamestr, QString(strerror(errno)), "");
+
     return false;
   }
 
@@ -2266,7 +2337,7 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
 
   // generate the c and h file
   ::process_model(&model_);
-  ::crc_gen(&model_, algorithm, QSysInfo::ByteOrder, WORD_BIT, hfilehandle, cfilehandle);
+  ::crc_gen(&model_, algorithm, QSysInfo::ByteOrder, WORDBITS, hfilehandle, cfilehandle);
   ::fprintf(tfilehandle, "\n" "    return 0;\n" "}\n");
 
   // cleanup
@@ -2291,11 +2362,41 @@ CrcSolver::calculateCheck()
 }
 
 
-void
-CrcSolver::generateTestFile(FILE* tfile, char* name)
+CrcSolver::uint128_t
+CrcSolver::calculateCheck(const QString &definition)
 {
-  if (  !tfile
-     || !name)
+  model_t model;
+
+  model.name = NULL;
+
+  char   *line = (char *)definition.toLatin1().data();
+  int    ret = ::read_model(&model, line, 0);
+  word_t crc_hi = 0, crc = 0;
+
+  if (ret == 0)
+  {
+    ::process_model(&model);
+    ::crc_table_combine(&model);
+    ::crc_table_bytewise(&model);
+
+
+    const unsigned char test_input[] = "123456789";
+    ::crc_bitwise_dbl(&model, &crc_hi, &crc, NULL, 0);
+    ::crc_bitwise_dbl(&model, &crc_hi, &crc, test_input, 9);
+
+    free(model.name);
+    LOG_INFO("crc_hi = 0x%lx, crc = 0x%lx", crc_hi, crc);
+  }
+
+  return utils::compose128(crc_hi, crc);
+}
+
+
+void
+CrcSolver::generateTestFile(FILE *tfile, char *name)
+{
+  if (!tfile
+      || !name)
   {
     return;
   }
@@ -2368,8 +2469,8 @@ CrcSolver::calculateMyRange(const quint64 start,
                             const quint64 end,
                             const int     id,
                             const int     total,
-                            quint64&      myStart,
-                            quint64&      myEnd)
+                            quint64       & myStart,
+                            quint64       & myEnd)
 {
   quint64 piece    = (end - start + 1) / static_cast<quint64>(total);
   quint64 reminder = (end - start + 1) % static_cast<quint64>(total);
@@ -2424,16 +2525,16 @@ CrcSolver::calculateMyRange(const quint64 start,
 
 
 quint64
-CrcSolver::calcHomogeneousCRC(const char*   data,
+CrcSolver::calcHomogeneousCRC(const char    *data,
                               const int     len,
                               const quint64 poly,
                               const int     width,
                               const bool    refin,
                               const bool    refout)
 {
-  if (  !data
-     || !len
-     || !poly)
+  if (!data
+      || !len
+      || !poly)
   {
     return 0;
   }
@@ -2445,6 +2546,7 @@ CrcSolver::calcHomogeneousCRC(const char*   data,
   model_.ref     = refin;
   model_.rev     = refout;
   ::process_model(&model_);
+
   word_t crcval = 0;
 
   if (len <= 256)
@@ -2542,8 +2644,8 @@ CrcSolver::generateCrcTable128()
     quint64 hi, low;
     utils::decompose128(m_table128[i], hi, low);
 
-    if (  (i != 0)
-       && (i % 16 == 0))
+    if ((i != 0)
+        && (i % 16 == 0))
     {
       fprintf(stderr, "\n");
     }
@@ -2561,6 +2663,7 @@ void
 CrcSolver::generateCrcTable64()
 {
   memset(table64_, 0, sizeof(table64_));
+
   int     width   = model_.width;
   quint64 msbmask = Q_UINT64_C(1) << (width - 1);
   quint64 crcmask = ((msbmask - 1) << 1) | Q_UINT64_C(1);
@@ -2597,8 +2700,8 @@ CrcSolver::generateCrcTable64()
 
     table64_[i] = (reg >> crcShift_) & crcmask;
 #if 0
-    if (  (i != 0)
-       && (i % 16 == 0))
+    if ((i != 0)
+        && (i % 16 == 0))
     {
       fprintf(stderr, "\n");
     }
@@ -2660,6 +2763,7 @@ CrcSolver::crcTableDriven64(const QByteArray& data)
     {
       char octet  = data.at(i);
       int  tblidx = ((reg >> (width - tblIdxWidth_ + crcShift_)) ^ octet) & 0xff;
+
       reg = ((reg << (tblIdxWidth_ - crcShift_)) ^ (table64_[tblidx] << crcShift_)) & (crcmask << crcShift_);
     }
 
@@ -2673,6 +2777,7 @@ CrcSolver::crcTableDriven64(const QByteArray& data)
     {
       char octet  = data.at(i);
       int  tblidx = (reg ^ octet) & 0xFF;
+
       reg = ((reg >> tblIdxWidth_) ^ table64_[tblidx]) & crcmask;
     }
 
@@ -2706,6 +2811,7 @@ CrcSolver::crcTableDriven128(const QByteArray& data)
     {
       char octet  = data.at(i);
       int  tblidx = static_cast<int>(((reg >> (width - tblIdxWidth_ + crcShift_)) ^ octet) & 0xFF);
+
       reg = ((reg << (tblIdxWidth_ - crcShift_)) ^ (table128_[tblidx] << crcShift_)) & (crcmask << crcShift_);
     }
 
@@ -2719,6 +2825,7 @@ CrcSolver::crcTableDriven128(const QByteArray& data)
     {
       char octet  = data.at(i);
       int  tblidx = static_cast<int>((reg ^ octet) & 0xFF);
+
       reg = ((reg >> tblIdxWidth_) ^ table128_[tblidx]) & crcmask;
     }
 
@@ -2841,6 +2948,7 @@ CrcSolver::calculateTnMatrix64(qint64 data_len)
 
     int rows = model_.width;
     int cols = model_.width + 1;
+
     fillMatrixCol(matrixTn64_, rows, cols, k, reg);
   }
 } // CrcSolver::calculateTnMatrix64
@@ -2852,6 +2960,7 @@ CrcSolver::fillMatrixCol(QVector<quint64>& mat, int rows, int cols, int col, qui
   for (int row = 0; row < rows; row++)
   {
     int pos = row * cols + col;
+
     Q_ASSERT_X((pos < mat.size()), __func__, "out of range");
     mat[pos] = QUINT64_BIT_VAL(val, (rows - 1 - row));
   }
@@ -2867,12 +2976,13 @@ CrcSolver::xorRows(QVector<quint64>& mat, int rows, int cols, int from, int to)
   {
     auto src = from * cols + k;
     auto dst = to * cols + k;
-    Q_ASSERT_X((  src >= 0
-               && src < mat.size()),
+
+    Q_ASSERT_X((src >= 0
+                && src < mat.size()),
                __func__,
                "out of range");
-    Q_ASSERT_X((  dst >= 0
-               && dst < mat.size()),
+    Q_ASSERT_X((dst >= 0
+                && dst < mat.size()),
                __func__,
                "out of range");
     mat[dst] ^= mat[src];
@@ -2884,6 +2994,7 @@ quint64
 CrcSolver::array2Hex(QVector<quint64>& a, int length)
 {
   UNUSED_VAR(length);
+
   quint64 result = 0;
 
   for (int i = 0; i < a.size(); i++)
@@ -2908,12 +3019,13 @@ CrcSolver::swapRows(QVector<quint64>& mat, int rows, int cols, int i, int j)
   {
     auto src = i * cols + k;
     auto dst = j * cols + k;
-    Q_ASSERT_X((  src >= 0
-               && src < mat.size()),
+
+    Q_ASSERT_X((src >= 0
+                && src < mat.size()),
                __func__,
                "out of range");
-    Q_ASSERT_X((  dst >= 0
-               && dst < mat.size()),
+    Q_ASSERT_X((dst >= 0
+                && dst < mat.size()),
                __func__,
                "out of range");
     mat.swapItemsAt(src, dst);

@@ -348,7 +348,7 @@ MainWindow::on_cfSearchParamsDone(int tag)
 
 
 void
-MainWindow::on_cfSearchPolyNewPoly(CrcParams param)
+MainWindow::on_cfSearchPolyNewPoly(CrcInputParams param)
 {
   LOG_INFO("%s: received signal poly: %llX,", __FUNCTION__, param.poly);
 
@@ -371,7 +371,7 @@ MainWindow::on_cfSearchPolyNewPoly(CrcParams param)
 
 
 void
-MainWindow::on_cfSearchParamsNewParam(CrcParams param)
+MainWindow::on_cfSearchParamsNewParam(CrcInputParams param)
 {
   LOG_INFO("%s: received signal model.width: %d, model.poly: %llX", __FUNCTION__, param.width, param.poly);
 }
@@ -420,7 +420,7 @@ MainWindow::on_cfResultComboBox_currentIndexChanged(const QString& arg1)
 {
   for (int i = 0; i < cfResults_.size(); i++)
   {
-    CrcParams param = cfResults_[i];
+    CrcInputParams param = cfResults_[i];
 
     if (param.name.contains(arg1, Qt::CaseInsensitive))
     {

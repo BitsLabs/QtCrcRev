@@ -43,13 +43,13 @@ Q_DECLARE_METATYPE(model_t)
 
 namespace {
 void
-initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcParams>>& algorithms)
+initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcInputParams>>& algorithms)
 {
-  // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcParams);
+  // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcInputParams);
 
   for (auto& params: constants::kPredefinedCrcAlgorithms)
   {
-    // CrcParams params = constants::kPredefinedCrcAlgorithms[i];
+    // CrcInputParams params = constants::kPredefinedCrcAlgorithms[i];
     algorithms->insert(params.name, params);
   }
 }
@@ -85,7 +85,7 @@ main(int argc, char* argv[])
   registerMetaTypes();
   setupApplications();
 
-  std::shared_ptr<QMap<QString, CrcParams>> algorithms = std::make_shared<QMap<QString, CrcParams>>();
+  std::shared_ptr<QMap<QString, CrcInputParams>> algorithms = std::make_shared<QMap<QString, CrcInputParams>>();
 
   initAllCrcAlgorithms(algorithms);
   MainWindow mainwindow;

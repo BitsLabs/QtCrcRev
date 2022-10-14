@@ -41,7 +41,7 @@
 #include "version.h"
 #include "stylesheet.h"
 #include "tooltips.h"
-#include "crc_utils.h"
+//#include "crc_utils.h"
 #include "logger.h"
 #include "constants.h"
 
@@ -57,7 +57,7 @@ namespace {
 // -----------------------------------------------------------------------------
 // class implementation
 // -----------------------------------------------------------------------------
-MainWindow::MainWindow(QWidget* parent)
+MainWindow::MainWindow(QWidget *parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
   , m_cfShowResultsDialog(true)
@@ -92,6 +92,7 @@ MainWindow::MainWindow(QWidget* parent)
   readSettings();
 
   // setup hex input filter
+  ui_->ccParamWidthValueLineEdit->setValidator(&constants::kNumberOnlyValidator);
   ui_->ccParamPolyValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramInitValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramXorOutValueLineEdit->setValidator(&constants::kHex128Validator);
@@ -105,6 +106,7 @@ MainWindow::MainWindow(QWidget* parent)
 
   // let's use direct input first
   ui_->ccDirectInputRadioButton->setChecked(true);
+  ui_->ccInputDataComboBox->clear();
   ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_ASCII_STRING]);
   ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_BINARY_STRING]);
   ui_->ccInputDataComboBox->addItem(constants::kInputDataTypeMap[CrcDataType::kDATATYPE_HEX_STRING]);
@@ -118,6 +120,10 @@ MainWindow::MainWindow(QWidget* parent)
     QByteArray ba = QByteArray("123456789");
     ui_->ccInputPlainTextEdit->setPlainText(ba.toHex(' ').toUpper());
   }
+  else
+  {
+    ui_->ccInputPlainTextEdit->setPlainText("");
+  }
 
   // set the textedit font as monotype font
   ui_->ccInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -129,8 +135,8 @@ MainWindow::MainWindow(QWidget* parent)
 
   registerDataType();
   setupTooltips();
-  // createActions();
-  // createMenus();
+  createActions();
+  createMenus();
   setupToolButtons();
 
 
@@ -159,7 +165,7 @@ MainWindow::~MainWindow()
 
 
 void
-MainWindow::changeEvent(QEvent* e)
+MainWindow::changeEvent(QEvent *e)
 {
   switch (e->type())
   {
@@ -176,7 +182,7 @@ MainWindow::changeEvent(QEvent* e)
 
 
 bool
-MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcParams>>& algorithsmmap)
+MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcInputParams>>& algorithsmmap)
 {
   if (algorithsmmap == nullptr)
   {
@@ -199,11 +205,11 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcPa
 
 
 void
-MainWindow::closeEvent(QCloseEvent* event)
+MainWindow::closeEvent(QCloseEvent *event)
 {
-  if (  (ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
-     || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
-     || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
+  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
+      || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
+      || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -234,7 +240,7 @@ MainWindow::closeEvent(QCloseEvent* event)
 
 
 bool
-MainWindow::eventFilter(QObject* obj, QEvent* ev)
+MainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
   if (obj == ui_->ccInputPlainTextEdit)
   {
@@ -415,7 +421,7 @@ MainWindow::setCurrentFile(const QString& filename)
 
   foreach(QWidget * widget, QApplication::topLevelWidgets())
   {
-    MainWindow* mainWin = qobject_cast<MainWindow*>(widget);
+    MainWindow *mainWin = qobject_cast<MainWindow *>(widget);
 
     if (mainWin)
     {
@@ -434,6 +440,7 @@ MainWindow::updateRecentFileActions()
   for (auto i = 0; i < numRecentFiles; ++i)
   {
     QString text = tr("&%1 %2").arg(i + 1).arg(strippedName(files[i]));
+
     m_recentFileActs[i]->setText(text);
     m_recentFileActs[i]->setData(files[i]);
     m_recentFileActs[i]->setVisible(true);
@@ -461,7 +468,7 @@ MainWindow::strippedName(const QString& fullfilename)
 void
 MainWindow::on_openRecentFileMenu()
 {
-  QAction* action = qobject_cast<QAction*>(sender());
+  QAction *action = qobject_cast<QAction *>(sender());
 
   if (action)
   {
@@ -516,14 +523,14 @@ MainWindow::on_utilsToolButton_clicked()
 
 
 void
-MainWindow::resizeEvent(QResizeEvent* event)
+MainWindow::resizeEvent(QResizeEvent *event)
 {
   QMainWindow::resizeEvent(event);
 }
 
 
 void
-MainWindow::moveEvent(QMoveEvent* event)
+MainWindow::moveEvent(QMoveEvent *event)
 {
   QMainWindow::moveEvent(event);
 
@@ -538,7 +545,7 @@ MainWindow::moveEvent(QMoveEvent* event)
 void
 MainWindow::rePosition()
 {
-  QDesktopWidget* desktop = QApplication::desktop();
+  QDesktopWidget *desktop = QApplication::desktop();
 
   if (desktop)
   {
@@ -582,8 +589,8 @@ MainWindow::readSettings()
 {
   QPoint pos = g_appSettings.value(KEY_MAIN_WINDOW_POS).toPoint();
 
-  (  (pos.x() == 0)
-  && (pos.y() == 0)) ? rePosition() : move(pos);
+  ((pos.x() == 0)
+   && (pos.y() == 0)) ? rePosition() : move(pos);
   resize(g_appSettings.value(KEY_MAIN_WINDOW_SIZE, QSize(kDEFAULT_MIN_WIDTH, kDEFAULT_MIN_HEIGHT)).toSize());
   g_appSettings.value(KEY_MAIN_WINDOW_FULLSCREEN, QVariant(0)).toBool() ? showFullScreen() : showNormal();
 }
@@ -640,7 +647,7 @@ MainWindow::registerDataType()
 {
   // register InputDataType for signal/slot use
   qRegisterMetaType<CrcDataType>("InputDataType");
-  qRegisterMetaType<CrcParams>("CRCParams");
+  qRegisterMetaType<CrcInputParams>("CRCParams");
   qRegisterMetaType<quint64>("quint64");
   qRegisterMetaType<QByteArray>("QByteArray");
 }

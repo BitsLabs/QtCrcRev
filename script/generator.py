@@ -125,8 +125,7 @@ def generateXMLfiles(inputfile):
                 allmodels.append(modelinfo)
     results = sorted(allmodels, key=lambda k: (k['width'], k['name']))
     for result in results:
-        writeXMLfiles(result["name"], result["width"], result["poly"], result["init"], result[
-                      "refin"], result["refout"], result["xorout"], result["check"], result["residue"])
+        writeXMLfiles(result["name"], result["width"], result["poly"], result["init"], result["refin"], result["refout"], result["xorout"], result["check"], result["residue"])
 
 
 def generateCFile(ifile, ofile):
@@ -159,15 +158,15 @@ def generateCFile(ifile, ofile):
     f = open(ofile, 'w')
     f.write("#ifndef __PRE_DEFINED_CRC_ALGORITHMS__\n")
     f.write("#define __PRE_DEFINED_CRC_ALGORITHMS__\n\n\n")
-    
+
     f.write("//*******************************************************************************\n")
     f.write("//***************** This is file is auto generated, do not modify ***************\n")
     f.write("//*******************************************************************************\n\n\n")
     f.write("#include \"crcsolver.h\"\n\n")
 
     f.write("namespace constants {\n")
-    f.write("const CrcParams kPredefinedCrcAlgorithms[] = {\n")
-    results = sorted(allmodels, key=lambda k: (k['width'], k['name']))    
+    f.write("const CrcInputParams kPredefinedCrcAlgorithms[] = {\n")
+    results = sorted(allmodels, key=lambda k: (k['width'], k['name']))
     for result in results:
         poly_h,poly_l = splitPoly(result["poly"],result["width"])
         init_h,init_l = splitPoly(result["init"],result["width"])
@@ -178,17 +177,19 @@ def generateCFile(ifile, ofile):
         # database.emplace("CRC-8",CRCModel{"CRC-8",8,0x07,0x00,false,false,0x00,0xf4});
         #{ "CRC-3-GSM", 3, false, false, 0x0, 0x3, 0x0, 0x0, 0x0, 0x7, 0x0, 0x4, "123456789" },
         f.write('    { "' + result["name"] + '", '
-            + str(result["width"]) + ', ' 
-            + result["refin"] + ', ' 
-            + result["refout"] + ', '             
-            + str(poly_h) + ', ' 
-            + str(poly_l) + ', '             
-            + str(init_h) + ', ' 
-            + str(init_l) + ', '             
-            + str(xorout_h) + ', ' 
-            + str(xorout_l) + ', '                                    
-            + str(check_h) + ', ' 
-            + str(check_l) + ', '                                    
+            + str(result["width"]) + ', '
+            + result["refin"] + ', '
+            + result["refout"] + ', '
+            + str(poly_h) + ', '
+            + str(poly_l) + ', '
+            + str(init_h) + ', '
+            + str(init_l) + ', '
+            + str(xorout_h) + ', '
+            + str(xorout_l) + ', '
+            + str(check_h) + ', '
+            + str(check_l) + ', '
+            + str(residue_h) + ', '
+            + str(residue_l) + ', '
             + "\"123456789\"" + '},\n')
     f.write("};\n\n")
     f.write("} //namespace constants\n")

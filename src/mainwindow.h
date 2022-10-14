@@ -44,9 +44,9 @@
 #include <QMutex>
 #include <QLabel>
 #include <stdint.h>
-#include "wipdialog.h"
+//#include "wipdialog.h"
 #include "crcsolver.h"
-#include "crcworker.h"
+//#include "crcworker.h"
 #include "crccalctab.h"
 #include "crcfindertab.h"
 
@@ -65,7 +65,7 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget* parent = nullptr);
 // void updateCRCSolver(std::shared_ptr<CRCSolver> solver);
-    bool updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcParams>>& database);
+    bool updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcInputParams>>& database);
     void resizeEvent(QResizeEvent* event);
     void moveEvent(QMoveEvent* event);
     void writeSettings();
@@ -77,14 +77,15 @@ protected:
     void closeEvent(QCloseEvent* event);
     bool eventFilter(QObject* obj, QEvent* ev);
 private:
+    void startFileInputCalculation();
+    void startDirectInputCalculation();
     void setupCcConnections(CrcCalcTab& cctab);
     void setupCfTabConnections(CrcFinderTab& cftab);
     void setupCfWipConnections(CrcFinderTab& cftab);
     void ccUpdateFilePreview(const QString&    filename,
                              const CrcDataType type,
-                             const bool        hexview,
-                             const bool        ignorews);
-    void runCrcCalculationThread(const CrcParams&  model,
+                             const bool        hexview);
+    void runCrcCalculationThread(const CrcInputParams&  model,
                                  const QString&    filename,
                                  const CrcDataType filetype,
                                  const QByteArray& data,
@@ -114,17 +115,18 @@ private:
     QString     strippedName(const QString& fullfilename);
     QString     stringizingPoly(const quint64& ah, const quint64& al);
     bool        checkCRCParaErrors();
-    bool        ccWidthInputIsValid();
-    bool        ccPolyInputIsValid();
-    bool        ccInitInputIsValid();
-    bool        ccXorOutInputIsValid();
+    bool        isCrcWidthInputValid();
+    bool        ccInputParamsValidation();
+    bool        isCrcPolyInputValid();
+    bool        isCrcInitInputValid();
+    bool        isCrcXorOutInputValid();
     bool        ccValidateCheckValue();
     bool        ccValidateInputFilename();
     void        rePosition();
     void        setupTooltips();
     void        setupToolButtons();
     void        registerDataType();
-    void        ccUpdateParamsGroupUI(const CrcParams& params);
+    void        ccUpdateParamsGroupUI(const CrcInputParams& params);
     void        polyReprentationRadioButtonClicked(const CrcPolyRepr& rep);
     void        initValueTypeRadioButtonClicked(const bool& isdirect);
     CrcPolyRepr getCurrentSelectedPolyRep() const;
@@ -132,7 +134,7 @@ private:
     CrcDataType ccGetCurrentDataTypeOption() const;
     bool        textFileHasMultipleLines(const QString& fileName);
     QString     getFileMimeType(const QString& fileName);
-    QByteArray  getTxtFilePreview(const QString& filename, const qint64 requestsize, const bool ignoreCRLF);
+    QByteArray  getTxtFilePreview(const QString& filename, const qint64 requestsize);
     QByteArray  getHexStringFilePreview(const QString& filename, const qint64 requestsize);
     QByteArray  getBinrayFilePreview(const QString& filename, const qint64 requestsize);
     void        setPolyRepRadioButtonChecked(CrcPolyRepr rep);
@@ -192,7 +194,7 @@ private slots:
                                   bool cancelled);
     void       on_crcCpToClpBtn_clicked();
 
-    // void on_crcmodelInfoCTabChanged(const CrcParams &crcmodel);
+    // void on_crcmodelInfoCTabChanged(const CrcInputParams &crcmodel);
     void on_progressUpdated(const int progress);
     void on_openFileMenu();
     void on_openRecentFileMenu();
@@ -214,8 +216,8 @@ private slots:
     void on_cfSearchAllRadioButton_toggled(bool checked);
     void on_cfSearchCompleted(int tag);
     void on_cfSearchParamsDone(int tag);
-    void on_cfSearchPolyNewPoly(CrcParams param);
-    void on_cfSearchParamsNewParam(CrcParams param);
+    void on_cfSearchPolyNewPoly(CrcInputParams param);
+    void on_cfSearchParamsNewParam(CrcInputParams param);
     void on_crcTabs_currentChanged(int index);
     void on_cfShowStatusPushButton_clicked();
     void on_cfResultComboBox_currentIndexChanged(const QString& arg1);
@@ -270,7 +272,7 @@ signals:
 private:
     Ui::MainWindow*  ui_;
     QClipboard*      clipboard_;
-    QList<CrcParams> cfResults_;
+    QList<CrcInputParams> cfResults_;
 
 
     // menus

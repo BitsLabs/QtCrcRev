@@ -14,7 +14,6 @@
 #include "pch.h"
 #include "config.h"
 #include "shacal2.h"
-#include "cpu.h"
 #include "misc.h"
 #include "cpu.h"
 
@@ -22,10 +21,10 @@ NAMESPACE_BEGIN(CryptoPP)
 
 // SHACAL-2 function and round definitions
 
-#define S0(x) (rotrFixed(x,2)^rotrFixed(x,13)^rotrFixed(x,22))
-#define S1(x) (rotrFixed(x,6)^rotrFixed(x,11)^rotrFixed(x,25))
-#define s0(x) (rotrFixed(x,7)^rotrFixed(x,18)^(x>>3))
-#define s1(x) (rotrFixed(x,17)^rotrFixed(x,19)^(x>>10))
+#define S0(x) (rotrConstant<2>(x)^rotrConstant<13>(x)^rotrConstant<22>(x))
+#define S1(x) (rotrConstant<6>(x)^rotrConstant<11>(x)^rotrConstant<25>(x))
+#define s0(x) (rotrConstant<7>(x)^rotrConstant<18>(x)^(x>>3))
+#define s1(x) (rotrConstant<17>(x)^rotrConstant<19>(x)^(x>>10))
 
 #define Ch(x,y,z) (z^(x&(y^z)))
 #define Maj(x,y,z) ((x&y)|(z&(x|y)))
@@ -44,6 +43,15 @@ NAMESPACE_BEGIN(CryptoPP)
 extern void SHACAL2_Enc_ProcessAndXorBlock_SHANI(const word32* subKeys,
                 const byte *inBlock, const byte *xorBlock, byte *outBlock);
 #endif
+
+std::string SHACAL2::Base::AlgorithmProvider() const
+{
+#if CRYPTOPP_SHANI_AVAILABLE
+    if (HasSHA())
+        return "SHANI";
+#endif
+	return "C++";
+}
 
 void SHACAL2::Base::UncheckedSetKey(const byte *userKey, unsigned int keylen, const NameValuePairs &)
 {

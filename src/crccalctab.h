@@ -35,7 +35,7 @@ public:
     void                                      setRefout(const bool refout);
     bool                                      isRefout() const;
     void                                      setParamCheckString(const QString& str);
-    void                                      setParamCheckValue(const uint128_t& check);
+    void                                      setInputParamCheckValue(const uint128_t& check);
     QString                                   getParamCheckString() const;
     uint128_t                                 getParamCheckValue() const;
     void                                      setInputDataType(const CrcDataType type);
@@ -54,14 +54,14 @@ public:
     void                                      setAlgorithmName(const QString& name);
     QString                                   generateCustomAlgorithmName();
     QString                                   getAlgorithmName() const;
-    void                                      setAlgorithmParameters(const CrcParams& params);
-    CrcParams                                 getAlgorithmParameters() const;
+    void                                      setAlgorithmParameters(const CrcInputParams& params);
+    CrcInputParams                                 getInputParams() const;
     void                                      clearInputData();
-    std::shared_ptr<QMap<QString, CrcParams>> algorithmsMap() const;
+    std::shared_ptr<QMap<QString, CrcInputParams>> algorithmsMap() const;
     void                                      setAlgorithmsMap(const std::shared_ptr<QMap<QString,
-                                                                                          CrcParams>>& algorithmsMap);
-    const std::vector<CrcParams>&             algorithms() const;
-    void                                      setAlgorithms(const std::vector<CrcParams>& algorithms);
+                                                                                          CrcInputParams>>& algorithmsMap);
+    const std::vector<CrcInputParams>&             algorithms() const;
+    void                                      setAlgorithms(const std::vector<CrcInputParams>& algorithms);
     QString                                   hexDumpStr() const;
     void                                      setHexDumpStr(const QString& hexDumpStr);
     QString                                   rawDirectInputString() const;
@@ -101,8 +101,8 @@ public:
     void                                      setReflectOutput(bool reflectOutput);
     bool                                      activeInitIsDirect() const;
     void                                      setActiveInitIsDirect(bool activeInitIsDirect);
-    CrcParams                                 inputParams() const;
-    void                                      setInputParams(const CrcParams& inputParams);
+    CrcInputParams                                 inputParams() const;
+    void                                      setInputParams(const CrcInputParams& inputParams);
     uint128_t                                 activePolyValue() const;
     void                                      setActivePolyValue(const uint128_t& activePolyValue);
     uint128_t                                 normalPolyValue() const;
@@ -135,6 +135,10 @@ public:
     void                                      setSolver(CrcSolver* solver);
     QThread*                                  thread() const;
     void                                      setThread(QThread* thread);
+    QString                                   genCrcDefintions(const CrcInputParams& params);
+    const QString &crcDefinitions() const;
+    void setCrcDefinitions(const QString &newCrcDefinitions);
+
 private:
     DISALLOW_COPY_AND_ASSIGN(CrcCalcTab);
     void    setMaskAndHighBitValue(const quint8& width);
@@ -142,8 +146,8 @@ private:
     void    updateAllInitialsValue(uint128_t& init, bool isdirect);
     QString normalizeHexString(const QString& hexstr, bool removeleadingzero);
 private:
-    std::shared_ptr<QMap<QString, CrcParams>> algorithmsMap_;
-    std::vector<CrcParams> algorithms_;
+    std::shared_ptr<QMap<QString, CrcInputParams>> algorithmsMap_;
+    std::vector<CrcInputParams> algorithms_;
     QString     widthStr_;
     QString     activePolyStr_;
     CrcPolyRepr activePolyRep_;
@@ -161,7 +165,7 @@ private:
     bool        reflectOutput_;
     bool        inputDataFromFile_;
     QString     hexDumpStr_;
-    CrcParams   inputParams_;
+    CrcInputParams   inputParams_;
     quint8      widthValue_;
     QString     rawDirectInputString_;
     CrcDataType rawDirectInputDataType_;
@@ -182,6 +186,7 @@ private:
     QString     crcResultOctStr_;
     QString     crcResultDecStr_;
     QString     crcResultBinStr_;
+    QString     crcDefinitions_;
     CrcSolver*  solver_;
     QThread*    thread_;
 };                                // class CrcCalcTab

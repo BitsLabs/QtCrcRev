@@ -52,13 +52,15 @@ CrcCalcTab::setParamWidthString(const QString& widthstr)
 
   if (ok)
   {
-    if (  (width <= 128)
-       && (width >= 2))
+    if ((width <= 128)
+        && (width >= 2))
     {
       widthStr_ = ws;
       inputParams_.width = static_cast<quint8>(width);
       widthValue_        = static_cast<quint8>(width);
+
       const quint8 w = width;
+
       setMaskAndHighBitValue(w);
       status = ErrorCode::kERROR_NO_ERROR;
     }
@@ -208,7 +210,7 @@ CrcCalcTab::setInputFileName(const QString& filename)
 
 
 void
-CrcCalcTab::setInputFileName(const char* filename)
+CrcCalcTab::setInputFileName(const char *filename)
 {
   inputFileName_ = QString(filename);
 }
@@ -241,12 +243,12 @@ CrcCalcTab::setAlgorithmName(const QString& name)
 QString
 CrcCalcTab::generateCustomAlgorithmName()
 {
-  return "CRC-" + widthStr_ + "/" + getParamPolyString(CrcPolyRepr::kCRC_POLY_REPR_NORMAL);
+  return "CRC-" + widthStr_ + "-poly-" + getParamPolyString(activePolyRep_);
 }
 
 
 void
-CrcCalcTab::setAlgorithmParameters(const CrcParams& params)
+CrcCalcTab::setAlgorithmParameters(const CrcInputParams& params)
 {
   inputParams_ = params;
   widthStr_    = QString::number(params.width, 10);
@@ -267,6 +269,7 @@ void
 CrcCalcTab::setParamCheckString(const QString& str)
 {
   checkStr_ = str;
+
   bool ok = false;
 
   checkValue_ = utils::hexStringtoUint128(ok, str);
@@ -275,7 +278,7 @@ CrcCalcTab::setParamCheckString(const QString& str)
 
 
 void
-CrcCalcTab::setParamCheckValue(const uint128_t& check)
+CrcCalcTab::setInputParamCheckValue(const uint128_t& check)
 {
   checkStr_ = utils::uint128ToHexString(check, widthValue_);
   utils::decompose128(check, inputParams_.check_h, inputParams_.check);
@@ -289,8 +292,8 @@ CrcCalcTab::clearInputData()
 }
 
 
-CrcParams
-CrcCalcTab::getAlgorithmParameters() const
+CrcInputParams
+CrcCalcTab::getInputParams() const
 {
   return inputParams_;
 }
@@ -345,8 +348,8 @@ CrcCalcTab::updateAllPolynominalsValue(uint128_t& poly, const CrcPolyRepr& rep)
 void
 CrcCalcTab::setMaskAndHighBitValue(const quint8& width)
 {
-  if (  (width <= 1)
-     || (width > constants::kMaxCrcAlgorithmWidth))
+  if ((width <= 1)
+      || (width > constants::kMaxCrcAlgorithmWidth))
   {
     crcMask_ = 0;
     highBit_ = 0;
@@ -426,7 +429,21 @@ CrcCalcTab::normalizeHexString(const QString& hexstr, bool removeleadingzero)
 }
 
 
-QThread*
+const QString &
+CrcCalcTab::crcDefinitions() const
+{
+  return crcDefinitions_;
+}
+
+
+void
+CrcCalcTab::setCrcDefinitions(const QString &newCrcDefinitions)
+{
+  crcDefinitions_ = newCrcDefinitions;
+}
+
+
+QThread *
 CrcCalcTab::thread() const
 {
   return thread_;
@@ -434,13 +451,50 @@ CrcCalcTab::thread() const
 
 
 void
-CrcCalcTab::setThread(QThread* thread)
+CrcCalcTab::setThread(QThread *thread)
 {
   thread_ = thread;
 }
 
 
-CrcSolver*
+
+QString
+CrcCalcTab::genCrcDefintions(const CrcInputParams& params)
+{
+  QString res;
+
+  if (params.width <= 64)
+  {
+    res = QString("width=%1 poly=0x%2 init=0x%3 refin=%4 refout=%5 xorout=0x%6 check=0x%7 residue=0x%8 name=\"%9\"")
+            .arg(params.width)
+            .arg(params.poly, 0, 16)
+            .arg(params.init, 0, 16)
+            .arg(params.refin ? "true" : "false")
+            .arg(params.refout ? "true" : "false")
+            .arg(params.xorout, 0, 16)
+            .arg(params.check, 0, 16)
+            .arg(0)
+            .arg(params.name);
+  }
+  else if (params.width <= 128)
+  {
+    res = QString("width=%1 poly=0x%2 init=0x%3 refin=%4 refout=%5 xorout=0x%6 check=0x%7 residue=0x%8 name=\"%9\"")
+            .arg(params.width)
+            .arg(utils::uint128ToHexString(utils::compose128(params.poly_h, params.poly), params.width))
+            .arg(utils::uint128ToHexString(utils::compose128(params.init_h, params.init), params.width))
+            .arg(params.refin ? "true" : "false")
+            .arg(params.refout ? "true" : "false")
+            .arg(utils::uint128ToHexString(utils::compose128(params.xorout_h, params.xorout), params.width))
+            .arg(utils::uint128ToHexString(utils::compose128(params.check_h, params.check), params.width))
+            .arg(0)
+            .arg(params.name);
+  }
+
+  return res;
+}
+
+
+CrcSolver *
 CrcCalcTab::solver() const
 {
   return solver_;
@@ -448,7 +502,7 @@ CrcCalcTab::solver() const
 
 
 void
-CrcCalcTab::setSolver(CrcSolver* solver)
+CrcCalcTab::setSolver(CrcSolver *solver)
 {
   solver_ = solver;
 }
@@ -650,7 +704,7 @@ CrcCalcTab::setActivePolyValue(const uint128_t& activePolyValue)
 }
 
 
-CrcParams
+CrcInputParams
 CrcCalcTab::inputParams() const
 {
   return inputParams_;
@@ -658,7 +712,7 @@ CrcCalcTab::inputParams() const
 
 
 void
-CrcCalcTab::setInputParams(const CrcParams& inputParams)
+CrcCalcTab::setInputParams(const CrcInputParams& inputParams)
 {
   inputParams_ = inputParams;
 }
@@ -937,7 +991,7 @@ CrcCalcTab::setHexDumpStr(const QString& hexDumpStr)
 }
 
 
-const std::vector<CrcParams>&
+const std::vector<CrcInputParams>&
 CrcCalcTab::algorithms() const
 {
   return algorithms_;
@@ -945,13 +999,13 @@ CrcCalcTab::algorithms() const
 
 
 void
-CrcCalcTab::setAlgorithms(const std::vector<CrcParams>& algorithms)
+CrcCalcTab::setAlgorithms(const std::vector<CrcInputParams>& algorithms)
 {
   algorithms_ = algorithms;
 }
 
 
-std::shared_ptr<QMap<QString, CrcParams>>
+std::shared_ptr<QMap<QString, CrcInputParams>>
 CrcCalcTab::algorithmsMap() const
 {
   return algorithmsMap_;
@@ -959,12 +1013,13 @@ CrcCalcTab::algorithmsMap() const
 
 
 void
-CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcParams>>
+CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcInputParams>>
                              & algorithmsMap)
 {
   algorithmsMap_ = algorithmsMap;
+
   // sort by width first, then by name string
-  auto comparefunc = [] (const CrcParams& a, const CrcParams& b)
+  auto comparefunc = [] (const CrcInputParams& a, const CrcInputParams& b)
   {
     if (a.width == b.width)
     {
@@ -1106,7 +1161,7 @@ CrcCalcTab::getParamCheckValue() const
 
 
 void
-CrcCalcTab::setInputFileDir(const char* dir)
+CrcCalcTab::setInputFileDir(const char *dir)
 {
   inputFileBaseDir_ = QString(dir);
 }

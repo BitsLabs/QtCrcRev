@@ -12,6 +12,7 @@
 #include "pkcspad.h"
 
 #if defined(CRYPTOPP_DEBUG) && !defined(CRYPTOPP_DOXYGEN_PROCESSING) && !defined(CRYPTOPP_IS_DLL)
+#include "sha3.h"
 #include "pssr.h"
 NAMESPACE_BEGIN(CryptoPP)
 void RSA_TestInstantiations()
@@ -31,8 +32,12 @@ void RSA_TestInstantiations()
 	RSAES<PKCS1v15>::Encryptor x8(x3);
 #endif
 	RSAES<OAEP<SHA1> >::Encryptor x9(x2);
-
 	x4 = x2.GetKey();
+
+	RSASS<PKCS1v15, SHA3_256>::Verifier x10(1, 1);
+	RSASS<PKCS1v15, SHA3_256>::Signer x11(NullRNG(), 1);
+	RSASS<PKCS1v15, SHA3_256>::Verifier x12(x11);
+	RSASS<PKCS1v15, SHA3_256>::Verifier x13(x11.GetKey());
 }
 NAMESPACE_END
 #endif
@@ -121,19 +126,24 @@ void InvertibleRSAFunction::GenerateRandom(RandomNumberGenerator &rng, const Nam
 	if (m_e < 3 || m_e.IsEven())
 		throw InvalidArgument("InvertibleRSAFunction: invalid public exponent");
 
-	RSAPrimeSelector selector(m_e);
-	AlgorithmParameters primeParam = MakeParametersForTwoPrimesOfEqualSize(modulusSize)
-		(Name::PointerToPrimeSelector(), selector.GetSelectorPointer());
-	m_p.GenerateRandom(rng, primeParam);
-	m_q.GenerateRandom(rng, primeParam);
+	// Do this in a loop for small moduli. For small moduli, u' == 0 when p == q.
+	// https://github.com/weidai11/cryptopp/issues/1136
+	do
+	{
+		RSAPrimeSelector selector(m_e);
+		AlgorithmParameters primeParam = MakeParametersForTwoPrimesOfEqualSize(modulusSize)
+			(Name::PointerToPrimeSelector(), selector.GetSelectorPointer());
+		m_p.GenerateRandom(rng, primeParam);
+		m_q.GenerateRandom(rng, primeParam);
 
-	m_d = m_e.InverseMod(LCM(m_p-1, m_q-1));
-	CRYPTOPP_ASSERT(m_d.IsPositive());
+		m_d = m_e.InverseMod(LCM(m_p-1, m_q-1));
+		CRYPTOPP_ASSERT(m_d.IsPositive());
 
-	m_dp = m_d % (m_p-1);
-	m_dq = m_d % (m_q-1);
-	m_n = m_p * m_q;
-	m_u = m_q.InverseMod(m_p);
+		m_dp = m_d % (m_p-1);
+		m_dq = m_d % (m_q-1);
+		m_n = m_p * m_q;
+		m_u = m_q.InverseMod(m_p);
+	} while (m_u.IsZero());
 
 	if (FIPS_140_2_ComplianceEnabled())
 	{
@@ -154,7 +164,7 @@ void InvertibleRSAFunction::Initialize(RandomNumberGenerator &rng, unsigned int 
 
 void InvertibleRSAFunction::Initialize(const Integer &n, const Integer &e, const Integer &d)
 {
-	if (n.IsEven() || e.IsEven() | d.IsEven())
+	if (n.IsEven() || e.IsEven() || d.IsEven())
 		throw InvalidArgument("InvertibleRSAFunction: input is not a valid RSA private key");
 
 	m_n = n;

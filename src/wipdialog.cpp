@@ -5,7 +5,7 @@
 #include "logger.h"
 #include "crcsolver.h"
 
-WipDialog::WipDialog(QWidget* parent)
+WipDialog::WipDialog(QWidget *parent)
   : QDialog(parent, Qt::WindowCloseButtonHint | Qt::WindowMinimizeButtonHint)
   , wipUi_(new Ui::WipDialog)
   , paused_(false)
@@ -23,12 +23,12 @@ WipDialog::~WipDialog()
 
 
 void
-WipDialog::on_updateGuiInfo(const QString&       op,
-                            const QString&       extra,
+WipDialog::on_updateGuiInfo(const QString        & op,
+                            const QString        & extra,
                             const double         percentage,
-                            const QString&       elapsed,
-                            const QString&       remain,
-                            const QString&       total,
+                            const QString        & elapsed,
+                            const QString        & remain,
+                            const QString        & total,
                             const CrcSolverState runningstate)
 {
   wipUi_->wipOpNameLabel->setText(op);
@@ -138,7 +138,7 @@ WipDialog::on_wipStopPushButton_clicked()
 }
 
 
-Ui::WipDialog*
+Ui::WipDialog *
 WipDialog::wipUi() const
 {
   return wipUi_;
@@ -160,7 +160,7 @@ WipDialog::setPaused(bool paused)
 
 
 void
-WipDialog::closeEvent(QCloseEvent* e)
+WipDialog::closeEvent(QCloseEvent *e)
 {
   LOG_INFO("closeEvent: event type %d", e->type());
   e->accept();
