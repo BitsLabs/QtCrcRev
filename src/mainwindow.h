@@ -228,7 +228,6 @@ private slots:
     void on_ccUpdatePreviewText(CrcDataType datatype, bool fromfile);
     void on_ccInputFromFileRadioButton_toggled(bool checked);
     void on_ccDirectInputRadioButton_toggled(bool checked);
-    void on_ccRemoveLineEndingsCheckBox_clicked(bool checked);
     void on_cfResetPushButton_clicked();
     void on_ccParamWidthValueLineEdit_textChanged(const QString& arg1);
     void on_ccParamPolyValueLineEdit_textChanged(const QString& arg1);

@@ -1690,10 +1690,10 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
   QByteArray hexba;
 
   processed = 0;
-
   if (inputfile.open(QIODevice::ReadOnly))
   {
     qint64 totalsize = inputfile.size();
+    LOG_INFO("filename: %s, data type: %d, total size: %d", filename.toStdString().c_str(), (int)datatype, int(totalsize));
 
     if (totalsize == 0)
     {
@@ -1704,6 +1704,8 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
 
     quint64 crc64 = model_.init;
     ::process_model(&model_);
+    ::crc_table_combine(&model_);
+    ::crc_table_bytewise(&model_);
 
     if (totalsize <= 256)
     {
@@ -1725,7 +1727,6 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
     }
     else if (totalsize <= 256 * 8)
     {
-      ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
 
       QByteArray ba = inputfile.readAll();

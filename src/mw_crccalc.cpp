@@ -446,6 +446,8 @@ MainWindow::on_ccInputDataComboBox_currentIndexChanged(int index)
 
     bool hexview = ui_->ccHexViewCheckBox->isChecked();
 
+    LOG_INFO("type %d hexview %d", (int)type, hexview);
+
     ccUpdateFilePreview(filename, type, hexview);
   }
   else if (ui_->ccDirectInputRadioButton->isChecked()
@@ -1830,7 +1832,6 @@ MainWindow::on_ccOpenFilePushButton_clicked()
     ui_->ccInputFilePathLineEdit->setText(filename);
 
     CrcDataType datatype = ccGetCurrentDataTypeOption();
-    bool        hexview  = ui_->ccHexViewCheckBox->isChecked();
 
     ui_->ccInputPlainTextEdit->clear();
 
@@ -1838,11 +1839,13 @@ MainWindow::on_ccOpenFilePushButton_clicked()
     {
       case CrcDataType::kDATATYPE_HEX_STRING:
         ui_->ccHexViewCheckBox->setEnabled(true);
+        ui_->ccHexViewCheckBox->setChecked(false);
         break;
 
       case CrcDataType::kDATATYPE_BINARY_DATA:
         ui_->ccHexViewCheckBox->setChecked(true);
         ui_->ccHexViewCheckBox->setEnabled(false);
+        ui_->ccHexViewCheckBox->setChecked(true);
         break;
 
       case CrcDataType::kDATATYPE_ASCII_STRING:
@@ -1853,6 +1856,9 @@ MainWindow::on_ccOpenFilePushButton_clicked()
         return;
     }
 
+    bool hexview = ui_->ccHexViewCheckBox->isChecked();
+
+    LOG_INFO("datatype: %d hexview: %d", (int)datatype, hexview);
     ccUpdateFilePreview(filename, datatype, hexview);
   }
   else
@@ -1860,29 +1866,6 @@ MainWindow::on_ccOpenFilePushButton_clicked()
     LOG_WARN("there is no file opened");
   }
 } // MainWindow::on_ccOpenFilePushButton_clicked
-
-
-void
-MainWindow::on_ccRemoveLineEndingsCheckBox_clicked(bool checked)
-{
-  QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
-  CrcDataType datatype = ccGetCurrentDataTypeOption();
-  QString     filemime = getFileMimeType(filename);
-  bool        hexview  = ui_->ccHexViewCheckBox->isChecked();
-
-  // if input is from file, do preview first
-
-  if (ui_->ccInputFromFileRadioButton->isChecked())
-  {
-    if (filename.isEmpty())
-    {
-      return;
-    }
-
-    LOG_TRACE("checked = %d", checked);
-    ccUpdateFilePreview(filename, datatype, hexview);
-  }
-} // MainWindow::on_ccRemoveLineEndingsCheckBox_clicked
 
 
 void
