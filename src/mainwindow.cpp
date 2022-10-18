@@ -658,6 +658,8 @@ MainWindow::setupCcConnections(CrcCalcTab& cctab)
 {
   // LOG_ENTER();
   connect(cctab.thread(), &QThread::finished, this, &MainWindow::on_ccThreadFinished, Qt::UniqueConnection);
+  connect(cctab.thread(), &QThread::started,   cctab.solver(),  &CrcSolver::on_thread_started);
+  connect(cctab.solver(), &CrcSolver::thread_finished,   cctab.thread(),  &QThread::quit);
 
   connect(cctab.solver(),
           &CrcSolver::openFileWriteFailedSig,

@@ -269,6 +269,16 @@ CrcSolver::getLookupTable() const
 
 
 void
+CrcSolver::on_thread_started()
+{
+  LOG_INFO("thread started");
+  on_startCrcCalculation(inputFilename_, inputDatatype_, inputData_, inputFlag_);
+
+  emit thread_finished();
+}
+
+
+void
 CrcSolver::on_startCrcCalculation(const QString     & filename,
                                   const CrcDataType fileType,
                                   const QByteArray  & bytes,
@@ -1690,10 +1700,15 @@ CrcSolver::calcCrcBinaryFile64(const QString& filename, const CrcDataType dataty
   QByteArray hexba;
 
   processed = 0;
+
   if (inputfile.open(QIODevice::ReadOnly))
   {
     qint64 totalsize = inputfile.size();
-    LOG_INFO("filename: %s, data type: %d, total size: %d", filename.toStdString().c_str(), (int)datatype, int(totalsize));
+
+    LOG_INFO("filename: %s, data type: %d, total size: %d",
+             filename.toStdString().c_str(),
+             (int)datatype,
+             int(totalsize));
 
     if (totalsize == 0)
     {
@@ -1840,7 +1855,8 @@ CrcSolver::calcCrcBinaryFile(const QString& filename, const CrcDataType datatype
   }
 }
 
-#define USE_CRC_ANY_API 1
+
+#define USE_CRC_ANY_API    1
 uint128_t
 CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed)
 {
@@ -3173,3 +3189,59 @@ CrcSolver::gaussianElimination(QVector<quint64>& mat, int rows, int cols) /* red
     LOG_INFO("!!!! Finally found 0x%08llX :)\n", value);
   }
 } // CRC::gaussianElimination
+
+
+QString
+CrcSolver::inputFilename() const
+{
+  return inputFilename_;
+}
+
+
+void
+CrcSolver::setInputFilename(const QString inputFilename)
+{
+  inputFilename_ = inputFilename;
+}
+
+
+CrcDataType
+CrcSolver::inputDatatype() const
+{
+  return inputDatatype_;
+}
+
+
+void
+CrcSolver::setInputDatatype(const CrcDataType& inputDatatype)
+{
+  inputDatatype_ = inputDatatype;
+}
+
+
+QByteArray
+CrcSolver::inputData() const
+{
+  return inputData_;
+}
+
+
+void
+CrcSolver::setInputData(const QByteArray& inputData)
+{
+  inputData_ = inputData;
+}
+
+
+std::size_t
+CrcSolver::inputFlag() const
+{
+  return inputFlag_;
+}
+
+
+void
+CrcSolver::setInputFlag(const std::size_t& inputFlag)
+{
+  inputFlag_ = inputFlag;
+}

@@ -155,6 +155,15 @@ public:
   int                getCrcShift() const;
   void               setCrcShift(int crcShift);
 
+  QString            inputFilename() const;
+  void               setInputFilename(const QString inputFilename);
+  CrcDataType        inputDatatype() const;
+  void               setInputDatatype(const CrcDataType& inputData);
+  QByteArray         inputData() const;
+  void               setInputData(const QByteArray& inputData);
+  std::size_t        inputFlag() const;
+  void               setInputFlag(const std::size_t& inputFlag);
+
   QString getCrcDefinitions() const { return crcDefinitions_; }
   void setcrcDefinitions(const QString& defines) { crcDefinitions_ = defines; }
 private:
@@ -179,10 +188,15 @@ private:
   QBitArray          freeVariable_;
   QSet<quint64>      initVals_;
   QString            crcDefinition_;
+  QString            inputFilename_;
+  CrcDataType        inputDatatype_;
+  QByteArray         inputData_;
+  std::size_t        inputFlag_;
 
 signals:
   void dumpQByteArrayDoneSig(const QString& text);
   void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool reason);
+  void thread_finished();
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString& filename, const QString& error, const QString& extra);
   void openFileWriteFailedSig(const QString& filename, const QString& error, const QString& extra);
@@ -203,6 +217,7 @@ signals:
                            const QString        & total,
                            const CrcSolverState runningstate);
 public slots:
+  void on_thread_started();
   void on_startCrcCalculation(const QString     & filename,
                               const CrcDataType type,
                               const QByteArray  & bytes,
@@ -226,10 +241,11 @@ public slots:
                                const bool      refin,
                                const bool      refout,
                                const int       tag);
-  void      on_pauseCrcSearch(bool paused);
+  void   on_pauseCrcSearch(bool paused);
 private:
-  quint8*   removeBOM(quint8 *data, qint32& size);
-#if 0  
+  quint8*removeBOM(quint8 *data, qint32& size);
+
+#if 0
   uint128_t calcCrcPlainTextFile(const QString& filename, const std::size_t flag, std::size_t& processed);
   uint128_t calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed);
   quint64   calcCrcPlainTextFile64(const QString& filename, const std::size_t flag, std::size_t& processed);

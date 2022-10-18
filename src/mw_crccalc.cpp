@@ -1736,11 +1736,11 @@ MainWindow::runCrcCalculationThread(const CrcInputParams& params,
                                     const std::size_t   flag)
 {
   ccTab_.solver()->setupCrcModel(params);
+  ccTab_.solver()->setInputFilename(filename);
+  ccTab_.solver()->setInputDatatype(filetype);
+  ccTab_.solver()->setInputData(data);
+  ccTab_.solver()->setInputFlag(flag);
   ccTab_.thread()->start();
-
-  emit startCrcCalculationSig(filename, filetype, data, flag);
-
-  // LOG_INFO("emit startCrcCalculationSig");
 } // MainWindow::runCrcCalculationThread
 
 
