@@ -196,7 +196,7 @@ private:
 signals:
   void dumpQByteArrayDoneSig(const QString& text);
   void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool reason);
-  void thread_finished();
+  void crcCalThreadFinishedSig();
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString& filename, const QString& error, const QString& extra);
   void openFileWriteFailedSig(const QString& filename, const QString& error, const QString& extra);
@@ -217,8 +217,8 @@ signals:
                            const QString        & total,
                            const CrcSolverState runningstate);
 public slots:
-  void on_thread_started();
-  void on_startCrcCalculation(const QString     & filename,
+  void on_crcCalculateThreadStarted();
+  void startCrcCalculation(const QString     & filename,
                               const CrcDataType type,
                               const QByteArray  & bytes,
                               const std::size_t flag);
@@ -263,7 +263,7 @@ private:
   uint128_t calcCrcBitwise128(model_t *model, uint128_t crc, void const *dat, size_t len);
   void      genCrcTableBytewise128(model_t *model);
   uint128_t calcCrcBytewise128(model_t *model, uint128_t crc, void const *dat, size_t len);
-  void      generateTestFile(FILE *tfile, char *name);
+  void      generateTestFile(FILE *testfile, char *name, model_t* model);
   QString   generateModelSummary();
   void      calculateMyRange(const quint64 start,
                              const quint64 end,

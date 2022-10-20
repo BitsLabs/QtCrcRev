@@ -269,20 +269,20 @@ CrcSolver::getLookupTable() const
 
 
 void
-CrcSolver::on_thread_started()
+CrcSolver::on_crcCalculateThreadStarted()
 {
   LOG_INFO("thread started");
-  on_startCrcCalculation(inputFilename_, inputDatatype_, inputData_, inputFlag_);
+  startCrcCalculation(inputFilename_, inputDatatype_, inputData_, inputFlag_);
 
-  emit thread_finished();
+  emit crcCalThreadFinishedSig();
 }
 
 
 void
-CrcSolver::on_startCrcCalculation(const QString     & filename,
-                                  const CrcDataType fileType,
-                                  const QByteArray  & bytes,
-                                  const std::size_t flag)
+CrcSolver::startCrcCalculation(const QString     & filename,
+                               const CrcDataType fileType,
+                               const QByteArray  & bytes,
+                               const std::size_t flag)
 {
   uint128_t   res       = 0;
   std::size_t processed = 0;
@@ -2373,12 +2373,13 @@ CrcSolver::generateSourceCodeToFile(const QString& dirname, const QString& name)
   }
 
   // generate the test file
-  generateTestFile(tfilehandle, algorithm);
+  generateTestFile(tfilehandle, algorithm, &model_);
 
   // generate the c and h file
   ::process_model(&model_);
+  ::crc_table_combine(&model_);
+  ::crc_table_bytewise(&model_);
   ::crc_gen(&model_, algorithm, QSysInfo::ByteOrder, WORDBITS, hfilehandle, cfilehandle);
-  ::fprintf(tfilehandle, "\n" "    return 0;\n" "}\n");
 
   // cleanup
   ::fclose(cfilehandle);
@@ -2435,47 +2436,99 @@ CrcSolver::calculateCheck(const QString &definition)
 
 
 void
-CrcSolver::generateTestFile(FILE *tfile, char *name)
+CrcSolver::generateTestFile(FILE *testfile, char *name, model_t *model)
 {
-  if (!tfile
+  if (!testfile
       || !name)
   {
     return;
   }
 
   /*INDENT_DISABLE*/
-    fprintf(tfile,
-      "#include <stdio.h>\n"
-      "#include <stdlib.h>\n"
-      "#include <stdint.h>\n"
-      "#include <time.h>\n"
-      "#include \"%s.h\"\n"
-      "\n"
-      "int main(void)\n"
-      "{\n"
-      "    unsigned char data[31];\n"
-      "    srandom(time(NULL));\n"
-      "    {\n"
-      "        uint32_t ran = 1;\n"
-      "        size_t n = sizeof(data);\n"
-      "\n"
-      "        do {\n"
-      "            if (ran < 0x100)\n"
-      "            {\n"
-      "                ran = (ran << 31) + random();\n"
-      "            }\n\n"
-      "            data[--n] = ran & 0xff;\n"
-      "            ran >>= 8;\n"
-      "        } while (n);\n\n"
-      "    }\n"
-      "    %s init, crc;\n",
-      name, model_.width <= 8  ? "uint8_t"  :
-            model_.width <= 16 ? "uint16_t" :
-            model_.width <= 32 ? "uint32_t" :
-          model_.width <= 64 ? "uint64_t" : "uintmax_t");
+    fprintf(testfile,
+        "#include <stdio.h>\n"
+        "#include <stdlib.h>\n"
+        "#include <stdint.h>\n"
+        "#include <time.h>\n"
+        "#include \"%s.h\"\n"
+        "\n"
+        "int main(void) {\n"
+        "    unsigned char data[31];\n"
+        "    {\n"
+        "        unsigned max = (unsigned)RAND_MAX + 1;\n"
+        "        int shft = 0;\n"
+        "        do {\n"
+        "            max >>= 1;\n"
+        "            shft++;\n"
+        "        } while (max > 256);\n"
+        "        srand(time(NULL));\n"
+        "        for (int i = 0; i < 997; i++)\n"
+        "            (void)rand();\n"
+        "        size_t n = sizeof(data);\n"
+        "        do {\n"
+        "            data[--n] = rand() >> shft;\n"
+        "        } while (n);\n"
+        "    }\n"
+        "    uintmax_t init, blot, crc;\n"
+        "    size_t cut = sizeof(data) - 23;\n"
+        "    int err = 0;\n",
+      name);
+
+    QString summarystr = generateModelSummary();
+    fprintf(testfile, "%s", summarystr.toStdString().c_str());
+    fprintf(testfile,
+        "\n"
+        "    init = %s_bit(0, NULL, 0);\n"
+        "    blot = init | ~((((uintmax_t)1 << (%d - 1)) << 1) - 1);\n"
+        "    if (%s_bit(blot, \"123456789\", 9) != 0x%lX )\n"
+        "        fputs(\"bit-wise mismatch for %s\\n\", stderr), err++;\n"
+        "    crc = %s_bit(blot, data + 1, sizeof(data) - 1);\n",
+             name, model->width, name, model->check, name, name);      
+    // Write test code for small number of bits function.
+    if (model->ref)
+        fprintf(testfile,
+        "    if (%s_bit(blot, \"\\xda\", 1) !=\n"
+        "        %s_rem(%s_rem(blot, 0xda, 3), 0x1b, 5))\n"
+        "        fputs(\"small bits mismatch for %s\\n\", stderr), err++;\n",
+                name, name, name, name);
+    else
+        fprintf(testfile,
+        "    if (%s_bit(blot, \"\\xda\", 1) !=\n"
+        "        %s_rem(%s_rem(blot, 0xda, 3), 0xd0, 5))\n"
+        "        fputs(\"small bits mismatch for %s\\n\", stderr), err++;\n",
+                name, name, name, name);
+
+    // Write test code for byte-wise function.
+    fprintf(testfile,
+        "    if (%s_byte(0, NULL, 0) != init ||\n"
+        "        %s_byte(blot, \"123456789\", 9) != 0x%lX ||\n"
+        "        %s_byte(blot, data + 1, sizeof(data) - 1) != crc)\n"
+        "        fputs(\"byte-wise mismatch for %s\\n\", stderr), err++;\n",
+            name, name, model->check, name, name);
+
+    // Write test code for word-wise function.
+    fprintf(testfile,
+        "    if (%s_word(0, NULL, 0) != init ||\n"
+        "        %s_word(blot, \"123456789\", 9) != 0x%lX ||\n"
+        "        %s_word(blot, data + 1, sizeof(data) - 1) != crc)\n"
+        "        fputs(\"word-wise mismatch for %s\\n\", stderr), err++;\n",
+            name, name, model->check, name, name);
+
+    // Write test code for combination function.
+    fprintf(testfile,
+        "    if (%s_comb(\n"
+        "            %s_byte(init, data + 1, cut - 1),\n"
+        "            %s_byte(init, data + cut, 23), 23) != crc)\n"
+        "        fputs(\"combination mismatch for %s\\n\", stderr), err++;\n",
+            name, name, name, name);
+    fprintf(testfile,
+        "\n"
+        "    // done\n"
+        "    fputs(err ? \"** verification failed\\n\" :\n"
+        "                \"-- all good\\n\", stderr);\n"
+        "    return 0;\n"
+        "}\n");
   /*INDENT_ENABLE*/
-  QString summarystr = generateModelSummary();
-  ::fprintf(tfile, "%s", summarystr.toStdString().c_str());
 } // CrcSolver::generateTestFile
 
 

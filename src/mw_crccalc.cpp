@@ -547,10 +547,7 @@ MainWindow::on_ccCalculateDone(const uint128_t& result, std::size_t totalsize, s
   // need call quit() and wait() here to reset interruption flag,
   // otherwise, this flag remains unchanged in next run
 
-  ccTab_.thread()->quit();
-  ccTab_.thread()->wait();
-  LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
-  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
+  LOG_INFO("%s crc calculation done", ccTab_.thread()->objectName().toStdString().c_str());
 
   quint64 hi, low;
 
@@ -1938,6 +1935,7 @@ MainWindow::on_ccThreadFinished()
   QObject *obj = QObject::sender();
 
   LOG_INFO("%s finished", obj->objectName().toStdString().c_str());
+  ccTab_.solver()->setState(CrcSolverState::kSTATE_READY);
 }
 
 
