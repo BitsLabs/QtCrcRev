@@ -105,11 +105,11 @@ public:
   CrcSolver();
   ~CrcSolver();
   using uint128_t = boost::multiprecision::uint128_t;
-  uint128_t calcCrc128(const QByteArray& inData, std::size_t& processed);
+  uint128_t calcCrc128(const QByteArray& inData, std::size_t& processed_bytes);
   uint128_t calcCrc128(const QString     & filename,
                        const CrcDataType type,
                        std::size_t       flag,
-                       std::size_t       & processed);
+                       std::size_t       & processed_bytes);
   uint128_t          calculateCheck();
   uint128_t          calculateCheck(const QString& definition);
   quint64*           getLookupTable() const;
@@ -195,7 +195,7 @@ private:
 
 signals:
   void dumpQByteArrayDoneSig(const QString& text);
-  void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool reason);
+  void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed_bytes, bool reason);
   void crcCalThreadFinishedSig();
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString& filename, const QString& error, const QString& extra);
@@ -203,7 +203,7 @@ signals:
   void progressBarUpdatedSig(int progress);
   void testsignale();
   void crcDataUpdateSig(const QByteArray& data);
-  void updateProcessedBytesSig(qint64 processed, qint64 totalbytes);
+  void updateProcessedBytesSig(qint64 processed_bytes, qint64 totalbytes);
   void cfSearchCompletedSig(int tag);
   void cfSearchParamsDoneSig(int tag);
   void cfSearchPolyNewPolySig(CrcInputParams params);
@@ -219,9 +219,9 @@ signals:
 public slots:
   void on_crcCalculateThreadStarted();
   void startCrcCalculation(const QString     & filename,
-                              const CrcDataType type,
-                              const QByteArray  & bytes,
-                              const std::size_t flag);
+                           const CrcDataType type,
+                           const QByteArray  & bytes,
+                           const std::size_t flag);
   void on_startCrcPolySearch(const QByteArray& data1,
                              const QByteArray& data2,
                              const int       width,
@@ -246,24 +246,24 @@ private:
   quint8*removeBOM(quint8 *data, qint32& size);
 
 #if 0
-  uint128_t calcCrcPlainTextFile(const QString& filename, const std::size_t flag, std::size_t& processed);
-  uint128_t calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed);
-  quint64   calcCrcPlainTextFile64(const QString& filename, const std::size_t flag, std::size_t& processed);
+  uint128_t calcCrcPlainTextFile(const QString& filename, const std::size_t flag, std::size_t& processed_bytes);
+  uint128_t calcCrcPlainTextFile128(const QString& filename, const std::size_t flag, std::size_t& processed_bytes);
+  quint64   calcCrcPlainTextFile64(const QString& filename, const std::size_t flag, std::size_t& processed_bytes);
 #endif
-  uint128_t calcCrcHexFile(const QString& filename, std::size_t& processed);
-  uint128_t calcCrcHexFile128(const QString& filename, std::size_t& processed);
-  quint64   calcCrcHexFile64(const QString& filename, std::size_t& processed);
+  uint128_t calcCrcHexFile(const QString& filename, std::size_t& processed_bytes);
+  uint128_t calcCrcHexFile128(const QString& filename, std::size_t& processed_bytes);
+  quint64   calcCrcHexFile64(const QString& filename, std::size_t& processed_bytes);
 
-  uint128_t calcCrcBinaryFile(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
-  uint128_t calcCrcBinaryFile128(const QString& filename, const CrcDataType datatype, std::size_t& processedBytes);
-  quint64   calcCrcBinaryFile64(const QString& filename, const CrcDataType datatype, std::size_t& processed);
+  uint128_t calcCrcBinaryFile(const QString& filename, const CrcDataType datatype, std::size_t& processed_bytes);
+  uint128_t calcCrcBinaryFile128(const QString& filename, const CrcDataType datatype, std::size_t& processed_bytes);
+  quint64   calcCrcBinaryFile64(const QString& filename, const CrcDataType datatype, std::size_t& processed_bytes);
 
   QString   lookupTableStr(const quint64 *table, const qint32 length, const quint8 crcwidth) const;
   void      crcProcessModel128(model_t *model);
   uint128_t calcCrcBitwise128(model_t *model, uint128_t crc, void const *dat, size_t len);
   void      genCrcTableBytewise128(model_t *model);
   uint128_t calcCrcBytewise128(model_t *model, uint128_t crc, void const *dat, size_t len);
-  void      generateTestFile(FILE *testfile, char *name, model_t* model);
+  void      generateTestFile(FILE *testfile, char *name, model_t *model);
   QString   generateModelSummary();
   void      calculateMyRange(const quint64 start,
                              const quint64 end,
