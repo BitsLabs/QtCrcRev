@@ -45,10 +45,10 @@ string(TIMESTAMP CURRENT_YEAR %Y)
 string(TIMESTAMP PRODUCT_BUILD_TIME %Y-%m-%d,%H:%M:%S)
 
 # predefine the product information
-set(PRODUCT_COMPANY_NAME_FULL   "Cenozech Inc.")
-set(PRODUCT_COMPANY_NAME_SHORT  "Cenozech")
-set(PRODUCT_COMPANY_DOMAIN      "www.cenozech.com")
-set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} Cenozech Inc.")
+set(PRODUCT_COMPANY_NAME_FULL   "MizarTech Inc.")
+set(PRODUCT_COMPANY_NAME_SHORT  "MizarTech")
+set(PRODUCT_COMPANY_DOMAIN      "www.mizartech.com")
+set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} MizarTech Inc.")
 set(PRODUCT_PRODUCT_NAME        "SumX")
 set(PRODUCT_PRODUCT_VERSION     ${PRODUCT_VERSION_STRING})
 
@@ -94,21 +94,23 @@ configure_file(
 )
 
 # enable custom build preprocessor
-add_compile_definitions(BUILD_SUMX)
-add_compile_definitions(OPTZ)
-add_compile_definitions(DEBUG_LEVEL=spdlog::level::trace)
+list(APPEND SUMX_COMPILE_DEFINITIONS BUILD_SUMX)
+list(APPEND SUMX_COMPILE_DEFINITIONS OPTZ)
+list(APPEND SUMX_COMPILE_DEFINITIONS DEBUG_LEVEL=spdlog::level::trace)
+list(APPEND SUMX_COMPILE_DEFINITIONS LOG_LEVEL=spdlog::level::debug)
 if(WIN32)
-    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+    list(APPEND SUMX_COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 endif()
 
 #spdlogger
 find_package(spdlog 1.2.0 REQUIRED)
-INCLUDE_DIRECTORIES(${spdlog_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${spdlog_INCLUDE_DIRS})
+
 #Find boost
 find_package(Boost 1.67.0 REQUIRED)
-INCLUDE_DIRECTORIES(${Boost_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${Boost_INCLUDE_DIRS})
 if(Boost_FOUND)
-    add_definitions(-DUSE_BOOST_128BIT)
+    list(APPEND SUMX_COMPILE_DEFINITIONS USE_BOOST_128BIT)
 endif()
 
 # Find the QtWidgets and other library
@@ -128,14 +130,15 @@ qt5_wrap_ui(UIS_HDRS
 
 # Add the include directories for the Qt 5 Widgets module to
 # the compile lines.
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
-include_directories(${CMAKE_BINARY_DIR})
-include_directories(${Qt5Widgets_INCLUDE_DIRS})
-include_directories(${Qt5Concurrent_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt5Widgets_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt5Concurrent_INCLUDE_DIRS})
+
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/src)
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR})
 
 # Use the compile definitions defined in the Qt 5 Widgets module
-add_definitions(${Qt5Widgets_DEFINITIONS})
-add_definitions(${Qt5Concurrent_DEFINITIONS})
+list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt5Widgets_DEFINITIONS})
+list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt5Concurrent_DEFINITIONS})
 
 # Add compiler flags for building executables (-fPIE)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${Qt5Widgets_EXECUTABLE_COMPILE_FLAGS}")
@@ -145,7 +148,6 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.c, $(abspath $<))))\"'")
 
 # define log level
-add_definitions(-DLOG_LEVEL=spdlog::level::debug)
 
 if(NOT DEFINED SRC_FILES)
     FILE(GLOB_RECURSE SRC_FILES ${CMAKE_CURRENT_LIST_DIR}/src/*.cpp)
@@ -161,8 +163,7 @@ endif()
 
 # foss project codes
 set(CRCANY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/foss/crcany)
-INCLUDE_DIRECTORIES(${CRCANY_DIR})
-
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${CRCANY_DIR})
 set(CRCANY_SRC_FILES
     ${CRCANY_DIR}/crc.c
     ${CRCANY_DIR}/crcdbl.c
@@ -192,13 +193,13 @@ add_executable(${PROJECT_NAME} ${GUI_TYPE}
     ${CRCANY_HDR_FILES}
 )
 
+target_compile_definitions(${PROJECT_NAME} PRIVATE ${SUMX_COMPILE_DEFINITIONS})
 target_compile_options(${PROJECT_NAME} PRIVATE
      $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>,$<CXX_COMPILER_ID:GNU>>:
           -Wall -Wextra -Werror>
      $<$<CXX_COMPILER_ID:MSVC>:
           /W4>)
-
-
+target_include_directories(${PROJECT_NAME} PRIVATE ${SUMX_INCLUDE_DIRECTORIES})
 #Link the executable to the Qt 5 widgets library.
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::Widgets Qt5::Concurrent spdlog::spdlog)
 

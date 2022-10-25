@@ -1221,6 +1221,10 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
     }
 
     ::process_model(&model_);
+    ::crc_table_combine(&model_);
+    ::crc_table_bytewise(&model_);
+    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
+
 
     QByteArray contents;
 
@@ -1259,7 +1263,6 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
     }
     else if (totalsize <= 256 * 8)
     {
-      ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
 
       while (!QThread::currentThread()->isInterruptionRequested())
@@ -1295,8 +1298,6 @@ CrcSolver::calcCrcPlainTextFile64(const QString& filename, const std::size_t fla
     {
       int preprogress  = 0;
       int currprogress = 0;
-
-      ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
 
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
@@ -1494,8 +1495,11 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed_byte
       return model_.init;
     }
 
-    quint64    crc64 = model_.init;
+    quint64 crc64 = model_.init;
     ::process_model(&model_);
+    ::crc_table_combine(&model_);
+    ::crc_table_bytewise(&model_);
+    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
     QByteArray baBuffer(constants::kOneMegaBytes, '0');
 
     if (totalsize <= 256)
@@ -1512,7 +1516,6 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed_byte
     }
     else if (totalsize <= 256 * 8)
     {
-      ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
 
       QByteArray ba = inputfile.readAll();
@@ -1528,8 +1531,6 @@ CrcSolver::calcCrcHexFile64(const QString& filename, std::size_t& processed_byte
       // start to calculate and update gui
       int preprogress = 0;
       int curprogress = 0;
-
-      ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
 
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
 
@@ -1869,6 +1870,7 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
   if (model_.width <= 64)
   {
 #if USE_CRC_ANY_API
+    LOG_ERROR("2 %s called", __func__);
     ::process_model(&model_);
     ::crc_table_combine(&model_);
     ::crc_table_bytewise(&model_);
@@ -1878,6 +1880,7 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
     crc = ::crc_wordwise(&model_, 0, nullptr, 0);
     crc = ::crc_wordwise(&model_, crc, data_ptr, inData.size());
 #else
+    LOG_ERROR("1 %s called", __func__);
     auto crc = crcTableDriven64(inData);
 #endif
     return utils::compose128(0, crc);
@@ -1885,6 +1888,7 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
   else if (model_.width <= 128)
   {
 #if USE_CRC_ANY_API
+    LOG_ERROR("2 %s called", __func__);
     ::process_model(&model_);
     ::crc_table_combine(&model_);
     ::crc_table_bytewise(&model_);
@@ -1893,10 +1897,8 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
     auto   data_ptr = (unsigned char const *)inData.constData();
     crc_bitwise_dbl(&model_, &crc_hi, &crc, nullptr, 0);
     crc_bitwise_dbl(&model_, &crc_hi, &crc, data_ptr, inData.size());
-    LOG_INFO("call bit by bit now.");
     return utils::compose128(crc_hi, crc);
 #else
-    LOG_INFO("call table driven now.");
     return crcTableDriven128(inData);
 #endif
   }
