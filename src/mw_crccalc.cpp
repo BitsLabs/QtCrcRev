@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <QWidget>
 #include <QValidator>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QMessageBox>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -15,7 +15,6 @@
 #include <QtConcurrent>
 #include <QFutureWatcher>
 #include <QEvent>
-#include <QDesktopWidget>
 #include <QSizePolicy>
 #include <QDesktopServices>
 #include <QCursor>
@@ -38,26 +37,6 @@ void
 MainWindow::on_ccUpdatePreviewText(CrcDataType datatype, bool fromfile)
 {
   Q_UNUSED(datatype) Q_UNUSED(fromfile)
-}
-
-
-void
-MainWindow::on_ccResultNumSysComboBox_currentIndexChanged(const QString& arg1)
-{
-  if (!arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
-  {
-    ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
-  }
-  else if (!arg1.compare("Decimal", Qt::CaseSensitivity::CaseInsensitive))
-  {
-  }
-  else if (!arg1.compare("Octal", Qt::CaseSensitivity::CaseInsensitive))
-  {
-  }
-  else if (!arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
-  {
-    ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
-  }
 }
 
 
@@ -101,12 +80,12 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   ccUpdateParamsGroupUI(ccTab_.getInputParams());
 
   QString defaultpath = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-  QString dirname     = QFileDialog::getExistingDirectory(this,
+  QString dir_name    = QFileDialog::getExistingDirectory(this,
                                                           tr("Open Writable Directory"),
                                                           defaultpath,
                                                           QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
-  if (dirname.isEmpty())
+  if (dir_name.isEmpty())
   {
     return;
   }
@@ -115,9 +94,9 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
 
   ccTab_.solver()->setupCrcModel(ccTab_.getInputParams());
 
-  QString cfilename    = QDir(dirname).filePath(algorithmname + QString(".c"));
-  QString hfilename    = QDir(dirname).filePath(algorithmname + QString(".h"));
-  QString testfilename = QDir(dirname).filePath(algorithmname + QString("_test.c"));
+  QString cfilename    = QDir(dir_name).filePath(algorithmname + QString(".c"));
+  QString hfilename    = QDir(dir_name).filePath(algorithmname + QString(".h"));
+  QString testfilename = QDir(dir_name).filePath(algorithmname + QString("_test.c"));
 
 
   // check if files exist and allow to overwrite
@@ -187,7 +166,7 @@ MainWindow::on_crcGenerateSourceCodePushButton_clicked()
   if (needToGenerate)
   {
     ccTab_.solver()->setupCrcModel(ccTab_.getInputParams());
-    ccTab_.solver()->generateSourceCodeToFile(dirname, algorithmname);
+    ccTab_.solver()->generateSourceCodeToFile(dir_name, algorithmname);
   }
 } // MainWindow::on_crcGenerateSourceCodePushButton_clicked
 
@@ -207,17 +186,17 @@ MainWindow::on_ccHexViewCheckBox_clicked(bool checked)
 
   if (ui_->ccInputFromFileRadioButton->isChecked())
   {
-    QString     filename = ui_->ccInputFilePathLineEdit->text().trimmed();
-    CrcDataType datatype = ccGetCurrentDataTypeOption();
-    bool        hexview  = checked;
+    QString     file_name = ui_->ccInputFilePathLineEdit->text().trimmed();
+    CrcDataType datatype  = ccGetCurrentDataTypeOption();
+    bool        hexview   = checked;
 
-    if (filename.isEmpty())
+    if (file_name.isEmpty())
     {
       return;
     }
 
     ui_->ccInputPlainTextEdit->setReadOnly(true);
-    ccUpdateFilePreview(filename, datatype, hexview);
+    ccUpdateFilePreview(file_name, datatype, hexview);
   }
   else
   {
@@ -265,9 +244,9 @@ MainWindow::on_ccHexViewCheckBox_clicked(bool checked)
       utils::hexdump2(ccTab_.directInputData(), hexba);
       ui_->ccInputPlainTextEdit->setPlainText(hexba.toStdString().c_str());
 
-      QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
+      QString status_msg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
 
-      statusBar()->showMessage(statusmsg);
+      statusBar()->showMessage(status_msg);
     }
     else
     {
@@ -296,9 +275,9 @@ MainWindow::on_ccHexViewCheckBox_clicked(bool checked)
 
       ui_->ccInputPlainTextEdit->setPlainText(text.toStdString().c_str());
 
-      QString statusmsg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
+      QString status_msg = QString("Data size: %1 bytes").arg(ccTab_.directInputData().size());
 
-      statusBar()->showMessage(statusmsg);
+      statusBar()->showMessage(status_msg);
     }
   }
 } // MainWindow::on_ccHexViewCheckBox_clicked
@@ -412,9 +391,9 @@ MainWindow::on_ccInputDataComboBox_currentIndexChanged(int index)
   if (ui_->ccInputFromFileRadioButton->isChecked()
       && !ui_->ccInputFilePathLineEdit->text().isEmpty())
   {
-    QString filename = ui_->ccInputFilePathLineEdit->text();
+    QString file_name = ui_->ccInputFilePathLineEdit->text();
 
-    if (filename.isEmpty())
+    if (file_name.isEmpty())
     {
       return;
     }
@@ -446,9 +425,9 @@ MainWindow::on_ccInputDataComboBox_currentIndexChanged(int index)
 
     bool hexview = ui_->ccHexViewCheckBox->isChecked();
 
-    LOG_INFO("type %d hexview %d", (int)type, hexview);
+    LOG_INFO("type %d hexview %d", int(type), hexview);
 
-    ccUpdateFilePreview(filename, type, hexview);
+    ccUpdateFilePreview(file_name, type, hexview);
   }
   else if (ui_->ccDirectInputRadioButton->isChecked()
            && !ui_->ccInputPlainTextEdit->toPlainText().isEmpty())
@@ -613,16 +592,6 @@ MainWindow::on_crcCpToClpBtn_clicked()
 }
 
 
-#if 0
-void
-MainWindow::on_crcmodelInfoCTabChanged(const CrcInputParams& crcmodel)
-{
-  ccTab_.solver()->setupCrcModel(ccTab_.getInputParams());
-}
-
-
-#endif
-
 CrcPolyRepr
 MainWindow::getCurrentSelectedPolyRep() const
 {
@@ -679,14 +648,14 @@ MainWindow::ccGetCurrentDataTypeOption() const
 
 
 bool
-MainWindow::textFileHasMultipleLines(const QString& filename)
+MainWindow::textFileHasMultipleLines(const QString& file_name)
 {
-  if (filename.isEmpty())
+  if (file_name.isEmpty())
   {
     return false;
   }
 
-  QFile inputfile(filename);
+  QFile inputfile(file_name);
 
   if (inputfile.open(QIODevice::ReadOnly))
   {
@@ -725,15 +694,15 @@ MainWindow::textFileHasMultipleLines(const QString& filename)
 
 
 QString
-MainWindow::getFileMimeType(const QString& filename)
+MainWindow::getFileMimeType(const QString& file_name)
 {
-  if (filename.isEmpty())
+  if (file_name.isEmpty())
   {
     return "";
   }
 
   QMimeDatabase   mimeDatabase;
-  const QFileInfo fi(filename);
+  const QFileInfo fi(file_name);
   const QMimeType mimeType = mimeDatabase.mimeTypeForFile(fi);
 
   return mimeType.name();
@@ -741,17 +710,17 @@ MainWindow::getFileMimeType(const QString& filename)
 
 
 QByteArray
-MainWindow::getTxtFilePreview(const QString& filename, const qint64 requestsize)
+MainWindow::getTxtFilePreview(const QString& file_name, const qint64 requestsize)
 {
   QByteArray contents;
 
-  if (filename.isEmpty()
+  if (file_name.isEmpty()
       || (requestsize == 0))
   {
     return contents;
   }
 
-  QFile inputfile(filename);
+  QFile inputfile(file_name);
   QFile::OpenMode flag;
 
   flag = QIODevice::ReadOnly;
@@ -767,7 +736,7 @@ MainWindow::getTxtFilePreview(const QString& filename, const qint64 requestsize)
     if (filesize == 0)
     {
       inputfile.close();
-      LOG_ERROR("cannot read file %s", filename.toStdString().c_str());
+      LOG_ERROR("cannot read file %s", file_name.toStdString().c_str());
       return contents;
     }
 
@@ -780,17 +749,17 @@ MainWindow::getTxtFilePreview(const QString& filename, const qint64 requestsize)
 
 
 QByteArray
-MainWindow::getHexStringFilePreview(const QString& filename, const qint64 requestsize)
+MainWindow::getHexStringFilePreview(const QString& file_name, const qint64 requestsize) const
 {
   QByteArray contents;
 
-  if (filename.isEmpty()
+  if (file_name.isEmpty()
       || (requestsize == 0))
   {
     return contents;
   }
 
-  QFile inputfile(filename);
+  QFile inputfile(file_name);
   QFile::OpenMode flag = QIODevice::ReadOnly;
 
   // QByteArray      content;
@@ -816,17 +785,17 @@ MainWindow::getHexStringFilePreview(const QString& filename, const qint64 reques
 
 
 QByteArray
-MainWindow::getBinrayFilePreview(const QString& filename, const qint64 requestsize)
+MainWindow::getBinrayFilePreview(const QString& file_name, const qint64 requestsize) const
 {
   QByteArray contents;
 
-  if ((filename.size() == 0)
+  if ((file_name.size() == 0)
       || (requestsize == 0))
   {
     return contents;
   }
 
-  QFile inputfile(filename);
+  QFile inputfile(file_name);
   QFile::OpenMode flag = QIODevice::ReadOnly;
 
   // QByteArray      content;
@@ -845,7 +814,7 @@ MainWindow::getBinrayFilePreview(const QString& filename, const qint64 requestsi
   }
   else
   {
-    LOG_ERROR("open %s failed", filename.toStdString().c_str());
+    LOG_ERROR("open %s failed", file_name.toStdString().c_str());
   }
 
   inputfile.close();
@@ -983,7 +952,7 @@ MainWindow::polyReprentationRadioButtonClicked(const CrcPolyRepr& rep)
 
 
 void
-MainWindow::on_ccResetPushButton_clicked()
+MainWindow::ccResetPushButtonClicked()
 {
   if (ccTab_.algorithms().size() > 0)
   {     /* update the crc parameter field based on the first one */
@@ -1040,7 +1009,7 @@ MainWindow::on_ccResetPushButton_clicked()
   ui_->ccResultNumSysComboBox->setCurrentIndex(0);
   statusBar()->clearMessage();
   statusBar()->showMessage(tr(qPrintable(constants::kCRCCalculatorIsReadyStr)), 0);
-} // MainWindow::on_ccResetPushButton_clicked
+} // MainWindow::ccResetPushButtonClicked
 
 
 void
@@ -1054,9 +1023,6 @@ MainWindow::on_ccSaveResultPushButton_clicked()
 
   QString contents;
 
-#if 0
-  Width  : 16 Poly   : 8005 Init   : 0000 RefIn: True RefOut: True XorOut : 0000 Check: BB3D
-#endif
   contents += "################  ";
   contents += QDateTime::currentDateTime().toString("ddd MMMM d yyyy hh:mm:ss");
   contents += "  ################  \n\n";
@@ -1616,7 +1582,7 @@ MainWindow::ccValidateInputFilename()
 
   if (fileName.isEmpty())
   {
-    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input filename is empty!"));
+    QMessageBox::critical(this, QCoreApplication::applicationName(), tr("Input file_name is empty!"));
     return false;
   }
 
@@ -1641,7 +1607,7 @@ MainWindow::ccValidateInputFilename()
 
 
 void
-MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type, const bool hexview)
+MainWindow::ccUpdateFilePreview(const QString& file_name, const CrcDataType type, const bool hexview)
 {
   QByteArray ba;
   QString    outputstring;
@@ -1652,7 +1618,7 @@ MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type,
   switch (type)
   {
     case CrcDataType::kDATATYPE_HEX_STRING:
-      ba = getHexStringFilePreview(filename, constants::kOneKiloBytes * 512);
+      ba = getHexStringFilePreview(file_name, constants::kOneKiloBytes * 512);
 
       if (ba.size())
       {
@@ -1662,7 +1628,7 @@ MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type,
       break;
 
     case CrcDataType::kDATATYPE_BINARY_DATA:
-      ba = getBinrayFilePreview(filename, constants::kOneKiloBytes * 512);
+      ba = getBinrayFilePreview(file_name, constants::kOneKiloBytes * 512);
 
       if (ba.size())
       {
@@ -1672,7 +1638,7 @@ MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type,
       break;
 
     case CrcDataType::kDATATYPE_ASCII_STRING:
-      ba = getTxtFilePreview(filename, constants::kOneKiloBytes * 512);
+      ba = getTxtFilePreview(file_name, constants::kOneKiloBytes * 512);
 
       if (ba.size())
       {
@@ -1701,39 +1667,39 @@ MainWindow::ccUpdateFilePreview(const QString& filename, const CrcDataType type,
     ui_->ccInputPlainTextEdit->setPlainText(outputstring.toStdString().c_str());
   }
 
-  QFileInfo fileinfo(filename);
+  QFileInfo fileinfo(file_name);
   qint64    totalsize = fileinfo.size();
-  QString   mimetype  = getFileMimeType(filename);
-  QString   statusmsg;
+  QString   mimetype  = getFileMimeType(file_name);
+  QString   status_msg;
 
   if (hexview)
   {
-    statusmsg = QString("File type: %1, size: %2 bytes, pre-reviewing %3 bytes")
-                  .arg(mimetype)
-                  .arg(totalsize)
-                  .arg(ba.size());
+    status_msg = QString("File type: %1, size: %2 bytes, pre-reviewing %3 bytes")
+                   .arg(mimetype)
+                   .arg(totalsize)
+                   .arg(ba.size());
   }
   else
   {
-    statusmsg = QString("File type: %1, size: %2 bytes")
-                  .arg(mimetype)
-                  .arg(totalsize);
+    status_msg = QString("File type: %1, size: %2 bytes")
+                   .arg(mimetype)
+                   .arg(totalsize);
   }
 
-  statusBar()->showMessage(statusmsg, 0);
+  statusBar()->showMessage(status_msg, 0);
   cursor.setShape(Qt::ArrowCursor);
 } // MainWindow::ccUpdateFilePreview
 
 
 void
 MainWindow::runCrcCalculationThread(const CrcInputParams& params,
-                                    const QString       & filename,
+                                    const QString       & file_name,
                                     const CrcDataType   filetype,
                                     const QByteArray    & data,
                                     const std::size_t   flag)
 {
   ccTab_.solver()->setupCrcModel(params);
-  ccTab_.solver()->setInputFilename(filename);
+  ccTab_.solver()->setInputFilename(file_name);
   ccTab_.solver()->setInputDatatype(filetype);
   ccTab_.solver()->setInputData(data);
   ccTab_.solver()->setInputFlag(flag);
@@ -1818,15 +1784,15 @@ void
 MainWindow::on_ccOpenFilePushButton_clicked()
 {
   // LOG_ENTER();
-  QString filename = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
+  QString file_name = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
 
-  ccTab_.setInputFileName(filename);
+  ccTab_.setInputFileName(file_name);
 
-  if (!filename.isEmpty())
+  if (!file_name.isEmpty())
   {
-    LOG_TRACE("opening file %s", filename.toStdString().c_str());
+    LOG_TRACE("opening file %s", file_name.toStdString().c_str());
     ccTab_.setInputFileDir(QFileInfo(ccTab_.getInputFileName()).path());
-    ui_->ccInputFilePathLineEdit->setText(filename);
+    ui_->ccInputFilePathLineEdit->setText(file_name);
 
     CrcDataType datatype = ccGetCurrentDataTypeOption();
 
@@ -1855,8 +1821,8 @@ MainWindow::on_ccOpenFilePushButton_clicked()
 
     bool hexview = ui_->ccHexViewCheckBox->isChecked();
 
-    LOG_INFO("datatype: %d hexview: %d", (int)datatype, hexview);
-    ccUpdateFilePreview(filename, datatype, hexview);
+    LOG_INFO("datatype: %d hexview: %d", int(datatype), hexview);
+    ccUpdateFilePreview(file_name, datatype, hexview);
   }
   else
   {
@@ -1993,4 +1959,18 @@ MainWindow::startDirectInputCalculation()
                           CrcDataType::kDATATYPE_ASCII_STRING,
                           ccTab_.directInputData(),
                           constants::kFlagDirectInput);
+}
+
+
+void
+MainWindow::on_ccResultNumSysComboBox_currentTextChanged(const QString &arg1)
+{
+  if (!arg1.compare("Hexadecimal", Qt::CaseSensitivity::CaseInsensitive))
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultHexStr());
+  }
+  else if (!arg1.compare("Binary", Qt::CaseSensitivity::CaseInsensitive))
+  {
+    ui_->ccResultLineEdit->setText(ccTab_.crcResultBinStr());
+  }
 }

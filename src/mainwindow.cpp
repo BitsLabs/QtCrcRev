@@ -22,17 +22,16 @@
 #include <algorithm>
 #include <QWidget>
 #include <QValidator>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QMessageBox>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFont>
 #include <QFontDatabase>
 #include <QFuture>
-#include <QtConcurrent>
 #include <QFutureWatcher>
 #include <QEvent>
-#include <QDesktopWidget>
+#include <QScreen>
 #include <QSizePolicy>
 #include <QDesktopServices>
 #include <QBitArray>
@@ -41,7 +40,7 @@
 #include "version.h"
 #include "stylesheet.h"
 #include "tooltips.h"
-//#include "crc_utils.h"
+// #include "crc_utils.h"
 #include "logger.h"
 #include "constants.h"
 
@@ -198,7 +197,7 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcIn
   }
 
   // reset all the fields
-  on_ccResetPushButton_clicked();
+  ccResetPushButtonClicked();
 
   return true;
 }
@@ -267,20 +266,20 @@ MainWindow::eventFilter(QObject *obj, QEvent *ev)
 
 
 void
-MainWindow::on_openFileReadFailed(const QString& filename, const QString& error, const QString& extra)
+MainWindow::on_openFileReadFailed(const QString& file_name, const QString& error, const QString& extra)
 {
   QMessageBox::warning(this,
                        QCoreApplication::applicationName(),
-                       QString(tr("Cannot open %1 for reading:\n%2\n%3")).arg(filename).arg(error).arg(extra));
+                       QString(tr("Cannot open %1 for reading:\n%2\n%3")).arg(file_name).arg(error).arg(extra));
 }
 
 
 void
-MainWindow::on_openFileWriteFailed(const QString& filename, const QString& error, const QString& extra)
+MainWindow::on_openFileWriteFailed(const QString& file_name, const QString& error, const QString& extra)
 {
   QMessageBox::warning(this,
                        QCoreApplication::applicationName(),
-                       QString(tr("Cannot open %1 for writting:\n%2\n%3")).arg(filename).arg(error).arg(extra));
+                       QString(tr("Cannot open %1 for writting:\n%2\n%3")).arg(file_name).arg(error).arg(extra));
 }
 
 
@@ -400,15 +399,15 @@ MainWindow::createMenus()
 
 
 void
-MainWindow::setCurrentFile(const QString& filename)
+MainWindow::setCurrentFile(const QString& file_name)
 {
-  ccTab_.setInputFileName(filename);
-  setWindowFilePath(filename);
+  ccTab_.setInputFileName(file_name);
+  setWindowFilePath(file_name);
 
   QStringList files = g_appSettings.value(KEY_RECENT_FILES_LIST).toStringList();
 
-  files.removeAll(filename);
-  files.prepend(filename);
+  files.removeAll(file_name);
+  files.prepend(file_name);
 
   while (files.size() > kMAX_RECENT_FILES)
   {
@@ -462,7 +461,7 @@ MainWindow::strippedName(const QString& fullfilename)
 }
 
 
-// TODO fix the filename, it should be passed to active tab, not only ctab
+// TODO fix the file_name, it should be passed to active tab, not only ctab
 
 
 void
@@ -545,12 +544,12 @@ MainWindow::moveEvent(QMoveEvent *event)
 void
 MainWindow::rePosition()
 {
-  QDesktopWidget *desktop = QApplication::desktop();
+  auto desktop = QApplication::primaryScreen();
 
   if (desktop)
   {
     QPoint np;
-    QRect  rect = desktop->availableGeometry(this);
+    QRect  rect = desktop->availableGeometry();
 
     if (rect.width() >= kDEFAULT_MIN_WIDTH)
     {
@@ -576,7 +575,7 @@ MainWindow::rePosition()
 
 
 void
-MainWindow::writeSettings()
+MainWindow::writeSettings() const
 {
   g_appSettings.setValue(KEY_MAIN_WINDOW_SIZE, size());
   g_appSettings.setValue(KEY_MAIN_WINDOW_POS, pos());
@@ -654,12 +653,12 @@ MainWindow::registerDataType()
 
 
 void
-MainWindow::setupCcConnections(CrcCalcTab& cctab)
+MainWindow::setupCcConnections(const CrcCalcTab& cctab) const
 {
   // LOG_ENTER();
   connect(cctab.thread(), &QThread::finished, this, &MainWindow::on_ccThreadFinished, Qt::UniqueConnection);
-  connect(cctab.thread(), &QThread::started,   cctab.solver(),  &CrcSolver::on_crcCalculateThreadStarted);
-  connect(cctab.solver(), &CrcSolver::crcCalThreadFinishedSig,   cctab.thread(),  &QThread::quit);
+  connect(cctab.thread(), &QThread::started, cctab.solver(), &CrcSolver::on_crcCalculateThreadStarted);
+  connect(cctab.solver(), &CrcSolver::crcCalThreadFinishedSig, cctab.thread(), &QThread::quit);
 
   connect(cctab.solver(),
           &CrcSolver::openFileWriteFailedSig,
@@ -697,7 +696,7 @@ MainWindow::setupCcConnections(CrcCalcTab& cctab)
 
 
 void
-MainWindow::setupCfTabConnections(CrcFinderTab& cftab)
+MainWindow::setupCfTabConnections(const CrcFinderTab& cftab) const
 {
   auto solverPtr = cftab.solvers()[0];
 
@@ -713,7 +712,7 @@ MainWindow::setupCfTabConnections(CrcFinderTab& cftab)
 
 
 void
-MainWindow::setupCfWipConnections(CrcFinderTab& cftab)
+MainWindow::setupCfWipConnections(const CrcFinderTab& cftab) const
 {
   auto wip    = cftab.wipDialog();
   auto solver = cftab.solvers()[0];
@@ -751,3 +750,5 @@ MainWindow::setupCfWipConnections(CrcFinderTab& cftab)
                           solver->state());
   }
 } // MainWindow::setupCfConnections
+
+

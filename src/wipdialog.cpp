@@ -76,13 +76,13 @@ WipDialog::on_updateGuiInfo(const QString        & op,
 
 
 void
-WipDialog::on_wipBackgroundPushButton_clicked()
+WipDialog::on_wipBackgroundPushButton_clicked() const
 {
 }
 
 
 void
-WipDialog::on_wipClosePushButton_clicked()
+WipDialog::on_wipClosePushButton_clicked() const
 {
 }
 

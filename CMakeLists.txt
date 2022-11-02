@@ -45,10 +45,10 @@ string(TIMESTAMP CURRENT_YEAR %Y)
 string(TIMESTAMP PRODUCT_BUILD_TIME %Y-%m-%d,%H:%M:%S)
 
 # predefine the product information
-set(PRODUCT_COMPANY_NAME_FULL   "MizarTech Inc.")
-set(PRODUCT_COMPANY_NAME_SHORT  "MizarTech")
-set(PRODUCT_COMPANY_DOMAIN      "www.mizartech.com")
-set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} MizarTech Inc.")
+set(PRODUCT_COMPANY_NAME_FULL   "TulingSoft Inc.")
+set(PRODUCT_COMPANY_NAME_SHORT  "tulingsoft")
+set(PRODUCT_COMPANY_DOMAIN      "www.tulingsoft.com")
+set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} TulingSoft Inc.")
 set(PRODUCT_PRODUCT_NAME        "SumX")
 set(PRODUCT_PRODUCT_VERSION     ${PRODUCT_VERSION_STRING})
 
@@ -114,34 +114,34 @@ if(Boost_FOUND)
 endif()
 
 # Find the QtWidgets and other library
-find_package(Qt5Core REQUIRED)
-find_package(Qt5Widgets REQUIRED)
-find_package(Qt5Concurrent REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core)
+find_package(Qt6 REQUIRED COMPONENTS Concurrent)
 
 # Instruct CMake to run moc automatically when needed.
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 # generate ui forms into header files
-qt5_wrap_ui(UIS_HDRS
+qt6_wrap_ui(UIS_HDRS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/mainwindow.ui
     ${CMAKE_CURRENT_SOURCE_DIR}/src/wipdialog.ui
 )
 
 # Add the include directories for the Qt 5 Widgets module to
 # the compile lines.
-list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt5Widgets_INCLUDE_DIRS})
-list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt5Concurrent_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt6Widgets_INCLUDE_DIRS})
+list(APPEND SUMX_INCLUDE_DIRECTORIES ${Qt6Concurrent_INCLUDE_DIRS})
 
 list(APPEND SUMX_INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/src)
 list(APPEND SUMX_INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR})
 
 # Use the compile definitions defined in the Qt 5 Widgets module
-list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt5Widgets_DEFINITIONS})
-list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt5Concurrent_DEFINITIONS})
+list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt6Widgets_DEFINITIONS})
+list(APPEND SUMX_COMPILE_DEFINITIONS ${Qt6Concurrent_DEFINITIONS})
 
 # Add compiler flags for building executables (-fPIE)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${Qt5Widgets_EXECUTABLE_COMPILE_FLAGS}")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${Qt6Widgets_EXECUTABLE_COMPILE_FLAGS}")
 
 #create macro for short file names
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D__FILENAME__='\"$(notdir $(basename $(filter %.cpp %.c, $(abspath $<))))\"'")
@@ -201,5 +201,5 @@ target_compile_options(${PROJECT_NAME} PRIVATE
           /W4>)
 target_include_directories(${PROJECT_NAME} PRIVATE ${SUMX_INCLUDE_DIRECTORIES})
 #Link the executable to the Qt 5 widgets library.
-target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::Widgets Qt5::Concurrent spdlog::spdlog)
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Core Qt6::Widgets Qt6::Concurrent spdlog::spdlog)
 

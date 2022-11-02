@@ -38,8 +38,8 @@ public slots:
                                  const QString        & total,
                                  const CrcSolverState runningstate);
 private slots:
-  void on_wipBackgroundPushButton_clicked();
-  void on_wipClosePushButton_clicked();
+  void on_wipBackgroundPushButton_clicked() const;
+  void on_wipClosePushButton_clicked() const;
   void on_wipPausePushButton_clicked();
   void on_wipStopPushButton_clicked();
 signals:

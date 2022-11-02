@@ -3,11 +3,11 @@
 #include <QRegularExpression>
 
 #include "crccalctab.h"
-#include "tooltips.h"
+// #include "tooltips.h"
 #include "crc_utils.h"
 #include "constants.h"
 #include "error_code.h"
-#include "logger.h"
+// #include "logger.h"
 
 using uint128_t = boost::multiprecision::uint128_t;
 
@@ -47,7 +47,7 @@ CrcCalcTab::setParamWidthString(const QString& widthstr)
 {
   QString   ws     = normalizeHexString(widthstr, true);
   bool      ok     = false;
-  qint32    width  = static_cast<qint32>(ws.toInt(&ok, 10));
+  auto    width  = static_cast<qint32>(ws.toInt(&ok, 10));
   ErrorCode status = ErrorCode::kERROR_NO_ERROR;
 
   if (ok)
@@ -203,16 +203,16 @@ CrcCalcTab::getInputDataFromFile() const
 
 
 void
-CrcCalcTab::setInputFileName(const QString& filename)
+CrcCalcTab::setInputFileName(const QString& file_name)
 {
-  inputFileName_ = filename;
+  inputFileName_ = file_name;
 }
 
 
 void
-CrcCalcTab::setInputFileName(const char *filename)
+CrcCalcTab::setInputFileName(const char *file_name)
 {
-  inputFileName_ = QString(filename);
+  inputFileName_ = QString(file_name);
 }
 
 
@@ -223,16 +223,6 @@ CrcCalcTab::getInputFileName() const
 }
 
 
-#if 0
-void
-CrcCalcTab::setPreviewData(const QByteArray& ba)
-{
-  directInputPreviewData_ = ba;
-}
-
-
-#endif
-
 void
 CrcCalcTab::setAlgorithmName(const QString& name)
 {
@@ -241,7 +231,7 @@ CrcCalcTab::setAlgorithmName(const QString& name)
 
 
 QString
-CrcCalcTab::generateCustomAlgorithmName()
+CrcCalcTab::generateCustomAlgorithmName() const
 {
   return "CRC-" + widthStr_ + "-poly-" + getParamPolyString(activePolyRep_);
 }
@@ -409,7 +399,7 @@ CrcCalcTab::updateAllInitialsValue(uint128_t& init, bool isdirect)
 
 
 QString
-CrcCalcTab::normalizeHexString(const QString& hexstr, bool removeleadingzero)
+CrcCalcTab::normalizeHexString(const QString& hexstr, bool removeleadingzero) const
 {
   QRegularExpression re;
   QString res = hexstr;
@@ -455,7 +445,6 @@ CrcCalcTab::setThread(QThread *thread)
 {
   thread_ = thread;
 }
-
 
 
 QString
@@ -1030,8 +1019,9 @@ CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcInputParams>
       return a.width < b.width;
     }
   };
+  auto algorithms = *algorithmsMap_;
 
-  for (auto item : (*algorithmsMap_))
+  for (const auto& item : algorithms)
   {
     algorithms_.push_back(item);
   }

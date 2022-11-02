@@ -4,7 +4,7 @@
 #include "crc_utils.h"
 #include "crcsolver.h"
 
-CRCWorker::CRCWorker(QObject* parent)
+CRCWorker::CRCWorker(QObject *parent)
   : QObject(parent)
 {
 }
@@ -47,14 +47,15 @@ CRCWorker::hexDump(const QByteArray& bytes)
     i++;
     j++;
 
-    if (  (j == 16)
-       || (i == bytes.size()))
+    if ((j == 16)
+        || (i == bytes.size()))
     {
       outstr.append(leftstrs);
 
       if (j < 16)
       {
         QString padding = QString((16 - j) * 3, ' ');
+
         outstr = outstr + padding;
       }
 
@@ -72,7 +73,8 @@ CRCWorker::hexDump(const QByteArray& bytes)
 void
 CRCWorker::on_startHexDumpQByteArray(const QByteArray& bytes)
 {
-  LOG_TRACE("start hexdump array for %d bytes", bytes.size());
+  LOG_TRACE("start hexdump array for %d bytes", int(bytes.size()));
+
   int lines   = (bytes.size() + 15) / 16;
   int memsize = lines * (2              // first two spaces
                          + 8            // 0xdddddd for address
@@ -85,5 +87,6 @@ CRCWorker::on_startHexDumpQByteArray(const QByteArray& bytes)
   QByteArray output(memsize + 1, ' ');
 
   utils::hexdump(bytes.data(), bytes.size(), 16, output.data());
+
   emit dumpQByteArrayDone(QString(output));
 }

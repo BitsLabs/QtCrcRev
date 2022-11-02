@@ -3,7 +3,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <algorithm>
 #include <QTextStream>
 #include <QByteArray>
@@ -15,19 +15,19 @@
 
 
 namespace {
-QMap<QString, char>  String2CharMap = {
+const QMap<QString, char>  String2CharMap = {
   { "0000", '0' }, { "0001", '1' }, { "0010", '2' }, { "0011", '3' }, { "0100", '4' }, { "0101", '5' }, { "0110", '6' },
   { "0111", '7' }, { "1000", '8' }, { "1001", '9' }, { "1010", 'A' }, { "1011", 'B' }, { "1100", 'C' }, { "1101", 'D' },
   { "1110", 'E' }, { "1111", 'F' }
 };
 
-QMap<char, QString>  Char2StringMap = {
+const QMap<char, QString>  Char2StringMap = {
   { 0x0, "0000" }, { 0x1, "0001" }, { 0x2, "0010" }, { 0x3, "0011" }, { 0x4, "0100" }, { 0x5, "0101" }, { 0x6, "0110" },
   { 0x7, "0111" }, { 0x8, "1000" }, { 0x9, "1001" }, { 0xA, "1010" }, { 0xB, "1011" }, { 0xC, "1100" }, { 0xD, "1101" },
   { 0xE, "1110" }, { 0xF, "1111" }
 };
 
-QMap<QChar, QString> Char2StringMap2 = {
+const QMap<QChar, QString> Char2StringMap2 = {
   { '0', "0000" }, { '1', "0001" }, { '2', "0010" }, { '3', "0011" }, { '4', "0100" }, { '5', "0101" }, { '6', "0110" },
   { '7', "0111" }, { '8', "1000" }, { '9', "1001" }, { 'A', "1010" }, { 'B', "1011" }, { 'C', "1100" }, { 'D', "1101" },
   { 'E', "1110" }, { 'F', "1111" }
@@ -65,8 +65,8 @@ reflect64_internal(quint64& a, const quint8 n)
     bits = BITS64;
   }
 
-  quint64 r = a & 0x01ull;
-  quint64 u = (bits == BITS64) ? 0 : ((a) & ((~0x01ull) << bits));
+  quint64 r = a & 0x01ULL;
+  quint64 u = (bits == BITS64) ? 0 : ((a) & ((~0x01ULL) << bits));
 
   for (quint8 i = 0; i < bits - 1; i++)
   {
@@ -118,10 +118,10 @@ polyNormal2Reciprocal64(quint64& a, const quint8 w)
     a = 0;
   }
 
-  quint64 m = (~0ull) >> (BITS64 - w);
+  quint64 m = (~0ULL) >> (BITS64 - w);
 
   a = reflect64(a, w);
-  a = (a << 1) | 0x01ull;
+  a = (a << 1) | 0x01ULL;
   a = (a) & m;
 }
 
@@ -135,9 +135,9 @@ polyReciprocal2Normal64(quint64& a, const quint8 w)
     a = 0;
   }
 
-  quint64 m = (~0ull) >> (BITS64 - w);
+  quint64 m = (~0ULL) >> (BITS64 - w);
 
-  a  = (a >> 1) | (0x01ull << (w - 1));
+  a  = (a >> 1) | (0x01ULL << (w - 1));
   a  = reflect64(a, w);
   a &= m;
 }
@@ -152,9 +152,9 @@ polyNormal2Koopman64(quint64& a, const quint8 w)
     a = 0;
   }
 
-  quint64 m = (~0ull) >> (BITS64 - w);
+  quint64 m = (~0ULL) >> (BITS64 - w);
 
-  a  = (a >> 1) | ((0x01ull) << (w - 1));
+  a  = (a >> 1) | ((0x01ULL) << (w - 1));
   a &= m;
 }
 
@@ -168,10 +168,10 @@ polyKoopman2Normal64(quint64& a, const quint8 w)
     a = 0;
   }
 
-  quint64 m = (~0ull) >> (BITS64 - w);
+  quint64 m = (~0ULL) >> (BITS64 - w);
 
   (void)w;
-  a  = (a << 1) | (0x01ull);
+  a  = (a << 1) | (0x01ULL);
   a &= m;
 }
 
@@ -225,7 +225,7 @@ hexString2Poly(const QString& polyStr, quint64& ph, quint64& pl)
   QString polycp = polyStr;
 
   // remove the leading (0x|0X)00.... before we count for the bits
-  polycp.remove(QRegExp("^(0x)?[0]*", Qt::CaseInsensitive));
+  polycp.remove(QRegularExpression("^(0x)?[0]*", QRegularExpression::CaseInsensitiveOption));
 
   // all the leading '0's will be removed.
   if (polycp.size() == 0)
@@ -327,23 +327,6 @@ uint128_t
 reflect128(uint128_t data, quint8 width)
 {
   // reflects the lower 'bitnum' bits of 'crc'
-#if 0
-  uint128_t i      = 0;
-  uint128_t j      = 1;
-  uint128_t crcout = 0;
-
-  for (i = static_cast<uint128_t>(1) << (width - 1); i > 0; i >>= 1)
-  {
-    if (data & i)
-    {
-      crcout |= j;
-    }
-
-    j <<= 1;
-  }
-
-  return crcout;
-#else
   uint128_t res = data & static_cast<uint128_t>(1);
 
   for (int i = 0; i < width - 1; i++)
@@ -352,7 +335,6 @@ reflect128(uint128_t data, quint8 width)
     res  = (res << 1) | (data & static_cast<uint128_t>(1));
   }
   return res;
-#endif // if 0
 } // reflect128
 
 
@@ -670,8 +652,8 @@ hexdump2(const QByteArray& iba, QByteArray& oba)
     {
       QChar qc = temp.at(i);
 
-      if (  (qc < 0x20)
-         || (qc > 0x7e))
+      if (  (qc < (QChar)0x20)
+         || (qc > (QChar)0x7e))
       {
         buffer.write(QString(".").toStdString().c_str());
       }

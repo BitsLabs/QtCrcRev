@@ -11,6 +11,9 @@
 #define BITS64     (sizeof(quint64) * CHAR_BIT)
 #define BITS128    (sizeof(quint64) * CHAR_BIT * 2)
 
+#define GEN_MASK64(val)    ((((Q_UINT64_C(1) << (val - 1)) - 1) << 1) | 1)
+#define GEN_MSB64(val)     (Q_UINT64_C(1) << (val - 1))
+
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
 
@@ -50,8 +53,8 @@ uint128_t              compose128(quint64 msb, quint64 lsb);
 uint128_t              reverse128(const uint128_t x, unsigned n);
 void                   decompose128(const uint128_t& x, quint64& msb, quint64& lsb);
 void                   hexdump2(const QByteArray& iba, QByteArray& oba);
-void                   hexdump(const char* addr, const int size, const int linechars, char* buffer);
-quint64                extractCrcValue(char* data, const int len, const int width);
+void                   hexdump(const char *addr, const int size, const int linechars, char *buffer);
+quint64                extractCrcValue(char *data, const int len, const int width);
 quint64                extractCrcValue(const QByteArray& ba, const int width);
 QString                secondsToDhms(quint64 duration);
 std::optional<QString> uint128ToDecString(const uint128_t& data);

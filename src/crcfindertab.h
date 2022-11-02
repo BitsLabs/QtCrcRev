@@ -6,94 +6,94 @@
 #include "common_defs.h"
 #include "crcsolver.h"
 #include "error_code.h"
-#include "logger.h"
+// #include "logger.h"
 
 class CrcFinderTab
 {
 public:
   explicit CrcFinderTab();
   ~CrcFinderTab();
-  quint8             widthVal() const;
-  void               setWidthVal(const quint8& widthVal);
+  int crcWidth() { return crcWidth_; }
+  void                   setcrcWidth(const int width);
 
-  quint64            polyStartVal() const;
-  void               setPolyStartVal(const quint64& polyStartVal);
+  quint64                crcPolyStart() const;
+  void                   setCrcPolyStart(const quint64& start);
 
-  quint64            polyEndVal() const;
-  void               setPolyEndVal(const quint64& polyEndVal);
+  quint64                crcPolyEnd() const;
+  void                   setCrcPolyEnd(const quint64& end);
 
-  quint64            initVal() const;
-  void               setInitVal(const quint64& initVal);
+  bool                   searchPolyOnly() const;
+  void                   setSearchPolyOnly(bool searchPolyOnly);
 
-  quint64            xorVal() const;
-  void               setXorVal(const quint64& xorVal);
+  ErrorCode              validateWidthStr(const QString& widthstr);
+  ErrorCode              validateStartPolyStr(const QString& str, const int width);
+  ErrorCode              validateEndPolyStr(const QString& str, const int width);
+  ErrorCode              validateInitStr(const QString& str, const int width);
+  ErrorCode              validateXorOutStr(const QString& str, const int width);
+  quint64                crcMsb() const;
+  void                   setCrcMsb(const quint64& crcMsb);
 
-  QByteArray         data1Val() const;
-  void               setData1Val(const QByteArray& data1Val);
+  quint64                crcMask() const;
+  void                   setCrcMask(const quint64& crcMask);
 
-  QByteArray         data2Val() const;
-  void               setData2Val(const QByteArray& data2Val);
+  bool                   reflectOut() const;
+  void                   setReflectOut(bool reflectOut);
 
-  QByteArray         data3Val() const;
-  void               setData3Val(const QByteArray& data3Val);
+  bool                   reflectIn() const;
+  void                   setReflectIn(bool reflectIn);
 
-  bool               searchPolyOnly() const;
-  void               setSearchPolyOnly(bool searchPolyOnly);
-  ErrorCode          validateWidthStr(const QString& widthstr);
-  ErrorCode          validateStartPolyStr(const QString& str, const int width);
-  ErrorCode          validateEndPolyStr(const QString& str, const int width);
-  ErrorCode          validateInitStr(const QString& str, const int width);
-  ErrorCode          validateXorOutStr(const QString& str, const int width);
-  quint64            crcMsb() const;
-  void               setCrcMsb(const quint64& crcMsb);
+  const QByteArray&      data3Bytes() const;
 
-  quint64            crcMask() const;
-  void               setCrcMask(const quint64& crcMask);
+  void                   setData3Bytes(const QByteArray& bytes);
 
-  bool               reflectOut() const;
-  void               setReflectOut(bool reflectOut);
+  const QByteArray&      data2Bytes() const;
 
-  bool               reflectIn() const;
-  void               setReflectIn(bool reflectIn);
+  void                   setData2Bytes(const QByteArray& bytes);
 
-  QByteArray         data3Bytes() const;
-  void               setData3Bytes(const QByteArray& data3Bytes);
+  const QByteArray&      data1Bytes() const;
 
-  QByteArray         data2Bytes() const;
-  void               setData2Bytes(const QByteArray& data2Bytes);
+  void                   setData1Bytes(const QByteArray& bytes);
 
-  QByteArray         data1Bytes() const;
-  void               setData1Bytes(const QByteArray& data1Bytes);
+  QList<CrcSolver *>     solvers() const;
 
-  QList<CrcSolver *> solvers() const;
+  QList<CrcSolver *>&    solvers_mutable();
 
-  QList<CrcSolver *>&solvers_mutable();
+  void                   setSolvers(const QList<CrcSolver *>& cfSolvers);
+  QList<QThread *>       threads() const;
 
-  void               setSolvers(const QList<CrcSolver *>& cfSolvers);
-  QList<QThread *>   threads() const;
+  QList<QThread *>&      threads_mutable();
 
-  QList<QThread *>&  threads_mutable();
+  void                   setThreads(const QList<QThread *>& threads);
 
-  void               setThreads(const QList<QThread *>& threads);
-  WipDialog*         wipDialog();
-  quint32            threadsStatus() const;
-  quint32&           threadStatus_mutable();
-  void               setThreadsStatus(const quint32& threadsStatus);
+  WipDialog*             wipDialog() const;
+
+  quint32                threadsStatus() const;
+  quint32&               threadStatus_mutable();
+  void                   setThreadsStatus(const quint32& threadsStatus);
+  void                   updatePolySearchParam();
+  void                   updateCrcSearchParam();
+
+  const CrcSearchParam & crcSearchParam() const;
+
+  void                   setCrcSearchParam(const CrcSearchParam &newCrcSearchParam);
+
+  const PolySearchParam &polySearchParam() const;
+
+  void                   setPolySearchParam(const PolySearchParam &newPolySearchParam);
 private:
   DISALLOW_COPY_AND_ASSIGN(CrcFinderTab);
 
-  std::vector<CrcInputParams> results_;
-  quint8             widthVal_;
-  quint64            polyStartVal_;
-  quint64            polyEndVal_;
-  quint64            initVal_;
-  quint64            xorVal_;
+  PolySearchParam         polySearchParam_;
+  QList<PolySearchResult> polySearchResults_;
+  CrcSearchParam crcSearchParam_;
+  QList<CrcSearchResult>  crcSearchResults_;
+  bool               searchPolyOnly_;
   QByteArray         data1Bytes_;
   QByteArray         data2Bytes_;
   QByteArray         data3Bytes_;
-  bool               reflectIn_;
-  bool               reflectOut_;
-  bool               searchPolyOnly_;
+  int                crcWidth_;
+  quint64            crcPolyStart_;
+  quint64            crcPolyEnd_;
   quint64            crcMask_;
   quint64            crcMsb_;
   QList<CrcSolver *> solvers_;

@@ -129,7 +129,7 @@
            <enum>QTabWidget::North</enum>
           </property>
           <property name="currentIndex">
-           <number>0</number>
+           <number>1</number>
           </property>
           <property name="documentMode">
            <bool>true</bool>
@@ -1537,7 +1537,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="2">
-                  <widget class="QLabel" name="label_20">
+                  <widget class="QLabel" name="cfRefOutputLabel">
                    <property name="text">
                     <string>Reflect Output:</string>
                    </property>
@@ -1589,7 +1589,7 @@ QGroupBox::title {
                   </widget>
                  </item>
                  <item row="3" column="0">
-                  <widget class="QLabel" name="label_19">
+                  <widget class="QLabel" name="cfRefInputLabel">
                    <property name="text">
                     <string>Reflect Input:</string>
                    </property>
@@ -1916,10 +1916,10 @@ QGroupBox::title {
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="crcAlgorithmsGrp"/>
-  <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcInitValueGrp"/>
-  <buttongroup name="crcInputGrp"/>
   <buttongroup name="buttonGroup"/>
+  <buttongroup name="crcInputGrp"/>
+  <buttongroup name="crcPolyRepGrp"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
+  <buttongroup name="crcInitValueGrp"/>
  </buttongroups>
 </ui>
