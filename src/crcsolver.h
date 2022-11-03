@@ -303,7 +303,7 @@ private:
 
   QString   lookupTableStr(const quint64 *table, const qint32 length, const quint8 crcwidth) const;
   void      crcProcessModel128(model_t *model);
-  uint128_t calcCrcBitwise128(model_t *model, uint128_t crc, void const *dat, size_t len);
+  uint128_t calcCrcBitwise128(const model_t *model, uint128_t crc, const QByteArray bytes);
   void      genCrcTableBytewise128(model_t *model);
   uint128_t calcCrcBytewise128(model_t *model, uint128_t crc, void const *dat, size_t len);
   void      generateTestFile(FILE *testfile, char *name, model_t *model);
@@ -314,12 +314,11 @@ private:
                              const int     total,
                              quint64       & myStart,
                              quint64       & myEnd);
-  quint64 calcHomogeneousCRC(const char    *data,
-                             const int     len,
-                             const quint64 poly,
-                             const int     width,
-                             const bool    refin,
-                             const bool    refout);
+  quint64 calcHomogeneousCRC(const QByteArray& bytes,
+                             const quint64   poly,
+                             const int       width,
+                             const bool      refin,
+                             const bool      refout);
   void      generateCrcTable128();
   void      generateCrcTable64();
   quint64   crcTableDriven64(const QByteArray& data);

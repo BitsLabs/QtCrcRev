@@ -309,6 +309,7 @@ CrcSolver::startCrcCalculation(const QString     & file_name,
 void
 CrcSolver::on_polySearchThreadStart()
 {
+  LOG_ENTER();
   crcPolySearch(polySearchParam_);
 }
 
@@ -316,11 +317,11 @@ CrcSolver::on_polySearchThreadStart()
 void
 CrcSolver::crcPolySearch(const PolySearchParam& search_param)
 {
-  int id          = tag_ & 0xFF;
-  int myTotal     = tag_ >> 8;
-  int interrupted = false;
+  auto id          = tag_ & 0xFF;
+  auto myTotal     = tag_ >> 8;
+  auto interrupted = false;
 
-  if ((myId_ != id)
+  if ((myId_ != int(id))
       || (state_ != CrcSolverState::kSTATE_READY))
   {
     return;
@@ -331,7 +332,7 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
   quint64 myStart = 0;
   quint64 myEnd   = 0;
 
-  calculateMyRange(search_param.polystart, search_param.polyend, id, myTotal, myStart, myEnd);
+  calculateMyRange(search_param.polystart, search_param.polyend, int(id), int(myTotal), myStart, myEnd);
 
 #if 0
   LOG_TRACE(
@@ -363,7 +364,7 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
   quint64       crc1       = utils::extractCrcValue(search_param.data1, search_param.width);
   quint64       crc2       = utils::extractCrcValue(search_param.data2, search_param.width);
   int           crcbytes   = (search_param.width + 7) / 8;
-  int           len        = search_param.data1.size() - crcbytes;
+  auto          len        = search_param.data1.size() - crcbytes;
   quint64       total      = myEnd - myStart;
   float         curr_prog  = 0.0;
   qint64        elapsedms  = 0;
@@ -397,13 +398,11 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
   // check predefined algorithms first
   int predefinednum = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcInputParams);
 
-  // for (int j = 0; j < predefinednum; j++)
   int index = 0;
 
   for (auto& algorithm : constants::kPredefinedCrcAlgorithms)
   {
     QCoreApplication::processEvents();
-    // CrcInputParams param = constants::kPredefinedCrcAlgorithms[j];
 
     if ((algorithm.width == search_param.width)
         && (myId_ == 0))
@@ -414,15 +413,21 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
       // need reset the model everything before a new crc calculation.
       // the model information will be changed during the calculation process
       setupCrcModel(algorithm);
-      QByteArray indata1 = QByteArray(search_param.data1.constData(), len);
-      uint128_t  crcval1 = calcCrc128(indata1, processed_bytes);
-      quint64    crc1hi { 0 }, crc1lo{ 0 };
+
+      auto      indata1 = QByteArray(search_param.data1.constData(), len);
+      uint128_t crcval1 = calcCrc128(indata1, processed_bytes);
+      quint64   crc1hi{ 0 };
+      quint64   crc1lo{ 0 };
+
       utils::decompose128(crcval1, crc1hi, crc1lo);
 
       setupCrcModel(algorithm);
-      QByteArray indata2 = QByteArray(search_param.data2.constData(), len);
-      uint128_t  crcval2 = calcCrc128(indata2, processed_bytes);
-      quint64    crc2hi, crc2lo;
+
+      auto      indata2 = QByteArray(search_param.data2.constData(), len);
+      uint128_t crcval2 = calcCrc128(indata2, processed_bytes);
+      quint64   crc2hi{ 0 };
+      quint64   crc2lo{ 0 };
+
       utils::decompose128(crcval2, crc2hi, crc2lo);
 
       if ((crc1lo == crc1)
@@ -435,22 +440,23 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
     // update the WorkInProgress Dialog GUI information now
     QString wippredefinedinfo(tr("Checking prefined algorithm: %1 ...").arg(algorithm.name));
 
-    curr_prog = ((index++) * 1.0f) / (predefinednum * 1.0f);
+    curr_prog = float(index++) / float(predefinednum);
 
     if ((refreshtimer.elapsed() >= 1000)
         && (myId_ == 0))
     {
       elapsedms        = elapsedtimer.elapsed();
-      durationms       = qint64(elapsedms / curr_prog);
+      durationms       = qint64(float(elapsedms) / curr_prog);
       elapsed_time_str = utils::secondsToDhms(quint64(elapsedms / 1000));
       total_time_str   = utils::secondsToDhms(quint64(durationms / 1000));
       remain_time_str  = utils::secondsToDhms(quint64((durationms - elapsedms)) / 1000);
+
       QString status_msg = QString("Searching for prefined polynominal, %1% completed")
                              .arg(double(curr_prog * 100.0f), 6, 'f', 2, ' ');
-
-      emit updateStatusBarMsgSig(status_msg, 0);
-      emit updateWipGuiInfoSig(wip_op_name, wippredefinedinfo, curr_prog * 100, elapsed_time_str, remain_time_str,
+      emit    updateStatusBarMsgSig(status_msg, 0);
+      emit    updateWipGuiInfoSig(wip_op_name, wippredefinedinfo, curr_prog * 100, elapsed_time_str, remain_time_str,
                                total_time_str, CrcSolverState::kSTATE_WORKING);
+
       refreshtimer.restart();
     }
 
@@ -469,6 +475,7 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
       if (myId_ == 0)
       {
         wip_extra_info = QString("The search process is paused");
+
         emit updateWipGuiInfoSig(wip_op_name, wip_extra_info, curr_prog * 100.0f, elapsed_time_str, remain_time_str,
                                  total_time_str, CrcSolverState::kSTATE_PAUSED);
         emit updateStatusBarMsgSig(tr("The search process is paused"), 0);
@@ -512,26 +519,18 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
 
     if (poly & 0x01)
     {
-      for (auto i = 0; i < reflect_options.size(); i++)
+      foreach(auto option, reflect_options)
       {
-        refin  = reflect_options[i].first;
-        refout = reflect_options[i].second;
-        quint64 tmpcrc1 = calcHomogeneousCRC(search_param.data1.constData(),
-                                             len,
-                                             poly,
-                                             search_param.width,
-                                             refin,
-                                             refout);
-        quint64 tmpcrc2 = calcHomogeneousCRC(search_param.data2.constData(),
-                                             len,
-                                             poly,
-                                             search_param.width,
-                                             refin,
-                                             refout);
+        refin  = option.first;
+        refout = option.second;
 
-        if (((tmpcrc1 ^ tmpcrc2)) == ((crc1 ^ crc2)))
+        quint64 tmpcrc1 = calcHomogeneousCRC(search_param.data1, poly, search_param.width, refin, refout);
+        quint64 tmpcrc2 = calcHomogeneousCRC(search_param.data2, poly, search_param.width, refin, refout);
+
+        if ((tmpcrc1 ^ tmpcrc2) == (crc1 ^ crc2))
         {
           LOG_INFO(">>>>>find poly candidate as 0x%llX, refin: %d, refout: %d", poly, refin, refout);
+
           auto name = QString("CRC-%1-%2")
                         .arg(search_param.width, 2, 10, QChar('0'))
                         .arg(poly, (search_param.width + 3) / 4, 16, QChar('0')).toUpper();
@@ -542,7 +541,7 @@ CrcSolver::crcPolySearch(const PolySearchParam& search_param)
     }
 
     quint64 calculated = poly - myStart;
-    curr_prog = (calculated * 1.0f) / (total * 1.0f);
+    curr_prog = float(calculated) / float(total);
 
     if ((refreshtimer.elapsed() >= 1000)
         && (myId_ == 0))
@@ -827,8 +826,8 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
 
       if (poly & 0x01)
       {
-        quint64 D1 = calcHomogeneousCRC(data1.constData(), len, poly, width, refin, refout);
-        quint64 D2 = calcHomogeneousCRC(data2.constData(), len, poly, width, refin, refout);
+        quint64 D1 = calcHomogeneousCRC(data1, poly, width, refin, refout);
+        quint64 D2 = calcHomogeneousCRC(data2, poly, width, refin, refout);
 
         if (((D1 ^ D2)) == ((C1_val ^ C2_val)))
         {
@@ -1852,13 +1851,14 @@ CrcSolver::getSlicingBy8LookupTableStr() const
 
 
 uint128_t
-CrcSolver::calcCrcBitwise128(model_t *model, uint128_t crc, void const *data, size_t len)
+CrcSolver::calcCrcBitwise128(const model_t *model, uint128_t crc, const QByteArray bytes)
 {
-  unsigned char *buf    = static_cast<unsigned char *>(const_cast<void *>(data));
-  uint128_t     poly    = utils::compose128(model->poly_hi, model->poly);
-  uint128_t     msbmask = static_cast<uint128_t>(1) << (model->width - 1);
-  uint128_t     crcmask = ((msbmask - 1) << 1) | 1;
-  uint128_t     xorout  = utils::compose128(model->xorout_hi, model->xorout);
+  auto      buf     = reinterpret_cast<const unsigned char *>(bytes.constData());
+  uint128_t poly    = utils::compose128(model->poly_hi, model->poly);
+  uint128_t msbmask = static_cast<uint128_t>(1) << (model->width - 1);
+  uint128_t crcmask = ((msbmask - 1) << 1) | 1;
+  uint128_t xorout  = utils::compose128(model->xorout_hi, model->xorout);
+  auto      len     = bytes.size();
 
   /* if requested, return the initial CRC */
   if (buf == nullptr)
@@ -1953,14 +1953,14 @@ CrcSolver::genCrcTableBytewise128(model_t *model)
     return;
   }
 
-  unsigned char k;
-  uint128_t     crc;
+  char      k;
+  uint128_t crc;
 
   k = 0;
 
   do
   {
-    crc = calcCrcBitwise128(model, 0, &k, 1);
+    crc = calcCrcBitwise128(model, 0, QByteArray(&k, 1));
 
     if (model->rev)
     {
@@ -2349,20 +2349,18 @@ CrcSolver::calculateMyRange(const quint64 start,
 
 
 quint64
-CrcSolver::calcHomogeneousCRC(const char    *data,
-                              const int     len,
-                              const quint64 poly,
-                              const int     width,
-                              const bool    refin,
-                              const bool    refout)
+CrcSolver::calcHomogeneousCRC(const QByteArray& bytes,
+                              const quint64   poly,
+                              const int       width,
+                              const bool      refin,
+                              const bool      refout)
 {
-  if (!data
-      || !len
+  if (!bytes.size()
       || !poly)
   {
     return 0;
   }
-
+  auto len = bytes.size();
   memset(&model_, 0, sizeof(model_));
   model_.width   = static_cast<unsigned short>(width);
   model_.poly    = poly;
@@ -2379,17 +2377,17 @@ CrcSolver::calcHomogeneousCRC(const char    *data,
   if (len <= 256)
   {
     crcval = ::crc_bitwise(&model_, 0, nullptr, 0);
-    crcval = ::crc_bitwise(&model_, crcval, data, static_cast<std::size_t>(len));
+    crcval = ::crc_bitwise(&model_, crcval, bytes.constData(), static_cast<std::size_t>(len));
   }
   else if (len <= 256 * 8)
   {
     crcval = ::crc_bytewise(&model_, 0, nullptr, 0);
-    crcval = ::crc_bytewise(&model_, crcval, data, static_cast<std::size_t>(len));
+    crcval = ::crc_bytewise(&model_, crcval, bytes.constData(), static_cast<std::size_t>(len));
   }
   else
   {
     crcval = ::crc_wordwise(&model_, 0, nullptr, 0);
-    crcval = ::crc_wordwise(&model_, crcval, data, static_cast<std::size_t>(len));
+    crcval = ::crc_wordwise(&model_, crcval, bytes.constData(), static_cast<std::size_t>(len));
   }
 
   return crcval;

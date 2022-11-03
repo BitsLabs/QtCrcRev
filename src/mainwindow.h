@@ -130,8 +130,8 @@ private:
   void        setCrcCalcInitRadioButtonChecked(bool direct);
   void        createCrcSearchThreads();
   void        destroyCrcSearchThreads();
-  bool        sameDataDiffCrc(const QByteArray& data1, const QByteArray& data2, const int width);
-  bool        diffDataSameCrc(const QByteArray& data1, const QByteArray& data2, const int width);
+  bool        sameDataDiffCrc(const QByteArray& data1, const QByteArray& data2, const int width) const;
+  bool        diffDataSameCrc(const QByteArray& data1, const QByteArray& data2, const int width) const;
   void        searchPolyOnly(QByteArray& data1,
                              QByteArray& data2,
                              int       width,
@@ -207,7 +207,7 @@ private slots:
   void       on_cfSearchPolyRadioButton_toggled(bool checked);
   void       on_cfSearchAllRadioButton_toggled(bool checked);
   void       on_cfSearchCompleted(int tag);
-  void       on_cfSearchParamsDone(int tag);
+  void       on_cfSearchParamsDone(int tag) const;
   void       on_cfSearchPolyNewPoly(CrcInputParams param);
   void       on_cfSearchParamsNewParam(CrcInputParams param);
   void       on_crcTabs_currentChanged(int index);

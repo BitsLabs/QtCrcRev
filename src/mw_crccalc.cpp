@@ -725,13 +725,11 @@ MainWindow::getTxtFilePreview(const QString& file_name, const qint64 requestsize
 
   flag = QIODevice::ReadOnly;
 
-  // QByteArray content;
 
   if (inputfile.open(flag))
   {
     qint64 filesize = inputfile.size();
 
-    // LOG_DEBUG("filesize = %lld", filesize);
 
     if (filesize == 0)
     {
@@ -762,7 +760,6 @@ MainWindow::getHexStringFilePreview(const QString& file_name, const qint64 reque
   QFile inputfile(file_name);
   QFile::OpenMode flag = QIODevice::ReadOnly;
 
-  // QByteArray      content;
 
   if (inputfile.open(flag))
   {
@@ -797,8 +794,6 @@ MainWindow::getBinrayFilePreview(const QString& file_name, const qint64 requests
 
   QFile inputfile(file_name);
   QFile::OpenMode flag = QIODevice::ReadOnly;
-
-  // QByteArray      content;
 
   if (inputfile.open(flag))
   {
@@ -1327,9 +1322,6 @@ MainWindow::on_ccCalculatePushButton_clicked()
     {
       ccTab_.thread()->requestInterruption();
       LOG_INFO("%s requests interruption", ccTab_.thread()->objectName().toStdString().c_str());
-      // ccTab_.thread()->quit();
-      // ccTab_.thread()->wait();
-      // LOG_INFO("%s quits", ccTab_.thread()->objectName().toStdString().c_str());
     }
 
     return;
@@ -1783,7 +1775,6 @@ MainWindow::on_ccDirectInputRadioButton_toggled(bool checked)
 void
 MainWindow::on_ccOpenFilePushButton_clicked()
 {
-  // LOG_ENTER();
   QString file_name = QFileDialog::getOpenFileName(this, tr("Open a File"), ccTab_.getInputFileDir());
 
   ccTab_.setInputFileName(file_name);

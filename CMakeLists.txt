@@ -45,10 +45,10 @@ string(TIMESTAMP CURRENT_YEAR %Y)
 string(TIMESTAMP PRODUCT_BUILD_TIME %Y-%m-%d,%H:%M:%S)
 
 # predefine the product information
-set(PRODUCT_COMPANY_NAME_FULL   "TulingSoft Inc.")
-set(PRODUCT_COMPANY_NAME_SHORT  "tulingsoft")
-set(PRODUCT_COMPANY_DOMAIN      "www.tulingsoft.com")
-set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} TulingSoft Inc.")
+set(PRODUCT_COMPANY_NAME_FULL   "TuringByte Inc.")
+set(PRODUCT_COMPANY_NAME_SHORT  "turingbyte")
+set(PRODUCT_COMPANY_DOMAIN      "www.turingbyte.com")
+set(PRODUCT_LEGAL_COPYRIGHT     "Copyright 2008-${CURRENT_YEAR} TuringByte Inc.")
 set(PRODUCT_PRODUCT_NAME        "SumX")
 set(PRODUCT_PRODUCT_VERSION     ${PRODUCT_VERSION_STRING})
 
