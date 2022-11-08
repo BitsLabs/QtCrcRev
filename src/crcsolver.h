@@ -2,16 +2,16 @@
  *==============================================================================
  * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
  * This file is part of CRC Calculator project
-* 
+ *
  * CRC Calculator is free software: you can redistribute it and/or modify it
  * under the  terms  of the GNU General Public License as published by the Free
  * Software Foundation, either version 3 of the License, or (at your option)
  * any later version.
-* 
+ *
  * This program is distributed in the hope that it will be useful, but WITHOUT
  * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
  * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-* 
+ *
  * You  should  have  received  a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  *=============================================================================
@@ -184,7 +184,7 @@ private:
   int                sliceBy_ = 1;
   QVector<uint128_t> table128_ = QVector<uint128_t>(1 << tblIdxWidth_, 0);
   QVector<uint128_t> tableByte128_ = QVector<uint128_t>(256, 0);
-  QVector<uint128_t> tableWord128_ = QVector<uint128_t>(16*  256, 0);
+  QVector<uint128_t> tableWord128_ = QVector<uint128_t>(16 * 256, 0);
   QVector<quint64>   table64_ = QVector<quint64>(256, 0);
   int                crcShift_;
   uint128_t          msbmask128_;

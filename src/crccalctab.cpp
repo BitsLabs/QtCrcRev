@@ -994,7 +994,7 @@ CrcCalcTab::setAlgorithms(const std::vector<CrcInputParams>& algorithms)
 }
 
 
-std::shared_ptr<QMap<QString, CrcInputParams>>
+std::shared_ptr<AlgorithmNameMap>
 CrcCalcTab::algorithmsMap() const
 {
   return algorithmsMap_;
@@ -1002,7 +1002,7 @@ CrcCalcTab::algorithmsMap() const
 
 
 void
-CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<QMap<QString, CrcInputParams>>
+CrcCalcTab::setAlgorithmsMap(const std::shared_ptr<AlgorithmNameMap>
                              & algorithmsMap)
 {
   algorithmsMap_ = algorithmsMap;

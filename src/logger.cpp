@@ -9,11 +9,11 @@
 
 
 #ifdef NDEBUG
-bool           Logger::m_enabled = false;
+bool Logger::m_enabled = false;
 #else
-bool           Logger::m_enabled = true;
+bool Logger::m_enabled = true;
 #endif
-Logger*        Logger::m_instance;
+Logger* Logger::m_instance;
 std::once_flag Logger::m_initFlag;
 Logger*
 Logger::getInstance()
@@ -40,7 +40,7 @@ Logger::Logger()
 #ifdef NDEBUG
   // get the AppData directory
   QString logFileDirStr = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-  QDir    logDir(logFileDirStr);
+  QDir logDir(logFileDirStr);
 
   if (!logDir.exists())
   {
@@ -51,8 +51,8 @@ Logger::Logger()
     }
   }
 
-  QString logTimeStamp    = QDateTime::currentDateTime().toString("yyyyMMddhhmmss");
-  QString logFileName     = QCoreApplication::applicationName() + QString("_") + logTimeStamp + QString(".log");
+  QString logTimeStamp = QDateTime::currentDateTime().toString("yyyyMMddhhmmss");
+  QString logFileName = QCoreApplication::applicationName() + QString("_") + logTimeStamp + QString(".log");
   QString fullLogFileName = QDir::cleanPath(logFileDirStr + QString(QDir::separator()) + logFileName);
   m_fileLogger = spdlog::rotating_logger_mt("logger", fullLogFileName.toStdString().c_str(), 1024 * 1024 * 5, 10);
 #else

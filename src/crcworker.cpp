@@ -47,8 +47,7 @@ CRCWorker::hexDump(const QByteArray& bytes)
     i++;
     j++;
 
-    if ((j == 16)
-        || (i == bytes.size()))
+    if ((j == 16) || (i == bytes.size()))
     {
       outstr.append(leftstrs);
 
@@ -75,7 +74,7 @@ CRCWorker::on_startHexDumpQByteArray(const QByteArray& bytes)
 {
   LOG_TRACE("start hexdump array for %d bytes", int(bytes.size()));
 
-  int lines   = (bytes.size() + 15) / 16;
+  int lines = (bytes.size() + 15) / 16;
   int memsize = lines * (2              // first two spaces
                          + 8            // 0xdddddd for address
                          + 1            // one space

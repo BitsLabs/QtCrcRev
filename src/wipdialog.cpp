@@ -23,12 +23,12 @@ WipDialog::~WipDialog()
 
 
 void
-WipDialog::on_updateGuiInfo(const QString        & op,
-                            const QString        & extra,
+WipDialog::on_updateGuiInfo(const QString &      op,
+                            const QString &      extra,
                             const double         percentage,
-                            const QString        & elapsed,
-                            const QString        & remain,
-                            const QString        & total,
+                            const QString &      elapsed,
+                            const QString &      remain,
+                            const QString &      total,
                             const CrcSolverState runningstate)
 {
   wipUi_->wipOpNameLabel->setText(op);

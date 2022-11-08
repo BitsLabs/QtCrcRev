@@ -20,13 +20,16 @@
 
 class CRCWorker : public QObject
 {
-    Q_OBJECT
+  Q_OBJECT
+
 public:
-    explicit CRCWorker(QObject* parent = nullptr);
-    QString hexDump(const QByteArray& bytes);
+  explicit CRCWorker(QObject* parent = nullptr);
+  QString hexDump(const QByteArray& bytes);
+
 signals:
-    void    dumpQByteArrayDone(const QString& result);
-    void    formatInputDataDone(const QByteArray& result);
+  void dumpQByteArrayDone(const QString& result);
+  void formatInputDataDone(const QByteArray& result);
+
 public slots:
-    void    on_startHexDumpQByteArray(const QByteArray& bytes);
+  void on_startHexDumpQByteArray(const QByteArray& bytes);
 };

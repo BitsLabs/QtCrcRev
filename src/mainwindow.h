@@ -65,7 +65,7 @@ class MainWindow : public QMainWindow
 
 public:
   explicit MainWindow(QWidget* parent = nullptr);
-  bool updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcInputParams>>& database);
+  bool updatePredefinedAlgorithms(const std::shared_ptr<AlgorithmNameMap>& database);
   void resizeEvent(QResizeEvent* event);
   void moveEvent(QMoveEvent* event);
   void writeSettings() const;
@@ -153,18 +153,20 @@ private:
                        bool        refin,
                        bool        refout);
   void clearCrcFinderResultFields();
-  //bool cfValidateDataCrc(const QByteArray& data, const int width, const int dataid);
+
+  // bool cfValidateDataCrc(const QByteArray& data, const int width, const int dataid);
   bool cfValidateWidthStr(const QString& widthstr);
   void cfConfirmStopSearch();
   bool cfValidatePolyStr(const QString& polystr, const bool start, const int width);
   bool cfValidateInitFinalStr(const QString& str, const bool init, const int width);
-#if 0  
+
+#if 0
   bool cfValidateSameLenData(const QByteArray& data1,
                              const QByteArray& data2,
                              const int         width,
                              const int         id1,
                              const int         id2);
-#endif                             
+#endif
   void       ccUpdateInputDataCombox(const bool isFileInput);
   QByteArray processCrcCalcDirectInputText();
   bool       checkCfInputParams();

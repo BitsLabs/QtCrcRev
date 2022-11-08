@@ -177,7 +177,7 @@ MainWindow::changeEvent(QEvent* e)
 
 
 bool
-MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcInputParams>>& algorithsmmap)
+MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<AlgorithmNameMap>& algorithsmmap)
 {
   if (algorithsmmap == nullptr)
   {

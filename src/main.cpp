@@ -43,7 +43,7 @@ Q_DECLARE_METATYPE(model_t)
 
 namespace {
 void
-initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcInputParams>>& algorithms)
+initAllCrcAlgorithms(std::shared_ptr<AlgorithmNameMap>& algorithms)
 {
   foreach(const auto& params, constants::kPredefinedCrcAlgorithms)
   {
@@ -82,7 +82,7 @@ main(int argc, char* argv[])
   registerMetaTypes();
   setupApplications();
 
-  std::shared_ptr<QMap<QString, CrcInputParams>> algorithms = std::make_shared<QMap<QString, CrcInputParams>>();
+  std::shared_ptr<AlgorithmNameMap> algorithms = std::make_shared<AlgorithmNameMap>();
 
   initAllCrcAlgorithms(algorithms);
 
