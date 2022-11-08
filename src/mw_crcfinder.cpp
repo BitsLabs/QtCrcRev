@@ -1,5 +1,3 @@
-#include "mainwindow.h"
-#include "ui_mainwindow.h"
 #include <memory>
 #include <cstdint>
 #include <algorithm>
@@ -18,8 +16,11 @@
 #include <QSizePolicy>
 #include <QDesktopServices>
 
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
 #include "crc_utils.h"
 #include "logger.h"
+#include "tooltips.h"
 
 void
 MainWindow::on_cfStartPushButton_clicked()
@@ -47,13 +48,13 @@ MainWindow::on_cfStartPushButton_clicked()
     return;
   }
 
+  // reform the input hex string
+  cfFormatInputStrings();
+
   if (!checkCfInputParams())
   {
     return;
   }
-
-  // reform the input hex string
-  cfFormatInputStrings();
 
   if (!cfValidateInputData())
   {
@@ -68,11 +69,11 @@ MainWindow::on_cfStartPushButton_clicked()
   clearCrcFinderResultFields();
 
   // update search parameters
-  cfUpdateSearchParam();
+  cfTab_.updateCrcSearchParam();
 
   if (cfTab_.searchPolyOnly())
   {
-    runCrcSearchPolyThreads(cfTab_.polySearchParam());
+    runCrcSearchPolyThreads(cfTab_.crcSearchParam());
   }
   else
   {
@@ -84,9 +85,7 @@ MainWindow::on_cfStartPushButton_clicked()
 void
 MainWindow::on_cfSaveResultsPushButton_clicked()
 {
-  ui_->cfInputData1PlainTextEdit->clear();
-  ui_->cfInputData2PlainTextEdit->clear();
-  ui_->cfInputData3PlainTextEdit->clear();
+  ui_->cfInputData->clear();
   ui_->cfPolyStartValueLineEdit->clear();
   ui_->cfPolyEndValueLineEdit->clear();
   ui_->cfInitValueLineEdit->clear();
@@ -99,12 +98,10 @@ MainWindow::on_cfSearchPolyRadioButton_toggled(bool checked)
 {
   if (checked)
   {
-    ui_->cfInputData3PlainTextEdit->clear();
+    ui_->cfInputData->setToolTip(
+      " 1. To search for crc polynominal, please provide at least two sets of data in same length \n 2. Extra data sets can be used to improve the accuracy");
+    ui_->cfInputData->setToolTipDuration(TIPS_DURATION_MS * 2);
     // hide data3 input box and XorIn/XorOut field
-    ui_->cfInputData3PlainTextEdit->hide();
-    ui_->cfData3Line->hide();
-    ui_->cfData3Label->hide();
-
     ui_->cfRefInputLabel->hide();
     ui_->cfRefinCheckBox->hide();
 
@@ -117,12 +114,6 @@ MainWindow::on_cfSearchPolyRadioButton_toggled(bool checked)
     ui_->cfXorOutValueLineEdit->hide();
     ui_->cfXorOutValueLabel->hide();
 
-    ui_->cfResultInitValueLineEdit->hide();
-    ui_->cfResultInitValueLabel->hide();
-
-    ui_->cfResultXorOutValueLineEdit->hide();
-    ui_->cfResultXorOutValueLabel->hide();
-
     cfTab_.setSearchPolyOnly(true);
   }
 } // MainWindow::on_cfSearchPolyRadioButton_toggled
@@ -131,11 +122,10 @@ MainWindow::on_cfSearchPolyRadioButton_toggled(bool checked)
 void
 MainWindow::on_cfSearchCompleted(int tag)
 {
-  int mid   = tag & 0xFF;
+  int mid = tag & 0xFF;
   int total = tag >> 8;
 
-  if ((mid >= 0)
-      && (mid < total))
+  if ((mid >= 0) && (mid < total))
   {
     cfTab_.threads()[mid]->quit();
     cfTab_.threads()[mid]->wait();
@@ -177,11 +167,9 @@ MainWindow::on_cfSearchPolyNewPoly(CrcInputParams param)
 
   for (int i = 0; i < cfResults_.size(); i++)
   {
-    if ((param.width == cfResults_[i].width)
-        && (param.refin == cfResults_[i].refin)
-        && (param.refout == cfResults_[i].refout)
-        && (param.poly_h == cfResults_[i].poly_h)
-        && (param.poly == cfResults_[i].poly))
+    if ((param.width == cfResults_[i].width) && (param.refin == cfResults_[i].refin) &&
+        (param.refout == cfResults_[i].refout) && (param.poly_h == cfResults_[i].poly_h) &&
+        (param.poly == cfResults_[i].poly))
     {
       return;
     }
@@ -213,13 +201,11 @@ void
 MainWindow::on_cfShowStatusPushButton_clicked()
 {
   CrcSolver *solver = cfTab_.solvers()[0];
-  QThread   *thread = cfTab_.threads()[0];
+  QThread * thread = cfTab_.threads()[0];
 
-  if (thread
-      && thread->isRunning()
-      && solver
-      && ((solver->state() == CrcSolverState::kSTATE_PAUSED)
-          || (solver->state() == CrcSolverState::kSTATE_WORKING)))
+  if (thread && thread->isRunning()
+      && solver &&
+      ((solver->state() == CrcSolverState::kSTATE_PAUSED) || (solver->state() == CrcSolverState::kSTATE_WORKING)))
   {
     auto wipPtr = cfTab_.wipDialog();
 
@@ -242,8 +228,7 @@ MainWindow::on_crcWipStopPushButtonClicked()
 {
   for (auto& t: cfTab_.threads())
   {
-    if (t
-        && t->isRunning())
+    if (t && t->isRunning())
     {
       t->requestInterruption();
       // LOG_INFO("%s requsted interruption", t->objectName().toStdString().c_str());
@@ -309,8 +294,7 @@ MainWindow::cfConfirmStopSearch()
   // continue to send signals to stop the search threads
   for (auto& t: cfTab_.threads())
   {
-    if (t
-        && t->isRunning())
+    if (t && t->isRunning())
     {
       t->requestInterruption();
       t->quit();
@@ -383,12 +367,13 @@ MainWindow::cfValidatePolyStr(const QString& polystr, const bool start, const in
 }  // MainWindow::cfValidatePolyStr
 
 
+#if 0
 bool
 MainWindow::cfValidateSameLenData(const QByteArray& data1,
                                   const QByteArray& data2,
-                                  const int       width,
-                                  const int       id1,
-                                  const int       id2)
+                                  const int         width,
+                                  const int         id1,
+                                  const int         id2)
 {
   if (data1 == data2)
   {
@@ -400,12 +385,12 @@ MainWindow::cfValidateSameLenData(const QByteArray& data1,
     return false;
   }
 
-  int     crc1bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
-  QString crc1str   = data1.left(data1.size() - crc1bytes).toHex().toUpper();
-  QString crc1hex   = data1.right(crc1bytes).toHex().toUpper();
-  int     crc2bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
-  QString crc2str   = data2.left(data2.size() - crc2bytes).toHex().toUpper();
-  QString crc2hex   = data2.right(crc2bytes).toHex().toUpper();
+  int crc1bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  QString crc1str = data1.left(data1.size() - crc1bytes).toHex().toUpper();
+  QString crc1hex = data1.right(crc1bytes).toHex().toUpper();
+  int crc2bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  QString crc2str = data2.left(data2.size() - crc2bytes).toHex().toUpper();
+  QString crc2hex = data2.right(crc2bytes).toHex().toUpper();
 
   if (sameDataDiffCrc(cfTab_.data1Bytes(), cfTab_.data2Bytes(), cfTab_.crcWidth()))
   {
@@ -425,6 +410,8 @@ MainWindow::cfValidateSameLenData(const QByteArray& data1,
   return true;
 }   // MainWindow::cfValidateSameLenData
 
+
+#endif
 
 void
 MainWindow::createCrcSearchThreads()
@@ -446,13 +433,12 @@ MainWindow::sameDataDiffCrc(const QByteArray& data1, const QByteArray& data2, co
     return false;
   }
 
-  auto crcbytes  = (bits + CHAR_BIT - 1) / CHAR_BIT;
+  auto crcbytes = (bits + CHAR_BIT - 1) / CHAR_BIT;
   auto databytes = data1.size();
-  auto crc1      = utils::extractCrcValue(data1, bits);
-  auto crc2      = utils::extractCrcValue(data2, bits);
+  auto crc1 = utils::extractCrcValue(data1, bits);
+  auto crc2 = utils::extractCrcValue(data2, bits);
 
-  return (data1.left(databytes - crcbytes) == data2.left(databytes - crcbytes))
-         && (crc1 != crc2);
+  return (data1.left(databytes - crcbytes) == data2.left(databytes - crcbytes)) && (crc1 != crc2);
 }
 
 
@@ -464,24 +450,23 @@ MainWindow::diffDataSameCrc(const QByteArray& data1, const QByteArray& data2, co
     return false;
   }
 
-  auto crcbytes  = (bits + CHAR_BIT - 1) / CHAR_BIT;
+  auto crcbytes = (bits + CHAR_BIT - 1) / CHAR_BIT;
   auto databytes = data1.size();
-  auto crc1      = utils::extractCrcValue(data1, bits);
-  auto crc2      = utils::extractCrcValue(data2, bits);
+  auto crc1 = utils::extractCrcValue(data1, bits);
+  auto crc2 = utils::extractCrcValue(data2, bits);
 
-  return (data1.left(databytes - crcbytes) != data2.left(databytes - crcbytes))
-         && (crc1 == crc2);
+  return (data1.left(databytes - crcbytes) != data2.left(databytes - crcbytes)) && (crc1 == crc2);
 }
 
 
 void
 MainWindow::searchPolyOnly(QByteArray& data1,
                            QByteArray& data2,
-                           int       width,
-                           quint64   startpoly,
-                           quint64   endpoly,
-                           bool      refin,
-                           bool      refout)
+                           int         width,
+                           quint64     startpoly,
+                           quint64     endpoly,
+                           bool        refin,
+                           bool        refout)
 {
   Q_UNUSED(data1) Q_UNUSED(data2) Q_UNUSED(width) Q_UNUSED(startpoly) Q_UNUSED(endpoly) Q_UNUSED(refin) Q_UNUSED(
     refout)
@@ -492,13 +477,13 @@ void
 MainWindow::searchCrcParams(QByteArray& data1,
                             QByteArray& data2,
                             QByteArray& data3,
-                            int       width,
-                            quint64   startpoly,
-                            quint64   endpoly,
-                            quint64   initval,
-                            quint64   xorval,
-                            bool      refin,
-                            bool      refout)
+                            int         width,
+                            quint64     startpoly,
+                            quint64     endpoly,
+                            quint64     initval,
+                            quint64     xorval,
+                            bool        refin,
+                            bool        refout)
 {
   UNUSED_VAR(data1);
   UNUSED_VAR(data2);
@@ -529,14 +514,15 @@ MainWindow::clearCrcFinderResultFields()
 }
 
 
+#if 0
 bool
 MainWindow::cfValidateDataCrc(const QByteArray& data, const int width, const int dataid)
 {
   // check if data is valid
-  quint64 crcMask   = GEN_MASK64(width);
-  quint64 crcVal    = utils::extractCrcValue(data, width);
-  int     crcBytes  = (width + CHAR_BIT - 1) / CHAR_BIT;
-  QString crcStr    = data.right(crcBytes).toHex().toUpper();
+  quint64 crcMask = GEN_MASK64(width);
+  quint64 crcVal = utils::extractCrcValue(data, width);
+  int crcBytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  QString crcStr = data.right(crcBytes).toHex().toUpper();
   QString crcHexStr = data.right(crcBytes).toHex(' ').toUpper();
 
   if (crcVal != (crcVal & crcMask))
@@ -558,8 +544,10 @@ MainWindow::cfValidateDataCrc(const QByteArray& data, const int width, const int
 }   // MainWindow::cfValidateDataCrc
 
 
+#endif
+
 void
-MainWindow::runCrcSearchPolyThreads(const PolySearchParam& search_param)
+MainWindow::runCrcSearchPolyThreads(const CrcSearchParam& search_param)
 {
   LOG_ENTER();
 
@@ -571,7 +559,7 @@ MainWindow::runCrcSearchPolyThreads(const PolySearchParam& search_param)
 
     solver->setId(i);
     solver->setTag((total_solvers << 8) | i);
-    solver->setPolySearchParam(search_param);
+    solver->setCrcSearchParam(search_param);
 
     QThread *thread = cfTab_.threads()[i];
 
@@ -657,15 +645,13 @@ MainWindow::runCrcSearchParamsThreads(const CrcSearchParam& search_param)
 void
 MainWindow::on_cfResetPushButton_clicked()
 {
-  if ((cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
-      || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
+  if ((cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED) ||
+      (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
   {
     return;
   }
 
-  ui_->cfInputData1PlainTextEdit->clear();
-  ui_->cfInputData2PlainTextEdit->clear();
-  ui_->cfInputData3PlainTextEdit->clear();
+  ui_->cfInputData->clear();
 
   ui_->cfWidthValueComboBox->setCurrentIndex(0);
   ui_->cfPolyStartValueLineEdit->clear();
@@ -691,8 +677,8 @@ MainWindow::on_cfWidthValueComboBox_currentIndexChanged(int index)
 {
   Q_UNUSED(index);
 
-  bool ok    = false;
-  int  width = ui_->cfWidthValueComboBox->currentText().toInt(&ok, 10);
+  bool ok = false;
+  int width = ui_->cfWidthValueComboBox->currentText().toInt(&ok, 10);
 
   if (ok)
   {
@@ -725,8 +711,7 @@ MainWindow::on_cfStopPushButton_clicked()
 
   for (const auto& t: cfTab_.threads())
   {
-    if (t
-        && t->isRunning())
+    if (t && t->isRunning())
     {
       t->requestInterruption();
     }
@@ -766,16 +751,27 @@ void
 MainWindow::cfFormatInputStrings()
 {
   // reform the input hex string
-  auto data1 = QByteArray::fromHex(ui_->cfInputData1PlainTextEdit->toPlainText().toStdString().c_str());
-  auto data2 = QByteArray::fromHex(ui_->cfInputData2PlainTextEdit->toPlainText().toStdString().c_str());
-  auto data3 = QByteArray::fromHex(ui_->cfInputData3PlainTextEdit->toPlainText().toStdString().c_str());
+  auto string_list = ui_->cfInputData->toPlainText().split(QRegularExpression("[\r\n\t ,;]+"), Qt::SkipEmptyParts);
+  QStringList formatted_list;
+  QList<QByteArray> data_list;
 
-  ui_->cfInputData1PlainTextEdit->setPlainText(data1.toHex(' ').toUpper());
-  cfTab_.setData1Bytes(data1);
-  ui_->cfInputData2PlainTextEdit->setPlainText(data2.toHex(' ').toUpper());
-  cfTab_.setData2Bytes(data2);
-  ui_->cfInputData3PlainTextEdit->setPlainText(data3.toHex(' ').toUpper());
-  cfTab_.setData3Bytes(data3);
+  foreach(QString str, string_list)
+  {
+    auto filtered = str.remove(QRegularExpression("[^0-9a-fA-F]"));
+
+    if (filtered.size())
+    {
+      auto data = QByteArray::fromHex(filtered.toStdString().c_str());
+
+      data_list.append(data);
+      formatted_list.append(data.toHex().toUpper());
+    }
+  }
+
+  auto new_content = formatted_list.join('\n');
+
+  ui_->cfInputData->setPlainText(new_content);
+  // cfTab_.setData1Bytes(data1);
 }
 
 
@@ -783,7 +779,7 @@ void
 MainWindow::cfAdjustPolyStartEnd()
 {
   quint64 startval = cfTab_.crcPolyStart();
-  quint64 endval   = cfTab_.crcPolyEnd();
+  quint64 endval = cfTab_.crcPolyEnd();
 
   if (startval > endval)
   {
@@ -811,20 +807,18 @@ MainWindow::cfValidateInputData()
 bool
 MainWindow::cfValidateSearchPolyInputData()
 {
+#if 0
   auto minbytes = (cfTab_.crcWidth() + CHAR_BIT - 1) / CHAR_BIT + 1;
-  auto l1       = cfTab_.data1Bytes().size();
-  auto l2       = cfTab_.data2Bytes().size();
+  auto l1 = cfTab_.data1Bytes().size();
+  auto l2 = cfTab_.data2Bytes().size();
 
-  if ((l1 == 0)
-      || (l2 == 0))
+  if ((l1 == 0) || (l2 == 0))
   {
     return false;
   }
 
   // to search for a poly, need two data sets have same length
-  if ((l1 <= minbytes)
-      || (l2 <= minbytes)
-      || (l1 != l2))
+  if ((l1 <= minbytes) || (l2 <= minbytes) || (l1 != l2))
   {
     QMessageBox::critical(this,
                           QCoreApplication::applicationName(),
@@ -846,7 +840,7 @@ MainWindow::cfValidateSearchPolyInputData()
   {
     return false;
   }
-
+#endif
   return true;
 }
 
@@ -854,27 +848,19 @@ MainWindow::cfValidateSearchPolyInputData()
 bool
 MainWindow::cfValidateSearchCrcInputData()
 {
+#if 0
   auto minbytes = (cfTab_.crcWidth() + CHAR_BIT - 1) / CHAR_BIT + 1;
-  auto l1       = cfTab_.data1Bytes().size();
-  auto l2       = cfTab_.data2Bytes().size();
-  auto l3       = cfTab_.data3Bytes().size();
+  auto l1 = cfTab_.data1Bytes().size();
+  auto l2 = cfTab_.data2Bytes().size();
+  auto l3 = cfTab_.data3Bytes().size();
 
-  if ((l1 == 0)
-      || (l2 == 0)
-      || (l3 == 0))
+  if ((l1 == 0) || (l2 == 0) || (l3 == 0))
   {
     return false;
   }
 
-  if (((l1 < minbytes)
-       || (l2 < minbytes)
-       || (l3 < minbytes))
-      || !(((l1 == l2)
-            && (l1 != l3))
-           || ((l1 == l3)
-               && (l1 != l2))
-           || ((l2 == l3)
-               && (l2 != l1))))
+  if (((l1 < minbytes) || (l2 < minbytes) || (l3 < minbytes)) ||
+      !(((l1 == l2) && (l1 != l3)) || ((l1 == l3) && (l1 != l2)) || ((l2 == l3) && (l2 != l1))))
   {
     QMessageBox::critical(this,
                           QCoreApplication::applicationName(),
@@ -893,7 +879,7 @@ MainWindow::cfValidateSearchCrcInputData()
   {
     return false;
   }
-
+#endif
   return true;
 }
 
@@ -901,12 +887,6 @@ MainWindow::cfValidateSearchCrcInputData()
 void
 MainWindow::cfUpdateSearchParam()
 {
-  if (cfTab_.searchPolyOnly())
-  {
-    cfTab_.updatePolySearchParam();
-    return;
-  }
-
   cfTab_.updateCrcSearchParam();
 }
 

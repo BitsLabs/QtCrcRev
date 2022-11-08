@@ -165,7 +165,7 @@ def generateCFile(ifile, ofile):
     f.write("#include \"crcsolver.h\"\n\n")
 
     f.write("namespace constants {\n")
-    f.write("const CrcInputParams kPredefinedCrcAlgorithms[] = {\n")
+    f.write("const QList<CrcInputParams> kPredefinedCrcAlgorithms = {\n")
     results = sorted(allmodels, key=lambda k: (k['width'], k['name']))
     for result in results:
         poly_h,poly_l = splitPoly(result["poly"],result["width"])

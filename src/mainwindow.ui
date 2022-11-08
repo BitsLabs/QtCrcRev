@@ -980,7 +980,7 @@ QGroupBox::title {
                  <item row="3" column="0">
                   <widget class="QLabel" name="label_7">
                    <property name="text">
-                    <string>Reflect Input:</string>
+                    <string>Reflect Input[Bool]:</string>
                    </property>
                   </widget>
                  </item>
@@ -1027,7 +1027,7 @@ QGroupBox::title {
                  <item row="3" column="0">
                   <widget class="QLabel" name="label_8">
                    <property name="text">
-                    <string>Reflect Output:</string>
+                    <string>Reflect Output[Bool]:</string>
                    </property>
                   </widget>
                  </item>
@@ -1097,66 +1097,15 @@ QGroupBox::title {
                <string>Search Options</string>
               </property>
               <layout class="QGridLayout" name="gridLayout_9">
-               <item row="10" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_3">
-                 <item>
-                  <spacer name="horizontalSpacer_7">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>148</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="cfResetPushButton">
-                   <property name="text">
-                    <string>Reset</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="cfStartPushButton">
-                   <property name="text">
-                    <string>Start</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="cfStopPushButton">
-                   <property name="text">
-                    <string>Stop</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPushButton" name="cfShowStatusPushButton">
-                   <property name="text">
-                    <string>Show Status</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_8">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>148</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                </layout>
+               <item row="1" column="0">
+                <widget class="QLabel" name="cfDataTitleLabel">
+                 <property name="text">
+                  <string>Data (Hexadecimal strings only, uses 0-9 and A-F only,seperate them by whitespaces or comma ','):</string>
+                 </property>
+                </widget>
                </item>
-               <item row="6" column="0">
-                <widget class="Line" name="cfData2Line">
+               <item row="4" column="0">
+                <widget class="Line" name="cfData3Line">
                  <property name="lineWidth">
                   <number>2</number>
                  </property>
@@ -1165,17 +1114,47 @@ QGroupBox::title {
                  </property>
                 </widget>
                </item>
-               <item row="7" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_9">
+               <item row="0" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_6">
                  <item>
-                  <widget class="QLabel" name="cfData3Label">
+                  <widget class="QRadioButton" name="cfSearchPolyRadioButton">
                    <property name="text">
-                    <string>Data 3</string>
+                    <string>Search Polynominal </string>
                    </property>
+                   <attribute name="buttonGroup">
+                    <string notr="true">buttonGroup</string>
+                   </attribute>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPlainTextEdit" name="cfInputData3PlainTextEdit"/>
+                  <widget class="QRadioButton" name="cfSearchAllRadioButton">
+                   <property name="text">
+                    <string>Search All Parameters</string>
+                   </property>
+                   <attribute name="buttonGroup">
+                    <string notr="true">buttonGroup</string>
+                   </attribute>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_18">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>147</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                </layout>
+               </item>
+               <item row="3" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_7">
+                 <item>
+                  <widget class="QPlainTextEdit" name="cfInputData"/>
                  </item>
                 </layout>
                </item>
@@ -1189,7 +1168,7 @@ QGroupBox::title {
                  </property>
                 </widget>
                </item>
-               <item row="9" column="0">
+               <item row="5" column="0">
                 <layout class="QGridLayout" name="gridLayout_2">
                  <property name="sizeConstraint">
                   <enum>QLayout::SetMinimumSize</enum>
@@ -1618,91 +1597,57 @@ QGroupBox::title {
                  </item>
                 </layout>
                </item>
-               <item row="3" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_7">
+               <item row="6" column="0">
+                <layout class="QHBoxLayout" name="horizontalLayout_3">
                  <item>
-                  <widget class="QLabel" name="cfData1Label">
-                   <property name="text">
-                    <string>Data 1</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPlainTextEdit" name="cfInputData1PlainTextEdit"/>
-                 </item>
-                </layout>
-               </item>
-               <item row="4" column="0">
-                <widget class="Line" name="cfData1Line">
-                 <property name="lineWidth">
-                  <number>2</number>
-                 </property>
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                </widget>
-               </item>
-               <item row="1" column="0">
-                <widget class="QLabel" name="cfDataTitleLabel">
-                 <property name="text">
-                  <string>Data (Hexadecimal string only, uses 0-9 and A-F only):</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="5" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_8">
-                 <item>
-                  <widget class="QLabel" name="cfData2Label">
-                   <property name="text">
-                    <string>Data 2</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QPlainTextEdit" name="cfInputData2PlainTextEdit"/>
-                 </item>
-                </layout>
-               </item>
-               <item row="8" column="0">
-                <widget class="Line" name="cfData3Line">
-                 <property name="lineWidth">
-                  <number>2</number>
-                 </property>
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                </widget>
-               </item>
-               <item row="0" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_6">
-                 <item>
-                  <widget class="QRadioButton" name="cfSearchPolyRadioButton">
-                   <property name="text">
-                    <string>Search Polynominal </string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QRadioButton" name="cfSearchAllRadioButton">
-                   <property name="text">
-                    <string>Search All Parameters</string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_18">
+                  <spacer name="horizontalSpacer_7">
                    <property name="orientation">
                     <enum>Qt::Horizontal</enum>
                    </property>
                    <property name="sizeHint" stdset="0">
                     <size>
-                     <width>147</width>
+                     <width>148</width>
+                     <height>20</height>
+                    </size>
+                   </property>
+                  </spacer>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="cfResetPushButton">
+                   <property name="text">
+                    <string>Reset</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="cfStartPushButton">
+                   <property name="text">
+                    <string>Start</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="cfStopPushButton">
+                   <property name="text">
+                    <string>Stop</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="cfShowStatusPushButton">
+                   <property name="text">
+                    <string>Show Status</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <spacer name="horizontalSpacer_8">
+                   <property name="orientation">
+                    <enum>Qt::Horizontal</enum>
+                   </property>
+                   <property name="sizeHint" stdset="0">
+                    <size>
+                     <width>148</width>
                      <height>20</height>
                     </size>
                    </property>
@@ -1890,9 +1835,7 @@ QGroupBox::title {
   <tabstop>ccCalculatePushButton</tabstop>
   <tabstop>cfSearchPolyRadioButton</tabstop>
   <tabstop>cfSearchAllRadioButton</tabstop>
-  <tabstop>cfInputData1PlainTextEdit</tabstop>
-  <tabstop>cfInputData2PlainTextEdit</tabstop>
-  <tabstop>cfInputData3PlainTextEdit</tabstop>
+  <tabstop>cfInputData</tabstop>
   <tabstop>cfWidthValueComboBox</tabstop>
   <tabstop>cfPolyStartValueLineEdit</tabstop>
   <tabstop>cfPolyEndValueLineEdit</tabstop>
@@ -1917,9 +1860,9 @@ QGroupBox::title {
  <connections/>
  <buttongroups>
   <buttongroup name="buttonGroup"/>
+  <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>
-  <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInitValueGrp"/>
  </buttongroups>
 </ui>

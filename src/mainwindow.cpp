@@ -52,11 +52,10 @@ using uint128_t = boost::multiprecision::uint128_t;
 namespace {
 }
 
-
 // -----------------------------------------------------------------------------
 // class implementation
 // -----------------------------------------------------------------------------
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(QWidget* parent)
   : QMainWindow(parent)
   , ui_(new Ui::MainWindow)
   , m_cfShowResultsDialog(true)
@@ -95,7 +94,6 @@ MainWindow::MainWindow(QWidget *parent)
   ui_->ccParamPolyValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramInitValueLineEdit->setValidator(&constants::kHex128Validator);
   ui_->paramXorOutValueLineEdit->setValidator(&constants::kHex128Validator);
-
 
   // set crc calculator default options
   ui_->predefinedAlgorithmsRadioButton->setChecked(true);
@@ -138,11 +136,9 @@ MainWindow::MainWindow(QWidget *parent)
   createMenus();
   setupToolButtons();
 
-
   // install event filter
   ui_->ccInputPlainTextEdit->installEventFilter(this);
   ui_->ccInputFilePathLineEdit->installEventFilter(this);
-
 
   // crc finder input filter
   ui_->cfPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
@@ -164,7 +160,7 @@ MainWindow::~MainWindow()
 
 
 void
-MainWindow::changeEvent(QEvent *e)
+MainWindow::changeEvent(QEvent* e)
 {
   switch (e->type())
   {
@@ -204,11 +200,11 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<QMap<QString, CrcIn
 
 
 void
-MainWindow::closeEvent(QCloseEvent *event)
+MainWindow::closeEvent(QCloseEvent* event)
 {
-  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING)
-      || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED)
-      || (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
+  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING) ||
+      (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED) ||
+      (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -239,7 +235,7 @@ MainWindow::closeEvent(QCloseEvent *event)
 
 
 bool
-MainWindow::eventFilter(QObject *obj, QEvent *ev)
+MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
   if (obj == ui_->ccInputPlainTextEdit)
   {
@@ -304,9 +300,9 @@ MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray& data)
 void
 MainWindow::on_updateBytesProcessed(quint64 processed, quint64 total)
 {
-  QString totalstr      = QString::number(total);
-  QString processedstr  = QString("%1").arg(processed, totalstr.size(), 10, QChar(' '));
-  double  percentage    = double(processed / double(total) * 100);
+  QString totalstr = QString::number(total);
+  QString processedstr = QString("%1").arg(processed, totalstr.size(), 10, QChar(' '));
+  double percentage = double(processed / double(total) * 100);
   QString percentagestr = QString("%1%").arg(percentage, 5, 'f', 2, QChar(' '));
   QString text = "Processing " + processedstr + " bytes, total " +
                  QString::number(total, 10) + " bytes (" + percentagestr + ")";
@@ -333,7 +329,6 @@ MainWindow::on_progressUpdated(const int progress)
 
 // TODO: here by default the file name will be passed to m_ctab,
 // need fix this, to pass to current active tab
-
 
 void
 MainWindow::on_openFileMenu()
@@ -420,7 +415,7 @@ MainWindow::setCurrentFile(const QString& file_name)
 
   foreach(QWidget * widget, QApplication::topLevelWidgets())
   {
-    MainWindow *mainWin = qobject_cast<MainWindow *>(widget);
+    MainWindow* mainWin = qobject_cast<MainWindow*>(widget);
 
     if (mainWin)
     {
@@ -434,7 +429,7 @@ void
 MainWindow::updateRecentFileActions()
 {
   QStringList files = g_appSettings.value(KEY_RECENT_FILES_LIST).toStringList();
-  int         numRecentFiles = qMin(files.size(), static_cast<int>(kMAX_RECENT_FILES));
+  int numRecentFiles = qMin(files.size(), static_cast<int>(kMAX_RECENT_FILES));
 
   for (auto i = 0; i < numRecentFiles; ++i)
   {
@@ -463,11 +458,10 @@ MainWindow::strippedName(const QString& fullfilename)
 
 // TODO fix the file_name, it should be passed to active tab, not only ctab
 
-
 void
 MainWindow::on_openRecentFileMenu()
 {
-  QAction *action = qobject_cast<QAction *>(sender());
+  QAction* action = qobject_cast<QAction*>(sender());
 
   if (action)
   {
@@ -522,14 +516,14 @@ MainWindow::on_utilsToolButton_clicked()
 
 
 void
-MainWindow::resizeEvent(QResizeEvent *event)
+MainWindow::resizeEvent(QResizeEvent* event)
 {
   QMainWindow::resizeEvent(event);
 }
 
 
 void
-MainWindow::moveEvent(QMoveEvent *event)
+MainWindow::moveEvent(QMoveEvent* event)
 {
   QMainWindow::moveEvent(event);
 
@@ -549,7 +543,7 @@ MainWindow::rePosition()
   if (desktop)
   {
     QPoint np;
-    QRect  rect = desktop->availableGeometry();
+    QRect rect = desktop->availableGeometry();
 
     if (rect.width() >= kDEFAULT_MIN_WIDTH)
     {
@@ -588,8 +582,7 @@ MainWindow::readSettings()
 {
   QPoint pos = g_appSettings.value(KEY_MAIN_WINDOW_POS).toPoint();
 
-  ((pos.x() == 0)
-   && (pos.y() == 0)) ? rePosition() : move(pos);
+  ((pos.x() == 0) && (pos.y() == 0)) ? rePosition() : move(pos);
   resize(g_appSettings.value(KEY_MAIN_WINDOW_SIZE, QSize(kDEFAULT_MIN_WIDTH, kDEFAULT_MIN_HEIGHT)).toSize());
   g_appSettings.value(KEY_MAIN_WINDOW_FULLSCREEN, QVariant(0)).toBool() ? showFullScreen() : showNormal();
 }
@@ -703,7 +696,7 @@ MainWindow::setupCfTabConnections(const CrcFinderTab& cftab) const
   if (solverPtr)
   {
     connect(solverPtr,
-            &CrcSolver::updateStatusBarMsgSig,
+            &CrcSolver::updateMainWindowStatusBarMsgSig,
             this,
             &MainWindow::on_updateStatusBarMessage,
             Qt::UniqueConnection);
@@ -714,7 +707,7 @@ MainWindow::setupCfTabConnections(const CrcFinderTab& cftab) const
 void
 MainWindow::setupCfWipConnections(const CrcFinderTab& cftab) const
 {
-  auto wip    = cftab.wipDialog();
+  auto wip = cftab.wipDialog();
   auto solver = cftab.solvers()[0];
 
   if (wip)
@@ -750,5 +743,3 @@ MainWindow::setupCfWipConnections(const CrcFinderTab& cftab) const
                           solver->state());
   }
 } // MainWindow::setupCfConnections
-
-

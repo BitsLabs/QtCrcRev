@@ -1,6 +1,7 @@
 #include "crcfindertab.h"
 #include "crc_utils.h"
 #include "logger.h"
+#include <QThread>
 
 CrcFinderTab::CrcFinderTab()
   : threadsStatus_(0)
@@ -16,11 +17,10 @@ CrcFinderTab::CrcFinderTab()
 
   for (int i = 0; i < maxthreads * 2; i++)
   {
-    QThread   *t      = new (std::nothrow) QThread;
+    QThread * t = new (std::nothrow) QThread;
     CrcSolver *solver = new (std::nothrow) CrcSolver;
 
-    if (t
-        && solver)
+    if (t && solver)
     {
       threads_.push_back(t);
       solvers_.push_back(solver);
@@ -135,8 +135,8 @@ CrcFinderTab::validateWidthStr(const QString& widthstr)
     return ErrorCode::kERROR_STRING_IS_EMPTY;
   }
 
-  bool ok    = false;
-  int  width = widthstr.toInt(&ok, 10);
+  bool ok = false;
+  int width = widthstr.toInt(&ok, 10);
 
   if (!ok)
   {
@@ -149,8 +149,8 @@ CrcFinderTab::validateWidthStr(const QString& widthstr)
   else
   {
     crcWidth_ = width;
-    crcMask_  = GEN_MASK64(crcWidth_);
-    crcMsb_   = GEN_MSB64(crcWidth_);
+    crcMask_ = GEN_MASK64(crcWidth_);
+    crcMsb_ = GEN_MSB64(crcWidth_);
     return ErrorCode::kERROR_NO_ERROR;
   }
 } // CrcFinderTab::validateWidthStr
@@ -159,8 +159,7 @@ CrcFinderTab::validateWidthStr(const QString& widthstr)
 ErrorCode
 CrcFinderTab::validateStartPolyStr(const QString& str, const int width)
 {
-  if ((width <= 1)
-      || (width > 64))
+  if ((width <= 1) || (width > 64))
   {
     return ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE;
   }
@@ -170,7 +169,7 @@ CrcFinderTab::validateStartPolyStr(const QString& str, const int width)
     return ErrorCode::kERROR_STRING_IS_EMPTY;
   }
 
-  bool    ok  = false;
+  bool ok = false;
   quint64 val = str.toULongLong(&ok, 16);
 
   if (!ok)
@@ -191,8 +190,7 @@ CrcFinderTab::validateStartPolyStr(const QString& str, const int width)
 ErrorCode
 CrcFinderTab::validateEndPolyStr(const QString& str, const int width)
 {
-  if ((width <= 1)
-      || (width > 64))
+  if ((width <= 1) || (width > 64))
   {
     return ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE;
   }
@@ -202,7 +200,7 @@ CrcFinderTab::validateEndPolyStr(const QString& str, const int width)
     return ErrorCode::kERROR_STRING_IS_EMPTY;
   }
 
-  bool    ok  = false;
+  bool ok = false;
   quint64 val = str.toULongLong(&ok, 16);
 
   if (!ok)
@@ -245,48 +243,6 @@ void
 CrcFinderTab::setCrcMask(const quint64& crcMask)
 {
   crcMask_ = crcMask;
-}
-
-
-const QByteArray&
-CrcFinderTab::data3Bytes() const
-{
-  return data3Bytes_;
-}
-
-
-void
-CrcFinderTab::setData3Bytes(const QByteArray& data3Bytes)
-{
-  data3Bytes_ = data3Bytes;
-}
-
-
-const QByteArray&
-CrcFinderTab::data2Bytes() const
-{
-  return data2Bytes_;
-}
-
-
-void
-CrcFinderTab::setData2Bytes(const QByteArray& data2Bytes)
-{
-  data2Bytes_ = data2Bytes;
-}
-
-
-const QByteArray&
-CrcFinderTab::data1Bytes() const
-{
-  return data1Bytes_;
-}
-
-
-void
-CrcFinderTab::setData1Bytes(const QByteArray& data1Bytes)
-{
-  data1Bytes_ = data1Bytes;
 }
 
 
@@ -361,39 +317,22 @@ CrcFinderTab::setThreadsStatus(const quint32& threadsStatus)
 
 
 void
-CrcFinderTab::updatePolySearchParam()
-{
-  polySearchParam_.width     = crcWidth_;
-  polySearchParam_.polystart = crcPolyStart_;
-  polySearchParam_.polyend   = crcPolyEnd_;
-  polySearchParam_.data1     = data1Bytes_;
-  polySearchParam_.data2     = data2Bytes_;
-}
-
-
-void
 CrcFinderTab::updateCrcSearchParam()
 {
-  crcSearchParam_.width     = crcWidth_;
+#if 0
+  auto crc_bytes = (crcWidth_ + 7) / 8;
+  auto data1_bytes = data1Bytes_.size() - crc_bytes;
+  auto data2_bytes = data2Bytes_.size() - crc_bytes;
+
+  polySearchParam_.crc.append(utils::extractCrcValue(data1Bytes_, crcWidth_));
+  polySearchParam_.crc.append(utils::extractCrcValue(data2Bytes_, crcWidth_));
+
+  polySearchParam_.data.append(QByteArray(data1Bytes_.constData(), data1_bytes));
+  polySearchParam_.data.append(QByteArray(data2Bytes_.constData(), data2_bytes));
+#endif
+  crcSearchParam_.width = crcWidth_;
   crcSearchParam_.polystart = crcPolyStart_;
-  crcSearchParam_.polyend   = crcPolyEnd_;
-  crcSearchParam_.data1     = data1Bytes_;
-  crcSearchParam_.data2     = data2Bytes_;
-  crcSearchParam_.data3     = data3Bytes_;
-}
-
-
-const PolySearchParam &
-CrcFinderTab::polySearchParam() const
-{
-  return polySearchParam_;
-}
-
-
-void
-CrcFinderTab::setPolySearchParam(const PolySearchParam &newPolySearchParam)
-{
-  polySearchParam_ = newPolySearchParam;
+  crcSearchParam_.polyend = crcPolyEnd_;
 }
 
 

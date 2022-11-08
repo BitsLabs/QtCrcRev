@@ -45,11 +45,8 @@ namespace {
 void
 initAllCrcAlgorithms(std::shared_ptr<QMap<QString, CrcInputParams>>& algorithms)
 {
-  // int num = sizeof(constants::kPredefinedCrcAlgorithms) / sizeof(CrcInputParams);
-
-  for (auto& params: constants::kPredefinedCrcAlgorithms)
+  foreach(const auto& params, constants::kPredefinedCrcAlgorithms)
   {
-    // CrcInputParams params = constants::kPredefinedCrcAlgorithms[i];
     algorithms->insert(params.name, params);
   }
 }
@@ -88,6 +85,7 @@ main(int argc, char* argv[])
   std::shared_ptr<QMap<QString, CrcInputParams>> algorithms = std::make_shared<QMap<QString, CrcInputParams>>();
 
   initAllCrcAlgorithms(algorithms);
+
   MainWindow mainwindow;
 
   mainwindow.updatePredefinedAlgorithms(algorithms);
