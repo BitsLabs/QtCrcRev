@@ -3054,8 +3054,32 @@ QList<CrcSearchResult>
 CrcSolver::handleTwoEntriesDiffSizeData(const CrcSearchParam& search_param)
 {
   QList<CrcSearchResult> results;
+  auto crc_bytes = (search_param.width + CHAR_BIT - 1) / CHAR_BIT;
 
-  Q_UNUSED(search_param);
+  auto crc_val_0 = utils::extractCrcValue(search_param.data[0], search_param.width);
+  auto data_bytes_0 = search_param.data[0].size() - crc_bytes;
+  auto crc_data_0 = QByteArray(search_param.data[0].constData(), data_bytes_0);
+
+  auto crc_val_1 = utils::extractCrcValue(search_param.data[1], search_param.width);
+  auto data_bytes_1 = search_param.data[1].size() - crc_bytes;
+  auto crc_data_1 = QByteArray(search_param.data[1].constData(), data_bytes_1);
+
+
+  foreach(const auto &algorithm, constants::kPredefinedCrcAlgorithms)
+  {
+    QCoreApplication::processEvents();
+
+    if ((algorithm.width == search_param.width) && (algorithm.poly >= search_param.polystart) &&
+        (algorithm.poly <= search_param.polyend) &&
+        (crc64(algorithm, crc_data_0) == crc_val_0) && (crc64(algorithm, crc_data_1) == crc_val_1))
+    {
+      CrcSearchResult temp_result;
+
+      LOG_INFO("find matched algorithm: poly = 0x%llX", algorithm.poly);
+      updateResultFromAlgorithm(algorithm, temp_result);
+      results.append(temp_result);
+    }
+  }
   return results;
 }
 
