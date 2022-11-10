@@ -15,6 +15,7 @@
 #include <QEvent>
 #include <QSizePolicy>
 #include <QDesktopServices>
+#include <QHash>
 
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
@@ -71,14 +72,7 @@ MainWindow::on_cfStartPushButton_clicked()
   // update search parameters
   cfTab_.updateCrcSearchParam();
 
-  if (cfTab_.searchPolyOnly())
-  {
-    runCrcSearchPolyThreads(cfTab_.crcSearchParam());
-  }
-  else
-  {
-    runCrcSearchParamsThreads(cfTab_.crcSearchParam());
-  }
+  runCrcSearchPolyThreads(cfTab_.crcSearchParam());
 }
 
 
@@ -753,7 +747,6 @@ MainWindow::cfFormatInputStrings()
   // reform the input hex string
   auto string_list = ui_->cfInputData->toPlainText().split(QRegularExpression("[\r\n\t ,;]+"), Qt::SkipEmptyParts);
   QStringList formatted_list;
-  QList<QByteArray> data_list;
 
   foreach(QString str, string_list)
   {
@@ -763,7 +756,7 @@ MainWindow::cfFormatInputStrings()
     {
       auto data = QByteArray::fromHex(filtered.toStdString().c_str());
 
-      data_list.append(data);
+      cfTab_.crcDataList_mutable().append(data);
       formatted_list.append(data.toHex().toUpper());
     }
   }
@@ -795,53 +788,26 @@ MainWindow::cfAdjustPolyStartEnd()
 bool
 MainWindow::cfValidateInputData()
 {
-  if (cfTab_.searchPolyOnly())
+  auto crc_bytes = (cfTab_.crcWidth() + CHAR_BIT - 1) / CHAR_BIT;
+  auto min_bytes = crc_bytes + 1;
+
+  if (cfTab_.hasaMinimumSizeData(cfTab_.crcDataList(), cfTab_.crcWidth()) == false)
   {
-    return cfValidateSearchPolyInputData();
+    auto message = QString(tr("Make sure all data sets have mininum %1 bytes (including %2 bytes of CRC value)")
+                             .arg(min_bytes).arg(crc_bytes));
+
+    QMessageBox::critical(this, QCoreApplication::applicationName(), message);
+    return false;
   }
 
-  return cfValidateSearchCrcInputData();
+  return true;
 }
 
 
 bool
 MainWindow::cfValidateSearchPolyInputData()
 {
-#if 0
-  auto minbytes = (cfTab_.crcWidth() + CHAR_BIT - 1) / CHAR_BIT + 1;
-  auto l1 = cfTab_.data1Bytes().size();
-  auto l2 = cfTab_.data2Bytes().size();
-
-  if ((l1 == 0) || (l2 == 0))
-  {
-    return false;
-  }
-
-  // to search for a poly, need two data sets have same length
-  if ((l1 <= minbytes) || (l2 <= minbytes) || (l1 != l2))
-  {
-    QMessageBox::critical(this,
-                          QCoreApplication::applicationName(),
-                          QString(tr("No enough data for seaching CRC Algorithms:\n"
-                                     "To search for polynominal, make sure both data sets:\n"
-                                     "1. Have same length\n" "2. Have no less than %1 bytes").arg(minbytes)));
-    return false;
-  }
-
-  // check if data is valid
-  if (!cfValidateDataCrc(cfTab_.data1Bytes(), cfTab_.crcWidth(), 1)
-      || !cfValidateDataCrc(cfTab_.data2Bytes(), cfTab_.crcWidth(), 2))
-  {
-    return false;
-  }
-
-  // if same data, diff crc, return false
-  if (!cfValidateSameLenData(cfTab_.data1Bytes(), cfTab_.data2Bytes(), cfTab_.crcWidth(), 1, 2))
-  {
-    return false;
-  }
-#endif
-  return true;
+  return false;
 }
 
 

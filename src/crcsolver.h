@@ -35,7 +35,6 @@
 struct CrcSearchParam
 {
   QList<QByteArray> data;
-  QList<quint64>    crc;
   int               width;
   quint64           polystart;
   quint64           polyend;
@@ -106,6 +105,17 @@ enum class CrcMethod
   BitByBit,
   BitBitFast,
   TableDriven
+};
+
+
+enum class DataCategory
+{
+  Invalid                     = 0,
+  OneEntry                    = 1,
+  TwoEntriesDiffSize          = 2,
+  TwoEntriesSameSize          = 3,
+  ThreeMoreEntriesDiffSize    = 4,
+  ThreeMoreEntriesTwoSameSize = 5
 };
 
 
@@ -252,9 +262,15 @@ public slots:
 private:
   quint8*   removeBOM(quint8* data, qint32& size);
 
-  uint128_t calcCrcBinaryFile(const QString& file_name, const CrcDataType datatype, std::size_t& processed_bytes);
-  uint128_t calcCrcBinaryFile128(const QString& file_name, const CrcDataType datatype, std::size_t& processed_bytes);
-  quint64   calcCrcBinaryFile64(const QString& file_name, const CrcDataType datatype, std::size_t& processed_bytes);
+  uint128_t calcCrcBinaryFile(const QString&    file_name,
+                              const CrcDataType datatype,
+                              std::size_t&      processed_bytes);
+  uint128_t calcCrcBinaryFile128(const QString&    file_name,
+                                 const CrcDataType datatype,
+                                 std::size_t&      processed_bytes);
+  quint64 calcCrcBinaryFile64(const QString&    file_name,
+                              const CrcDataType datatype,
+                              std::size_t&      processed_bytes);
 
   QString   lookupTableStr(const quint64* table, const qint32 length, const quint8 crcwidth) const;
   void      crcProcessModel128(model_t* model);
@@ -298,4 +314,11 @@ private:
                                        const quint64           crc1,
                                        const quint64           crc2,
                                        QList<CrcSearchResult>& results) const;
+  DataCategory           getDataCategory(const QList<QByteArray>& data_list) const;
+  bool                   hasSameSizeData(const QList<QByteArray>& data_list) const;
+  QList<CrcSearchResult> handleOneEntryData(const CrcSearchParam& search_param);
+  QList<CrcSearchResult> handleTwoEntriesDiffSizeData(const CrcSearchParam& search_param);
+  QList<CrcSearchResult> handleTwoEntriesSameSizeData(const CrcSearchParam& search_param);
+  QList<CrcSearchResult> handleThreeMoreEntriesDiffSizeData(const CrcSearchParam& search_param);
+  QList<CrcSearchResult> handleThreeMoreEntriesTwoSameSizeData(const CrcSearchParam& search_param);
 }; // class CrcSolver

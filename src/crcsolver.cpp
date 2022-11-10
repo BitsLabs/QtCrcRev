@@ -298,10 +298,11 @@ void
 CrcSolver::crcPolySearch(const CrcSearchParam& search_param)
 {
   Q_UNUSED(search_param);
-#if 0
+
   auto id = tag_ & 0xFF;
   auto my_total_polys = tag_ >> 8;
-  auto interrupted = false;
+
+  // auto interrupted = false;
 
   if ((myId_ != int(id)) || (state_ != CrcSolverState::kSTATE_READY))
   {
@@ -332,21 +333,46 @@ CrcSolver::crcPolySearch(const CrcSearchParam& search_param)
     my_end_poly);
 #endif
 
-  if (search_param.data[0].size() != search_param.data[1].size())
-  {
-    LOG_ERROR("data1.size %d is not the same as data2.size %d",
-              int(search_param.data1.size()),
-              int(search_param.data2.size()));
-    emit cfSearchPolyCompletedSig();
-    return;
-  }
-
   if ((my_start_poly == 0) || (my_end_poly == 0) || (my_start_poly >= my_end_poly))
   {
     emit cfSearchPolyCompletedSig();
     return;
   }
 
+  auto category = getDataCategory(search_param.data);
+  auto my_search_param = search_param;
+  my_search_param.polystart = my_start_poly;
+  my_search_param.polyend = my_end_poly;
+  QList<CrcSearchResult> results;
+
+  switch (category)
+  {
+    case DataCategory::OneEntry:
+      results = handleOneEntryData(my_search_param);
+      break;
+
+    case DataCategory::TwoEntriesSameSize:
+      results = handleTwoEntriesSameSizeData(my_search_param);
+      break;
+
+    case DataCategory::TwoEntriesDiffSize:
+      results = handleTwoEntriesDiffSizeData(my_search_param);
+      break;
+
+    case DataCategory::ThreeMoreEntriesDiffSize:
+      results = handleThreeMoreEntriesDiffSizeData(my_search_param);
+      break;
+
+    case DataCategory::ThreeMoreEntriesTwoSameSize:
+      results = handleThreeMoreEntriesTwoSameSizeData(my_search_param);
+      break;
+
+    default:
+      emit cfSearchPolyCompletedSig();
+      return;
+  }
+
+#if 0
   auto crc1 = utils::extractCrcValue(search_param.data1, search_param.width);
   auto crc2 = utils::extractCrcValue(search_param.data2, search_param.width);
   auto crc_bytes = (search_param.width + 7) / 8;
@@ -2944,4 +2970,121 @@ CrcSolver::searchPredefinedAlgorithms(const QByteArray &      data1,
       }
     }
   }
+}
+
+
+DataCategory
+CrcSolver::getDataCategory(const QList<QByteArray>& data_list) const
+{
+  if (data_list.size() == 0)
+  {
+    return DataCategory::Invalid;
+  }
+
+  if (data_list.size() == 1)
+  {
+    return DataCategory::OneEntry;
+  }
+
+  if ((data_list.size() == 2) && (data_list[0].size() == data_list[1].size()))
+  {
+    return DataCategory::TwoEntriesSameSize;
+  }
+
+  if ((data_list.size() == 2) && (data_list[0].size() != data_list[1].size()))
+  {
+    return DataCategory::TwoEntriesDiffSize;
+  }
+
+  if ((data_list.size() >= 3) && (hasSameSizeData(data_list)))
+  {
+    return DataCategory::ThreeMoreEntriesTwoSameSize;
+  }
+
+  return DataCategory::ThreeMoreEntriesDiffSize;
+}
+
+
+bool
+CrcSolver::hasSameSizeData(const QList<QByteArray>& data_list) const
+{
+  QHash<int, int> data_size_hash;
+
+  foreach(const auto&data, data_list)
+  {
+    if (data_size_hash[data.size()] >= 1)
+    {
+      return true;
+    }
+
+    data_size_hash[data.size()] = 1;
+  }
+  return false;
+}
+
+
+QList<CrcSearchResult>
+CrcSolver::handleOneEntryData(const CrcSearchParam& search_param)
+{
+  QList<CrcSearchResult> results;
+  auto crc_bytes = (search_param.width + CHAR_BIT - 1) / CHAR_BIT;
+  auto crc_val = utils::extractCrcValue(search_param.data[0], search_param.width);
+  auto data_bytes = search_param.data[0].size() - crc_bytes;
+  auto crc_data = QByteArray(search_param.data[0].constData(), data_bytes);
+
+  foreach(const auto &algorithm, constants::kPredefinedCrcAlgorithms)
+  {
+    QCoreApplication::processEvents();
+
+    if ((algorithm.width == search_param.width) && (algorithm.poly >= search_param.polystart) &&
+        (algorithm.poly <= search_param.polyend) && (crc64(algorithm, crc_data) == crc_val))
+    {
+      CrcSearchResult temp_result;
+
+      LOG_INFO("find matched algorithm: poly = 0x%llX", algorithm.poly);
+      updateResultFromAlgorithm(algorithm, temp_result);
+      results.append(temp_result);
+    }
+  }
+  return results;
+}
+
+
+QList<CrcSearchResult>
+CrcSolver::handleTwoEntriesDiffSizeData(const CrcSearchParam& search_param)
+{
+  QList<CrcSearchResult> results;
+
+  Q_UNUSED(search_param);
+  return results;
+}
+
+
+QList<CrcSearchResult>
+CrcSolver::handleTwoEntriesSameSizeData(const CrcSearchParam& search_param)
+{
+  QList<CrcSearchResult> results;
+
+  Q_UNUSED(search_param);
+  return results;
+}
+
+
+QList<CrcSearchResult>
+CrcSolver::handleThreeMoreEntriesDiffSizeData(const CrcSearchParam& search_param)
+{
+  QList<CrcSearchResult> results;
+
+  Q_UNUSED(search_param);
+  return results;
+}
+
+
+QList<CrcSearchResult>
+CrcSolver::handleThreeMoreEntriesTwoSameSizeData(const CrcSearchParam& search_param)
+{
+  QList<CrcSearchResult> results;
+
+  Q_UNUSED(search_param);
+  return results;
 }

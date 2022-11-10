@@ -319,17 +319,7 @@ CrcFinderTab::setThreadsStatus(const quint32& threadsStatus)
 void
 CrcFinderTab::updateCrcSearchParam()
 {
-#if 0
-  auto crc_bytes = (crcWidth_ + 7) / 8;
-  auto data1_bytes = data1Bytes_.size() - crc_bytes;
-  auto data2_bytes = data2Bytes_.size() - crc_bytes;
-
-  polySearchParam_.crc.append(utils::extractCrcValue(data1Bytes_, crcWidth_));
-  polySearchParam_.crc.append(utils::extractCrcValue(data2Bytes_, crcWidth_));
-
-  polySearchParam_.data.append(QByteArray(data1Bytes_.constData(), data1_bytes));
-  polySearchParam_.data.append(QByteArray(data2Bytes_.constData(), data2_bytes));
-#endif
+  crcSearchParam_.data = crcDataList_;
   crcSearchParam_.width = crcWidth_;
   crcSearchParam_.polystart = crcPolyStart_;
   crcSearchParam_.polyend = crcPolyEnd_;
@@ -347,4 +337,42 @@ void
 CrcFinderTab::setCrcSearchParam(const CrcSearchParam &newCrcSearchParam)
 {
   crcSearchParam_ = newCrcSearchParam;
+}
+
+
+const QList<QByteArray>&
+CrcFinderTab::crcDataList() const
+{
+  return crcDataList_;
+}
+
+
+QList<QByteArray>&
+CrcFinderTab::crcDataList_mutable()
+{
+  return crcDataList_;
+}
+
+
+void
+CrcFinderTab::setCrcDataList(const QList<QByteArray>& value)
+{
+  crcDataList_ = value;
+}
+
+
+bool
+CrcFinderTab::hasaMinimumSizeData(const QList<QByteArray>& data_list, const int crc_width)
+{
+  auto crc_bytes = (crc_width + CHAR_BIT - 1) / CHAR_BIT;
+  auto min_bytes = crc_bytes + 1;
+
+  foreach(auto data, data_list)
+  {
+    if (data.size() < min_bytes)
+    {
+      return false;
+    }
+  }
+  return true;
 }
