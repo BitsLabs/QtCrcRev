@@ -35,9 +35,9 @@
 struct CrcSearchParam
 {
   QList<QByteArray> data;
-  int               width;
-  quint64           polystart;
-  quint64           polyend;
+  int     width;
+  quint64 polystart;
+  quint64 polyend;
 };
 
 
@@ -71,17 +71,23 @@ struct CrcInputParams
   quint64 residue;
   QString checkstr;
 
-  bool operator==(const CrcInputParams& c2) const
+  bool
+  operator==(const CrcInputParams& c2) const
   {
     if (this == &c2)
     {
       return true;
     }
 
-    return (this->width == c2.width) && (this->refin == c2.refin) && (this->refout == c2.refout) &&
-           (this->poly == c2.poly) && (this->poly_h == c2.poly_h) && (this->init == c2.init) &&
-           (this->init_h == c2.init_h) &&
-           (this->xorout == c2.xorout) && (this->xorout_h == c2.xorout_h);
+    return (this->width == c2.width)
+           && (this->refin == c2.refin)
+           && (this->refout == c2.refout)
+           && (this->poly == c2.poly)
+           && (this->poly_h == c2.poly_h)
+           && (this->init == c2.init)
+           && (this->init_h == c2.init_h)
+           && (this->xorout == c2.xorout)
+           && (this->xorout_h == c2.xorout_h);
   }
 };
 
@@ -119,19 +125,21 @@ enum class DataCategory
 };
 
 
+using ReflectOptions   = QList<QPair<bool, bool>>;
+using XinXoutOptions   = QList<QPair<quint64, quint64>>;
+using CrcDataValuePair = QPair<QByteArray, quint64>;
 class CrcSolver final : public QObject
 {
   Q_OBJECT
-
 public:
-  CrcSolver() = default;
+  CrcSolver()  = default;
   ~CrcSolver() = default;
   using uint128_t = boost::multiprecision::uint128_t;
   uint128_t calcCrc128(const QByteArray& inData, std::size_t& processed_bytes);
-  uint128_t calcCrc128(const QString&    file_name,
+  uint128_t calcCrc128(const QString     & file_name,
                        const CrcDataType type,
                        std::size_t       flag,
-                       std::size_t&      processed_bytes);
+                       std::size_t       & processed_bytes);
   uint128_t             calculateCheck();
   uint128_t             calculateCheck(const QString& definition);
   quint64*              getLookupTable() const;
@@ -182,20 +190,19 @@ public:
 
   QString getCrcDefinitions() const { return crcDefinitions_; }
   void setcrcDefinitions(const QString& defines) { crcDefinitions_ = defines; }
-
 private:
   QString            crcDefinitions_;
   QString            modelName_;
   model_t            model_;
   int                myId_;
   CrcSolverType      type_;
-  CrcSolverState     state_ = CrcSolverState::kSTATE_READY;
-  int                tblIdxWidth_ = 8;
-  int                sliceBy_ = 1;
-  QVector<uint128_t> table128_ = QVector<uint128_t>(1 << tblIdxWidth_, 0);
+  CrcSolverState     state_        = CrcSolverState::kSTATE_READY;
+  int                tblIdxWidth_  = 8;
+  int                sliceBy_      = 1;
+  QVector<uint128_t> table128_     = QVector<uint128_t>(1 << tblIdxWidth_, 0);
   QVector<uint128_t> tableByte128_ = QVector<uint128_t>(256, 0);
   QVector<uint128_t> tableWord128_ = QVector<uint128_t>(16 * 256, 0);
-  QVector<quint64>   table64_ = QVector<quint64>(256, 0);
+  QVector<quint64>   table64_      = QVector<quint64>(256, 0);
   int                crcShift_;
   uint128_t          msbmask128_;
   uint128_t          crcmask128_;
@@ -214,7 +221,10 @@ private:
 
 signals:
   void dumpQByteArrayDoneSig(const QString& text);
-  void ccCalculateDoneSig(const uint128_t& result, std::size_t totalsize, std::size_t processed_bytes, bool reason);
+  void ccCalculateDoneSig(const uint128_t& result,
+                          std::size_t    totalsize,
+                          std::size_t    processed_bytes,
+                          bool           reason);
   void crcCalThreadFinishedSig();
   void crcCodeGenerationDoneSig();
   void openFileReadFailedSig(const QString& file_name, const QString& error, const QString& extra);
@@ -228,19 +238,18 @@ signals:
   void cfSearchPolyNewPolySig(CrcInputParams params);
   void cfSearchParamsNewParamSig(CrcInputParams param);
   void updateMainWindowStatusBarMsgSig(QString msg, int timeout);
-  void updateWipGuiInfoSig(const QString&       op,
-                           const QString&       extra,
+  void updateWipGuiInfoSig(const QString        & op,
+                           const QString        & extra,
                            const float          percentage,
-                           const QString&       elapsed,
-                           const QString&       remain,
-                           const QString&       total,
+                           const QString        & elapsed,
+                           const QString        & remain,
+                           const QString        & total,
                            const CrcSolverState runningstate);
-
 public slots:
   void on_crcCalculateThreadStarted();
-  void startCrcCalculation(const QString&    file_name,
+  void startCrcCalculation(const QString     & file_name,
                            const CrcDataType type,
-                           const QByteArray& bytes,
+                           const QByteArray  & bytes,
                            const std::size_t flag);
 
   void on_polySearchThreadStart();
@@ -249,71 +258,75 @@ public slots:
   void on_startCrcParamsSearch(const QByteArray& data1,
                                const QByteArray& data2,
                                const QByteArray& data3,
-                               const int         width,
-                               const quint64     polystart,
-                               const quint64     polyend,
-                               const quint64     init,
-                               const quint64     xorout,
-                               const bool        refin,
-                               const bool        refout,
-                               const int         tag);
-  void on_pauseCrcSearch(bool paused);
-
+                               const int       width,
+                               const quint64   polystart,
+                               const quint64   polyend,
+                               const quint64   init,
+                               const quint64   xorout,
+                               const bool      refin,
+                               const bool      refout,
+                               const int       tag);
+  void      on_pauseCrcSearch(bool paused);
 private:
-  quint8*   removeBOM(quint8* data, qint32& size);
+  quint8*   removeBOM(quint8 *data, qint32& size);
 
-  uint128_t calcCrcBinaryFile(const QString&    file_name,
+  uint128_t calcCrcBinaryFile(const QString     & file_name,
                               const CrcDataType datatype,
-                              std::size_t&      processed_bytes);
-  uint128_t calcCrcBinaryFile128(const QString&    file_name,
+                              std::size_t       & processed_bytes);
+  uint128_t calcCrcBinaryFile128(const QString     & file_name,
                                  const CrcDataType datatype,
-                                 std::size_t&      processed_bytes);
-  quint64 calcCrcBinaryFile64(const QString&    file_name,
+                                 std::size_t       & processed_bytes);
+  quint64 calcCrcBinaryFile64(const QString     & file_name,
                               const CrcDataType datatype,
-                              std::size_t&      processed_bytes);
+                              std::size_t       & processed_bytes);
 
-  QString   lookupTableStr(const quint64* table, const qint32 length, const quint8 crcwidth) const;
-  void      crcProcessModel128(model_t* model);
-  uint128_t calcCrcBitwise128(const model_t* model, uint128_t crc, const QByteArray bytes);
-  void      genCrcTableBytewise128(model_t* model);
-  uint128_t calcCrcBytewise128(model_t* model, uint128_t crc, void const* dat, size_t len);
-  void      generateTestFile(FILE* testfile, char* name, model_t* model);
+  QString   lookupTableStr(const quint64 *table, const qint32 length, const quint8 crcwidth) const;
+  void      crcProcessModel128(model_t *model);
+  uint128_t calcCrcBitwise128(const model_t *model, uint128_t crc, const QByteArray bytes);
+  void      genCrcTableBytewise128(model_t *model);
+  uint128_t calcCrcBytewise128(model_t *model, uint128_t crc, void const *dat, size_t len);
+  void      generateTestFile(FILE *testfile, char *name, model_t *model);
   QString   generateModelSummary();
   void      calculateMyRange(const quint64 start,
                              const quint64 end,
                              const int     id,
                              const int     total,
-                             quint64&      myStart,
-                             quint64&      myEnd);
+                             quint64       & myStart,
+                             quint64       & myEnd);
   quint64 calcHomogeneousCRC(const QByteArray& bytes,
-                             const quint64     poly,
-                             const int         width,
-                             const bool        refin,
-                             const bool        refout);
-  void      generateCrcTable128();
-  void      generateCrcTable64();
-  quint64   crcTableDriven64(const QByteArray& data);
-  uint128_t crcTableDriven128(const QByteArray& data);
-  quint64   reflect64(quint64 data, const int width);
-  quint64   calculateTnI64(qint64 len);
-  void      calculateTnMatrix64(qint64 len);
-  void      fillMatrixCol(QVector<quint64>& mat, int rows, int cols, int col, quint64 val);
-  void      xorRows(QVector<quint64>& mat, int rows, int cols, int from, int to);
-  quint64   array2Hex(QVector<quint64>& array, int length);
-  void      forwardElimination(QVector<quint64>& mat, int rows, int cols);
-  void      swapRows(QVector<quint64>& mat, int rows, int cols, int i, int j);
-  void      backSubstitution(QVector<quint64>& mat, int rows, int cols);
-  void      gaussianElimination(QVector<quint64>& mat, int rows, int cols);
-  quint64   crc64(const CrcInputParams& param, const QByteArray& data) const;
-  quint64   crc64(model_t& model, const QByteArray& data) const;
-  void      updateResultFromAlgorithm(const CrcInputParams& param, CrcSearchResult& result) const;
-  bool      findPolyInResult(const quint64 poly, const QList<CrcSearchResult>& results);
-  void      searchPredefinedAlgorithms(const QByteArray&       data1,
-                                       const QByteArray&       data2,
-                                       const quint64           crc_width,
-                                       const quint64           crc1,
-                                       const quint64           crc2,
-                                       QList<CrcSearchResult>& results) const;
+                             const quint64   poly,
+                             const int       width,
+                             const bool      refin,
+                             const bool      refout);
+  void                   generateCrcTable128();
+  void                   generateCrcTable64();
+  quint64                crcTableDriven64(const QByteArray& data);
+  uint128_t              crcTableDriven128(const QByteArray& data);
+  quint64                reflect64(quint64 data, const int width);
+  quint64                calculateTnI64(qint64 len);
+  void                   calculateTnMatrix64(qint64 len);
+  void                   fillMatrixCol(QVector<quint64>& mat, int rows, int cols, int col, quint64 val);
+  void                   xorRows(QVector<quint64>& mat, int rows, int cols, int from, int to);
+  quint64                array2Hex(QVector<quint64>& array, int length);
+  void                   forwardElimination(QVector<quint64>& mat, int rows, int cols);
+  void                   swapRows(QVector<quint64>& mat, int rows, int cols, int i, int j);
+  void                   backSubstitution(QVector<quint64>& mat, int rows, int cols);
+  void                   gaussianElimination(QVector<quint64>& mat, int rows, int cols);
+  quint64                crc64(const CrcInputParams& param, const QByteArray& data) const;
+  quint64                crc64(const model_t& model, const QByteArray& data) const;
+  QList<CrcSearchResult> crc64ForceSearch(const quint64          poly_start,
+                                          const quint64          poly_end,
+                                          const int              width,
+                                          const QList<QByteArray>& data_list) const;
+  void updateResultFromAlgorithm(const CrcInputParams& param, CrcSearchResult& result) const;
+  void updateResultFromModel(const model_t& model, CrcSearchResult& result) const;
+  bool findPolyInResult(const quint64 poly, const QList<CrcSearchResult>& results);
+  void searchPredefinedAlgorithms(const QByteArray      & data1,
+                                  const QByteArray      & data2,
+                                  const quint64         crc_width,
+                                  const quint64         crc1,
+                                  const quint64         crc2,
+                                  QList<CrcSearchResult>& results) const;
   DataCategory           getDataCategory(const QList<QByteArray>& data_list) const;
   bool                   hasSameSizeData(const QList<QByteArray>& data_list) const;
   QList<CrcSearchResult> handleOneEntryData(const CrcSearchParam& search_param);
@@ -321,4 +334,12 @@ private:
   QList<CrcSearchResult> handleTwoEntriesSameSizeData(const CrcSearchParam& search_param);
   QList<CrcSearchResult> handleThreeMoreEntriesDiffSizeData(const CrcSearchParam& search_param);
   QList<CrcSearchResult> handleThreeMoreEntriesTwoSameSizeData(const CrcSearchParam& search_param);
+
+  const ReflectOptions   genReflectOptions() const;
+  const XinXoutOptions   genXinXoutOptions(const int width) const;
+  const QByteArray&      findShortestData(const QList<QByteArray> data_list);
+
+  void                   sortDatalist(QList<QByteArray>& data_list);
+  CrcDataValuePair       extractDataCrc(const QByteArray& full_data, const int crc_width) const;
+  void                   dumpCrcSearchResult(const CrcSearchResult& result) const;
 }; // class CrcSolver
