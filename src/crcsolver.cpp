@@ -53,18 +53,6 @@ CrcSolver::setupCrcModel(const CrcInputParams& input_param)
   model_.res_hi = 0;
   model_.back = 0;
   model_.cycle = 0;
-
-  crcShift_ = input_param.width < 8 ? 8 - input_param.width : 0;
-
-  if (input_param.width <= 64)
-  {
-    generateCrcTable64();
-  }
-  else if (input_param.width <= 128)
-  {
-    generateCrcTable128();
-  }
-
   msbmask128_ = static_cast<uint128_t>(1) << (model_.width - 1);
   crcmask128_ = ((msbmask128_ - 1) << 1) | 1;
 
@@ -157,97 +145,6 @@ void
 CrcSolver::setMyId(int myId)
 {
   myId_ = myId;
-}
-
-
-QVector<uint128_t>
-CrcSolver::getTableByte128() const
-{
-  return tableByte128_;
-}
-
-
-void
-CrcSolver::setTableByte128(const QVector<uint128_t>& table_bytes128)
-{
-  tableByte128_ = table_bytes128;
-}
-
-
-QVector<uint128_t>
-CrcSolver::getTableWord128() const
-{
-  return tableWord128_;
-}
-
-
-void
-CrcSolver::setTableWord128(const QVector<uint128_t>& table_word128)
-{
-  tableWord128_ = table_word128;
-}
-
-
-QVector<uint128_t>
-CrcSolver::getTable128() const
-{
-  return table128_;
-}
-
-
-void
-CrcSolver::setTable128(const QVector<uint128_t>& table128)
-{
-  table128_ = table128;
-}
-
-
-int
-CrcSolver::getTblIdxWidth() const
-{
-  return tblIdxWidth_;
-}
-
-
-void
-CrcSolver::setTblIdxWidth(int tblIdxWidth)
-{
-  tblIdxWidth_ = tblIdxWidth;
-}
-
-
-int
-CrcSolver::getSliceBy() const
-{
-  return sliceBy_;
-}
-
-
-void
-CrcSolver::setSliceBy(int sliceBy)
-{
-  sliceBy_ = sliceBy;
-}
-
-
-int
-CrcSolver::getCrcShift() const
-{
-  return crcShift_;
-}
-
-
-void
-CrcSolver::setCrcShift(int crcShift)
-{
-  crcShift_ = crcShift;
-}
-
-
-quint64 *
-CrcSolver::getLookupTable() const
-{
-  return nullptr;     // reinterpret_cast<quint64* >(&(m_model.table_byte));
 }
 
 
@@ -998,7 +895,7 @@ CrcSolver::calcCrcHexFile128(const QString& file_name, std::size_t& processed_by
     word_t crc64_h = 0;
     uint128_t crc128;
 
-    crcProcessModel128(&model_);
+    ::process_model(&model_);
 
     if (totalSize <= 256)
     {
@@ -1216,9 +1113,12 @@ CrcSolver::calcCrcBinaryFile128(const QString& file_name, const CrcDataType data
     qint64 leftbytes = totalsize - readbytes;
 
     // start to calculate crc
-    crcProcessModel128(&model_);
-    genCrcTableBytewise128(&model_);
-    crc128 = calcCrcBytewise128(&model_, 0, nullptr, 0);
+    ::process_model(&model_);
+
+    uint128_t byte_table[256];
+
+    crc_table_bytewise128(&model_, byte_table);
+    crc128 = crc_bytewise128(&model_, 0, nullptr, 0, byte_table);
 
     auto readbuffer = QSharedPointer<QByteArray>(new QByteArray);
 
@@ -1254,13 +1154,20 @@ CrcSolver::calcCrcBinaryFile128(const QString& file_name, const CrcDataType data
       {
         QByteArray hexba = QByteArray::fromHex(*readbuffer.get());
 
-        crc128 =
-          calcCrcBytewise128(&model_, crc128, static_cast<void const *>(hexba.data()), std::size_t(hexba.size()));
+        crc128 = crc_bytewise128(&model_,
+                                 crc128,
+                                 static_cast<void const *>(hexba.data()),
+                                 std::size_t(hexba.size()),
+                                 byte_table);
         processed_bytes += std::size_t(hexba.size());
       }
       else
       {
-        crc128 = calcCrcBytewise128(&model_, crc128, static_cast<void const *>(readbuffer->data()), std::size_t(reads));
+        crc128 = crc_bytewise128(&model_,
+                                 crc128,
+                                 static_cast<void const *>(readbuffer->data()),
+                                 std::size_t(reads),
+                                 byte_table);
         processed_bytes += std::size_t(reads);
       }
 
@@ -1312,8 +1219,6 @@ CrcSolver::calcCrcBinaryFile64(const QString& file_name, const CrcDataType datat
 
     quint64 crc64 = model_.init;
     ::process_model(&model_);
-    ::crc_table_combine(&model_);
-    ::crc_table_bytewise(&model_);
 
     if (totalsize <= 256)
     {
@@ -1335,6 +1240,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& file_name, const CrcDataType datat
     }
     else if (totalsize <= 256 * 8)
     {
+      ::crc_table_bytewise(&model_);
       crc64 = ::crc_bytewise(&model_, 0, nullptr, 0);
 
       QByteArray ba = inputfile.readAll();
@@ -1358,7 +1264,7 @@ CrcSolver::calcCrcBinaryFile64(const QString& file_name, const CrcDataType datat
       int curr_prog = 0;
       qint64 readbytes = 0;
       qint64 leftbytes = totalsize - readbytes;
-
+      ::crc_table_bytewise(&model_);
       ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
 
       crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
@@ -1447,7 +1353,6 @@ CrcSolver::calcCrcBinaryFile(const QString& file_name, const CrcDataType datatyp
 }
 
 
-#define USE_CRC_ANY_API    1
 uint128_t
 CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
 {
@@ -1462,37 +1367,32 @@ CrcSolver::calcCrc128(const QByteArray& inData, std::size_t& processed_bytes)
 
   if (model_.width <= 64)
   {
-#if USE_CRC_ANY_API
-    LOG_ERROR("2 %s called", __func__);
     ::process_model(&model_);
-    ::crc_table_combine(&model_);
     ::crc_table_bytewise(&model_);
     ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
-    word_t crc;
+
+    word_t crc64;
     auto data_ptr = (const void *)inData.constData();
-    crc = ::crc_wordwise(&model_, 0, nullptr, 0);
-    crc = ::crc_wordwise(&model_, crc, data_ptr, inData.size());
-#else
-    LOG_ERROR("1 %s called", __func__);
-    auto crc = crcTableDriven64(inData);
-#endif
-    return utils::compose128(0, crc);
+
+    crc64 = ::crc_wordwise(&model_, 0, nullptr, 0);
+    crc64 = ::crc_wordwise(&model_, crc64, data_ptr, inData.size());
+    return utils::compose128(0, crc64);
   }
   else if (model_.width <= 128)
   {
-#if USE_CRC_ANY_API
-    LOG_ERROR("2 %s called", __func__);
+#ifdef USE_CRC_ANY_API
     ::process_model(&model_);
-    ::crc_table_combine(&model_);
-    ::crc_table_bytewise(&model_);
-    ::crc_table_wordwise(&model_, QSysInfo::ByteOrder, WORDBITS);
     word_t crc_hi, crc;
     auto data_ptr = (unsigned char const *)inData.constData();
     crc_bitwise_dbl(&model_, &crc_hi, &crc, nullptr, 0);
     crc_bitwise_dbl(&model_, &crc_hi, &crc, data_ptr, inData.size());
     return utils::compose128(crc_hi, crc);
 #else
-    return crcTableDriven128(inData);
+    ::process_model(&model_);
+    uint128_t byte_table[256];
+    crc_table_bytewise128(&model_, byte_table);
+    auto crc128 = crc_bytewise128(&model_, 0, nullptr, 0, byte_table);
+    return crc_bytewise128(&model_, crc128, inData.constData(), inData.size(), byte_table);
 #endif
   }
   else
@@ -1529,296 +1429,21 @@ CrcSolver::calcCrc128(const QString& file_name, const CrcDataType type, std::siz
 
 
 void
-CrcSolver::crcProcessModel128(model_t *model)
+CrcSolver::crc_table_bytewise128(model_t *model, uint128_t* byte_table)
 {
   if (!model)
   {
     return;
   }
 
-  if (model->ref)
-  {
-    reverse_dbl(&model->poly_hi, &model->poly, model->width);
-  }
-
-  if (model->rev)
-  {
-    reverse_dbl(&model->init_hi, &model->init, model->width);
-  }
-
-  model->init ^= model->xorout;
-  model->init_hi ^= model->xorout_hi;
-  model->rev ^= model->ref;
-}
-
-
-QString
-CrcSolver::lookupTableStr(const quint64 *table, const int length, const quint8 hexwidth) const
-{
-  QString lutstr = "";
-
-  for (int i = 0; i < length; i++)
-  {
-    if ((i != 0) && (i % 16 == 0))
-    {
-      lutstr += "\n    ";
-    }
-
-    if (i == 0)
-    {
-      lutstr += "   {";
-    }
-
-    QString pltxt;
-    QTextStream plts(&pltxt);
-
-    plts.setIntegerBase(16);
-    plts.setFieldWidth(hexwidth);
-    plts.setPadChar('0');
-    plts << table[i];
-    lutstr += "0x";
-    lutstr += pltxt.toUpper();
-
-    if (((i + 1) % 16 == 0) && (i != 255))
-    {
-      lutstr += ",";
-    }
-    else if (i != 255)
-    {
-      lutstr += ", ";
-    }
-  }
-
-  lutstr.append('}');
-  return lutstr;
-} // CrcSolver::lookupTableStr
-
-
-QString
-CrcSolver::getLookupTableStr() const
-{
-  int d = (model_.width + 3) >> 2;
-  QString lutstr;
-  QString crctabletype;
-  unsigned little = 1;
-
-  little = QSysInfo::ByteOrder;
-
-  ::process_model(const_cast<model_t *>(&model_));
-
-  if (model_.width <= 8)
-  {
-    crctabletype = "uint8_t";
-  }
-  else if (model_.width <= 16)
-  {
-    crctabletype = "uint16_t";
-  }
-  else if (model_.width <= 32)
-  {
-    crctabletype = "uint32_t";
-  }
-  else if (model_.width <= 64)
-  {
-    crctabletype = "uint64_t";
-  }
-  else
-  {
-    crctabletype = "uintmax_t";
-  }
-
-  if ((little && (model_.ref || (model_.width <= 8))) || (!little && !model_.ref && (model_.width == 64)))
-  {
-    d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;     // hex digits per entry
-  }
-  else
-  {
-    d = (model_.width + 3) >> 2;     // hex digits per entry
-  }
-
-  lutstr += "static const ";
-  lutstr += crctabletype;
-  lutstr += " table_byte[256] = {\n";
-
-  const quint64 *datap = reinterpret_cast<const quint64 *>(&(model_.table_byte));
-
-  lutstr += lookupTableStr(datap, 256, d).replace("{", " ").replace("}", "");
-  lutstr += "\n}\n";
-
-  return lutstr;
-} // CrcSolver::getLookupTableStr
-
-
-QString
-CrcSolver::getSlicingBy8LookupTableStr() const
-{
-  QString lutstr;    //= lookupTableStr(m_model.table_byte, 256, m_model.width);
-  // determine endianess of this machine
-  unsigned little = 1;
-
-  little = *((unsigned char *)(&little));
-
-  unsigned d = little ? model_.ref ? (model_.width + 3) >> 2 : ((model_.width + 7) >> 3) << 1 : WORDCHARS << 1;   // hex digits per entry
-  QString crctabletype;
-
-  if (model_.width <= 8)
-  {
-    crctabletype = "uint8_t";
-  }
-  else if (model_.width <= 16)
-  {
-    crctabletype = "uint16_t";
-  }
-  else if (model_.width <= 32)
-  {
-    crctabletype = "uint32_t";
-  }
-  else if (model_.width <= 64)
-  {
-    crctabletype = "uint64_t";
-  }
-  else
-  {
-    crctabletype = "uintmax_t";
-  }
-
-  lutstr += "static const ";
-  lutstr += crctabletype;
-  lutstr += " table_word[8][256] = {\n";
-
-  for (int i = 0; i < WORDCHARS; i++)
-  {
-    const quint64 *datap = reinterpret_cast<const quint64 *>(&(model_.table_word[i]));
-
-    lutstr += lookupTableStr(datap, 256, d);
-
-    if (i != WORDCHARS - 1)
-    {
-      lutstr += ",\n\n";
-    }
-    else
-    {
-      lutstr += "\n";
-    }
-  }
-
-  lutstr += "}";
-
-  return lutstr;
-} // CrcSolver::getSlicingBy8LookupTableStr
-
-
-uint128_t
-CrcSolver::calcCrcBitwise128(const model_t *model, uint128_t crc, const QByteArray bytes)
-{
-  auto buf = reinterpret_cast<const unsigned char *>(bytes.constData());
-  uint128_t poly = utils::compose128(model->poly_hi, model->poly);
-  uint128_t msbmask = static_cast<uint128_t>(1) << (model->width - 1);
-  uint128_t crcmask = ((msbmask - 1) << 1) | 1;
-  uint128_t xorout = utils::compose128(model->xorout_hi, model->xorout);
-  auto len = bytes.size();
-
-  /* if requested, return the initial CRC */
-  if (buf == nullptr)
-  {
-    return utils::compose128(model->init_hi, model->init);
-  }
-
-  /* pre-process the CRC */
-  crc ^= xorout;
-
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  /* process the input data a bit at a time */
-  if (model->ref)
-  {
-    crc &= crcmask;
-
-    while (len--)
-    {
-      crc ^= *buf++;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-      crc = crc & 1 ? (crc >> 1) ^ poly : crc >> 1;
-    }
-  }
-  else if (model->width <= 8)
-  {
-    unsigned shift = 8 - model->width;            /* 0..7 */
-
-    poly <<= shift;
-    crc <<= shift;
-
-    while (len--)
-    {
-      crc ^= *buf++;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & 0x80 ? (crc << 1) ^ poly : crc << 1;
-    }
-
-    crc >>= shift;
-    crc &= crcmask;
-  }
-  else
-  {
-    unsigned shift = model->width - 8;             /* 1..WORDBITS-8 */
-
-    while (len--)
-    {
-      crc ^= static_cast<uint128_t>(*buf++) << shift;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-      crc = crc & msbmask ? (crc << 1) ^ poly : crc << 1;
-    }
-
-    crc &= crcmask;
-  }
-
-  /* post-process and return the CRC*/
-  if (model->rev)
-  {
-    crc = utils::reverse128(crc, model->width);
-  }
-
-  return crc ^ xorout;
-} // CrcSolver::calcCrcbitwise128
-
-
-void
-CrcSolver::genCrcTableBytewise128(model_t *model)
-{
-  if (!model)
-  {
-    return;
-  }
-
-  char k;
-  uint128_t crc;
-
-  k = 0;
+  unsigned char k = 0;
 
   do
   {
-    crc = calcCrcBitwise128(model, 0, QByteArray(&k, 1));
+    word_t hi = 0;
+    word_t lo = 0;
+    ::crc_bitwise_dbl(model, &hi, &lo, &k, 1);
+    auto crc = utils::compose128(quint64(hi), quint64(lo));
 
     if (model->rev)
     {
@@ -1830,18 +1455,18 @@ CrcSolver::genCrcTableBytewise128(model_t *model)
       crc <<= (8 - model->width);
     }
 
-    tableByte128_[k] = crc;
+    byte_table[k] = crc;
   } while (++k);
 } // CrcSolver::crc_table_bytewise128
 
 
 uint128_t
-CrcSolver::calcCrcBytewise128(model_t *model, uint128_t crc, void const *data, size_t len)
+CrcSolver::crc_bytewise128(model_t *model, uint128_t crc, void const *data, size_t len, uint128_t* byte_table)
 {
   unsigned char *buf = static_cast<unsigned char *>(const_cast<void *>(data));
 
   /* if requested, return the initial CRC*/
-  if ((buf == nullptr) || (model == nullptr))
+  if (buf == nullptr)
   {
     return utils::compose128(model->init_hi, model->init);
   }
@@ -1863,7 +1488,7 @@ CrcSolver::calcCrcBytewise128(model_t *model, uint128_t crc, void const *data, s
 
     while (len--)
     {
-      crc = (crc >> 8) ^ tableByte128_[static_cast<quint8>((crc ^ (*(buf++))) & 0xff)];
+      crc = (crc >> 8) ^ byte_table[static_cast<quint8>((crc ^ (*(buf++))) & 0xff)];
     }
   }
   else if (model->width <= 8)
@@ -1875,20 +1500,18 @@ CrcSolver::calcCrcBytewise128(model_t *model, uint128_t crc, void const *data, s
 
     while (len--)
     {
-      crc = tableByte128_[static_cast<quint8>(crc ^ (*(buf++)))];
+      crc = byte_table[static_cast<quint8>(crc ^ (*(buf++)))];
     }
 
     crc >>= shift;
   }
   else
   {
-    unsigned shift;
-
-    shift = model->width - 8;             /* 1..WORDBITS-8 */
+    unsigned shift = model->width - 8;            /* 1..WORDBITS-8 */
 
     while (len--)
     {
-      crc = (crc << 8) ^ tableByte128_[static_cast<quint8>(((crc >> shift) ^ (*(buf++))) & 0xff)];
+      crc = (crc << 8) ^ byte_table[static_cast<quint8>(((crc >> shift) ^ (*(buf++))) & 0xff)];
     }
 
     crc &= crcmask;
@@ -1962,7 +1585,6 @@ CrcSolver::generateSourceCodeToFile(const QString& dir_name, const QString& name
 
   // generate the c and h file
   ::process_model(&model_);
-  ::crc_table_combine(&model_);
   ::crc_table_bytewise(&model_);
   ::crc_gen(&model_, algorithm, QSysInfo::ByteOrder, WORDBITS, hfilehandle, cfilehandle);
 
@@ -2006,8 +1628,6 @@ CrcSolver::calculateCheck(const QString &definition)
     const unsigned char test_input[] = "123456789";
     ::crc_bitwise_dbl(&model, &crc_hi, &crc, NULL, 0);
     ::crc_bitwise_dbl(&model, &crc_hi, &crc, test_input, 9);
-
-    LOG_INFO("crc_hi = 0x%lx, crc = 0x%lx", crc_hi, crc);
   }
 
   if (model.name)
@@ -2246,259 +1866,6 @@ CrcSolver::calcHomogeneousCRC(const QByteArray& bytes,
 } // CrcSolver::calcHomogeneousCRC
 
 
-/*INDENT_DISABLE*/
-//"""
-//This function generates the CRC table used for the table_driven CRC
-//algorithm.  The Python version cannot handle tables of an index width
-//other than 8.  See the generated C code for tables with different sizes
-//instead.
-//"""
-//table_length = 1 << self.tbl_idx_width
-//tbl = [[0 for i in range(table_length)] for j in range(self.slice_by)]
-//for i in range(table_length):
-//    reg = i
-//    if self.reflect_in:
-//        reg = self.reflect(reg, self.tbl_idx_width)
-//    reg = reg << (self.width - self.tbl_idx_width + self.crc_shift)
-//    for dummy_j in range(self.tbl_idx_width):
-//        if reg & (self.msb_mask << self.crc_shift) != 0:
-//            reg = (reg << 1) ^ (self.poly << self.crc_shift)
-//        else:
-//            reg = (reg << 1)
-//    if self.reflect_in:
-//        reg = self.reflect(reg >> self.crc_shift, self.width) << self.crc_shift
-//    tbl[0][i] = (reg >> self.crc_shift) & self.mask
-
-//for j in range(1, self.slice_by):
-//    for i in range(table_length):
-//        tbl[j][i] = (tbl[j - 1][i] >> 8) ^ tbl[0][tbl[j - 1][i] & 0xff]
-//return tbl
-/*INDENT_ENABLE*/
-
-void
-CrcSolver::generateCrcTable128()
-{
-  // make CRC lookup table used by table algorithms
-  int width = model_.width;
-  uint128_t msbmask = static_cast<uint128_t>(1) << (width - 1);
-  uint128_t crcmask = ((msbmask - 1) << 1) | 0x01;
-  uint128_t poly = utils::compose128(model_.poly_hi, model_.poly);
-  uint128_t reg;
-
-  for (int i = 0; i < (1 << tblIdxWidth_); i++)
-  {
-    reg = static_cast<uint128_t>(i);
-
-    if (model_.ref)
-    {
-      reg = utils::reflect128(reg, tblIdxWidth_);
-    }
-
-    reg = reg << (model_.width - tblIdxWidth_ + crcShift_);
-
-    for (int j = 0; j < tblIdxWidth_; j++)
-    {
-      if ((reg & (msbmask << crcShift_)) != 0)
-      {
-        reg = (reg << 1) ^ (poly << crcShift_);
-      }
-      else
-      {
-        reg = (reg << 1);
-      }
-    }
-
-    if (model_.rev)
-    {
-      reg = utils::reflect128(reg >> crcShift_, width) << crcShift_;
-    }
-
-    table128_[i] = (reg >> crcShift_) & crcmask;
-  }
-} // CrcSolver::generateCrcTable128
-
-
-void
-CrcSolver::generateCrcTable64()
-{
-  int width = model_.width;
-  quint64 msbmask = Q_UINT64_C(1) << (width - 1);
-  quint64 crcmask = ((msbmask - 1) << 1) | Q_UINT64_C(1);
-  quint64 poly = model_.poly;
-  quint64 tblsize = 1 << tblIdxWidth_;
-
-  for (quint64 i = 0; i < tblsize; i++)
-  {
-    quint64 reg = i;
-
-    if (model_.ref)
-    {
-      reg = reflect64(reg, tblIdxWidth_);
-    }
-
-    reg = (reg << (model_.width - tblIdxWidth_ + crcShift_));
-
-    for (int j = 0; j < tblIdxWidth_; j++)
-    {
-      if ((reg & (msbmask << crcShift_)) != 0)
-      {
-        reg = (reg << 1) ^ (poly << crcShift_);
-      }
-      else
-      {
-        reg = reg << 1;
-      }
-    }
-
-    if (model_.ref)
-    {
-      reg = reflect64(reg >> crcShift_, width) << crcShift_;
-    }
-
-    table64_[i] = (reg >> crcShift_) & crcmask;
-  }
-} // CrcSolver::generateCrcTable64
-
-
-/*INDENT_DISABLE*/
-//"""
-//The Standard table_driven CRC algorithm.
-//"""
-//# pylint: disable = line-too-long
-
-//# If the input data is a string, convert to bytes.
-//if isinstance(in_data, str):
-//    in_data = bytearray(in_data, 'utf-8')
-
-//tbl = self.gen_table()
-
-//if not self.reflect_in:
-//    reg = self.direct_init << self.crc_shift
-//    for octet in in_data:
-//        tblidx = ((reg >> (self.width - self.tbl_idx_width + self.crc_shift)) ^ octet) & 0xff
-//        reg = ((reg << (self.tbl_idx_width - self.crc_shift)) ^ (tbl[0][tblidx] << self.crc_shift)) & (self.mask << self.crc_shift)
-//    reg = reg >> self.crc_shift
-//else:
-//    reg = self.reflect(self.direct_init, self.width)
-//    for octet in in_data:
-//        tblidx = (reg ^ octet) & 0xff
-//        reg = ((reg >> self.tbl_idx_width) ^ tbl[0][tblidx]) & self.mask
-//    reg = self.reflect(reg, self.width) & self.mask
-
-//if self.reflect_out:
-//    reg = self.reflect(reg, self.width)
-//return reg ^ self.xor_out
-/*INDENT_ENABLE*/
-
-quint64
-CrcSolver::crcTableDriven64(const QByteArray &data)
-{
-  quint64 init = model_.init;
-  quint64 xorout = model_.xorout;
-  int width = model_.width;
-  quint64 msbmask = Q_UINT64_C(1) << (width - 1);
-  quint64 crcmask = ((msbmask - 1) << 1) | Q_UINT64_C(1);
-  quint64 reg = 0;
-
-  if (!model_.ref)
-  {
-    reg = init << crcShift_;
-
-    for (int i = 0; i < data.size(); i++)
-    {
-      char octet = data.at(i);
-      int tblidx = ((reg >> (width - tblIdxWidth_ + crcShift_)) ^ octet) & 0xff;
-
-      reg = ((reg << (tblIdxWidth_ - crcShift_)) ^ (table64_[tblidx] << crcShift_)) & (crcmask << crcShift_);
-    }
-
-    reg = reg >> crcShift_;
-  }
-  else
-  {
-    reg = reflect64(init, width);
-
-    for (int i = 0; i < data.size(); i++)
-    {
-      char octet = data.at(i);
-      int tblidx = (reg ^ octet) & 0xFF;
-
-      reg = ((reg >> tblIdxWidth_) ^ table64_[tblidx]) & crcmask;
-    }
-
-    reg = reflect64(reg, width) & crcmask;
-  }
-
-  if (model_.rev)
-  {
-    reg = reflect64(reg, width);
-  }
-
-  return reg ^ xorout;
-} // CrcSolver::crcTableDriven64
-
-
-uint128_t
-CrcSolver::crcTableDriven128(const QByteArray& data)
-{
-  uint128_t init = utils::compose128(model_.init_hi, model_.init);
-  uint128_t xorout = utils::compose128(model_.xorout_hi, model_.xorout);
-  int width = model_.width;
-  uint128_t msbmask = static_cast<uint128_t>(1) << (width - 1);
-  uint128_t crcmask = ((msbmask - 1) << 1) | 1;
-  uint128_t reg;
-
-  if (!model_.ref)
-  {
-    reg = init << crcShift_;
-
-    for (int i = 0; i < data.size(); i++)
-    {
-      char octet = data.at(i);
-      int tblidx = static_cast<int>(((reg >> (width - tblIdxWidth_ + crcShift_)) ^ octet) & 0xFF);
-
-      reg = ((reg << (tblIdxWidth_ - crcShift_)) ^ (table128_[tblidx] << crcShift_)) & (crcmask << crcShift_);
-    }
-
-    reg = reg >> crcShift_;
-  }
-  else
-  {
-    reg = utils::reflect128(init, width);
-
-    for (int i = 0; i < data.size(); i++)
-    {
-      char octet = data.at(i);
-      int tblidx = static_cast<int>((reg ^ octet) & 0xFF);
-
-      reg = ((reg >> tblIdxWidth_) ^ table128_[tblidx]) & crcmask;
-    }
-
-    reg = utils::reflect128(reg, width) & crcmask;
-  }
-
-  if (model_.rev)
-  {
-    reg = utils::reflect128(reg, width);
-  }
-
-  return reg ^ xorout;
-} // CrcSolver::crcTableDriven128
-
-
-/*INDENT_DISABLE*/
-//"""
-//reflect a data word, i.e. reverts the bit order.
-//"""
-//# pylint: disable=no-self-use
-
-//res = data & 0x01
-//for dummy_i in range(width - 1):
-//    data >>= 1
-//    res = (res << 1) | (data & 0x01)
-//return res
-/*INDENT_ENABLE*/
-
 quint64
 CrcSolver::reflect64(quint64 data, const int width)
 {
@@ -2515,7 +1882,7 @@ CrcSolver::reflect64(quint64 data, const int width)
 
 
 quint64
-CrcSolver::calculateTnI64(qint64 len)
+CrcSolver::calculateTnI64(model_t* model, qint64 len)
 {
   if (model_.width > 64)
   {
@@ -2523,20 +1890,22 @@ CrcSolver::calculateTnI64(qint64 len)
     return 0;
   }
 
-  quint64 tni_val = model_.init;
-  quint64 msbmask = Q_UINT64_C(1) << (model_.width - 1);
+  ::process_model(model);
+  ::crc_table_bytewise(model);  
+  quint64 tni_val = model->init;
+  quint64 msbmask = Q_UINT64_C(1) << (model->width - 1);
   quint64 crcmask = ((msbmask - 1) << 1) | 1;
 
   if (model_.ref)
   {
-    tni_val = reflect64(tni_val, model_.width);
+    tni_val = reflect64(tni_val, model->width);
   }
 
   if (!model_.ref)
   {
     while (len--)
     {
-      tni_val = (tni_val << 8) ^ table64_[((tni_val >> (model_.width - 8)) & 0xff)];
+      tni_val = (tni_val << 8) ^ model->table_byte[((tni_val >> (model_.width - 8)) & 0xff)];
       tni_val &= crcmask;
     }
   }
@@ -2544,7 +1913,7 @@ CrcSolver::calculateTnI64(qint64 len)
   {
     while (len--)
     {
-      tni_val = (tni_val >> 8) ^ table64_[(tni_val & 0xff)];
+      tni_val = (tni_val >> 8) ^ model->table_byte[(tni_val & 0xff)];
       tni_val &= crcmask;
     }
   }
@@ -2556,6 +1925,8 @@ CrcSolver::calculateTnI64(qint64 len)
 void
 CrcSolver::calculateTnMatrix64(qint64 data_len)
 {
+  Q_UNUSED(data_len);
+#if 0
   for (int k = 0; k < model_.width; k++)
   {
     quint64 reg = (Q_UINT64_C(1) << k);
@@ -2594,6 +1965,7 @@ CrcSolver::calculateTnMatrix64(qint64 data_len)
 
     fillMatrixCol(matrixTn64_, rows, cols, k, reg);
   }
+#endif
 } // CrcSolver::calculateTnMatrix64
 
 
