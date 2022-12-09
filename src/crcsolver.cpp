@@ -1836,30 +1836,30 @@ CrcSolver::calcHomogeneousCRC(const QByteArray& bytes,
     return 0;
   }
 
-  model_t model;
+  model_t local_model;
 
-  updateModel(width, poly, refin, refout, 0, 0, model);
-  ::process_model(&model);
+  updateModel(width, poly, refin, refout, 0, 0, local_model);
+  ::process_model(&local_model);
 
   word_t crcval = 0;
 
   if (bytes.size() <= 256)
   {
-    crcval = ::crc_bitwise(&model, 0, nullptr, 0);
-    crcval = ::crc_bitwise(&model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
+    crcval = ::crc_bitwise(&local_model, 0, nullptr, 0);
+    crcval = ::crc_bitwise(&local_model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
   }
   else if (bytes.size() <= 256 * 8)
   {
-    ::crc_table_bytewise(&model);
-    crcval = ::crc_bytewise(&model, 0, nullptr, 0);
-    crcval = ::crc_bytewise(&model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
+    ::crc_table_bytewise(&local_model);
+    crcval = ::crc_bytewise(&local_model, 0, nullptr, 0);
+    crcval = ::crc_bytewise(&local_model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
   }
   else
   {
-    ::crc_table_bytewise(&model);
-    ::crc_table_wordwise(&model, QSysInfo::ByteOrder, WORDBITS);
-    crcval = ::crc_wordwise(&model, 0, nullptr, 0);
-    crcval = ::crc_wordwise(&model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
+    ::crc_table_bytewise(&local_model);
+    ::crc_table_wordwise(&local_model, QSysInfo::ByteOrder, WORDBITS);
+    crcval = ::crc_wordwise(&local_model, 0, nullptr, 0);
+    crcval = ::crc_wordwise(&local_model, crcval, bytes.constData(), static_cast<std::size_t>(bytes.size()));
   }
 
   return crcval;
@@ -1891,7 +1891,8 @@ CrcSolver::calculateTnI64(model_t* model, qint64 len)
   }
 
   ::process_model(model);
-  ::crc_table_bytewise(model);  
+  ::crc_table_bytewise(model);
+
   quint64 tni_val = model->init;
   quint64 msbmask = Q_UINT64_C(1) << (model->width - 1);
   quint64 crcmask = ((msbmask - 1) << 1) | 1;
