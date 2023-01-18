@@ -51,27 +51,7 @@ typedef struct
 class CrcReverseSolver
 {
 public:
-  int                width;
-  uint64_t           polynomial;
-  uint64_t           xorIn;
-  uint64_t           xorOut;
-  bool               reflectIn;
-  bool               reflectOut;
-  std::set<uint64_t> xorInCandidates;
-
-private:
-  bool             xorInUpdated = false;
-  bool             xorOutUpdated = false;
-  uint64_t         crcmask;
-  uint64_t         msbmask;
-  uint64_t         crctab[256];
-  uint64_t*        free_variables;
-  std::vector<int> free_rows;
-  int              free_variables_counter;
-  uint64_t*        candicate_mats;
-
-public:
-  CrcReverseSolver();
+  CrcReverseSolver() = default;
   ~CrcReverseSolver();
   CrcReverseSolver(int      order_val,
                    uint64_t polynom_val,
@@ -81,48 +61,61 @@ public:
                    int      refout_val);
 
   CrcReverseSolver(const CrcSearchParams& search_param);
-
-  // uint64_t    Reflect(uint64_t crc, int bitnum);
-  uint64_t        swap(uint64_t x);
-  void            generate_crc_table();
-  void            updateXorInValue(uint64_t val);
-  void            updateXorOutValue(uint64_t val);
-  uint64_t        calculateHomogeneousCrc(uint8_t* p, uint64_t len);
-  uint64_t        crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out);
-  uint64_t        calculateCrcValue(uint8_t* p, uint64_t len);
-  uint64_t        crctablefast(uint8_t* p, uint64_t len);
-  uint64_t        calculateTnI_Value(uint8_t* p, uint64_t len);
-  uint64_t        calculateTnIValueWithXorIn(uint64_t len, uint64_t xor_in);
-
-  void            calculateInit();
-  void            fillMatrixCol(uint64_t* mat, int rows, int cols, int mcol, uint64_t val);
-
-  static void     dumpMatrix(uint64_t* mat, int rows, int cols);
-
-  void            forwardElim(uint64_t* mat, int rows, int cols);
-  void            backSub(uint64_t* mat, int rows, int cols);
-  void            gaussianElimination(uint64_t* mat, int rows, int cols);
-  void            swap_row(uint64_t* mat, int rows, int cols, int i, int j);
-  void            xor_row(uint64_t* mat, int rows, int cols, int from, int to);
-  uint64_t        array2Hex(uint64_t* array, int length);
-  uint64_t        calculateT3(char* in_data, int len);
-  void            calculateTnMatrix3(uint64_t* mat, int rows, int cols, int len);
-  uint64_t        calculateTWithInit(int len, uint64_t init);
-
-  static uint64_t Reflect(uint64_t crc, int bitnum);
+  void     run();
+  uint64_t calculateCrcValue(uint8_t* p, uint64_t len);
+  uint64_t crcbitbybitfast(uint8_t* p, uint64_t len);
 
 private:
-  int verifyParams();
+  uint64_t    swap(uint64_t x);
+  void        generate_crc_table();
+  void        updateXorInValue(uint64_t val);
+  void        updateXorOutValue(uint64_t val);
+  uint64_t    calculateHomogeneousCrc(uint8_t* p, uint64_t len);
+  uint64_t    calculateHomogeneousCrcBitByBit(uint8_t* p, uint64_t len);
+  uint64_t    crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out);
+  uint64_t    crctablefast(uint8_t* p, uint64_t len);
+  uint64_t    calculateTnI_Value(uint8_t* p, uint64_t len);
+  uint64_t    calculateTnIValueWithXorIn(uint64_t len, uint64_t xor_in);
+  uint64_t    calculateTnIValueWithXorInBitbyBit(uint64_t len, uint64_t xor_in);
+  uint64_t    crcbitbybitfastWithXorInXorOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out);
+  void        fillMatrixCol(uint64_t* mat, int rows, int cols, int mcol, uint64_t val);
+
+  static void dumpMatrix(uint64_t* mat, int rows, int cols);
+
+  void        forwardElim(uint64_t* mat, int rows, int cols);
+  void        backSub(uint64_t* mat, int rows, int cols);
+  void        gaussianElimination(uint64_t* mat, int rows, int cols);
+  void        swap_row(uint64_t* mat, int rows, int cols, int i, int j);
+  void        xor_row(uint64_t* mat, int rows, int cols, int from, int to);
+  uint64_t    array2Hex(uint64_t* array, int length);
+  uint64_t    calculateT3(char* in_data, int len);
+  void        calculateTnMatrix3(uint64_t* mat, int rows, int cols, int len);
+  uint64_t    Reflect(uint64_t crc, int bitnum);
+
+private:
+  int                width;
+  uint64_t           polynomial;
+  uint64_t           xorIn;
+  uint64_t           xorOut;
+  bool               reflectIn;
+  bool               reflectOut;
+  std::set<uint64_t> xorInCandidates;
+  CrcSearchParams    searchParams;
+  bool               xorInUpdated = false;
+  bool               xorOutUpdated = false;
+  uint64_t           crcmask;
+  uint64_t           msbmask;
+  uint64_t           crctab[256];
+  uint64_t*          free_variables;
+  std::vector<int>   free_rows;
+  int                free_variables_counter;
+  // uint64_t*          candicate_mats;
 }; // class CrcReverseSolver
 
 
-CrcReverseSolver::CrcReverseSolver()
-{
-}
-
-
 CrcReverseSolver::CrcReverseSolver(const CrcSearchParams& search_param)
-  : width(search_param.width)
+  : searchParams(search_param)
+  , width(search_param.width)
   , polynomial(search_param.polynomial)
   , xorIn(0)
   , xorOut(0)
@@ -233,6 +226,106 @@ CrcReverseSolver::~CrcReverseSolver()
 }
 
 
+void
+CrcReverseSolver::run()
+{
+  printf("string1 = \"%s\"\n", (char*)searchParams.data1);
+
+  uint64_t C1 = searchParams.crc1;
+
+  printf("     C1 = 0x%llX\n", C1);
+
+  uint64_t D1 = calculateHomogeneousCrcBitByBit(searchParams.data1, searchParams.data1_len);
+
+  printf("     D1 = 0x%llX\n", D1);
+
+  printf("string2 = \"%s\"\n", (char*)searchParams.data2);
+
+  uint64_t C2 = searchParams.crc2;
+
+  printf("     C2 = 0x%llX\n", C2);
+
+  uint64_t D2 = calculateHomogeneousCrcBitByBit(searchParams.data2, searchParams.data2_len);
+
+  printf("     D2 = 0x%llX\n", D2);
+
+  int rows = searchParams.width; // crc1c.width;
+  int cols = rows + 1;           // crc1c.width + 1;
+  // calculateCrcValue Tn Matrix for message 1
+  uint64_t* Tn1 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
+
+  memset(Tn1, 0, rows * cols * sizeof(uint64_t));
+  calculateTnMatrix3(Tn1, rows, cols, searchParams.data1_len);
+
+  // calculateCrcValue Tn Matrix for message 2
+  uint64_t* Tn2 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
+
+  memset(Tn2, 0, rows * cols * sizeof(uint64_t));
+  calculateTnMatrix3(Tn2, rows, cols, searchParams.data2_len);
+
+  uint64_t* M = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
+
+  memset(M, 0, rows * cols * sizeof(uint64_t));
+
+  // M = Tn1 ^ Tn2
+  for (int i = 0; i < rows; i++)
+  {
+    for (int j = 0; j < cols; j++)
+    {
+      M[i * cols + j] = Tn1[i * cols + j] ^ Tn2[i * cols + j];
+    }
+  }
+
+  uint64_t K = C1 ^ C2 ^ D1 ^ D2;
+
+  if (reflectOut)
+  {
+    K = Reflect(K, width);
+  }
+
+  fillMatrixCol(M, searchParams.width, searchParams.width + 1, searchParams.width, K);
+  gaussianElimination(M, rows, cols);
+
+  for (uint64_t init : xorInCandidates)
+  {
+    printf("checking init: 0x%llx ...\n", init);
+
+    // solver.updateXorInValue(init);
+    // uint64_t Tn2I = calculateTnIValueWithXorIn(searchParams.data2_len, init);
+    uint64_t Tn2I = calculateTnIValueWithXorInBitbyBit(searchParams.data2_len, init);
+
+    // printf("Tn2I = 0x%llX, Tn2I2 = 0x%llX\n", Tn2I, Tn2I2);
+
+    if (reflectIn)
+    {
+      init = Reflect(init, width);
+
+      auto final = C2 ^ D2 ^ Tn2I;
+
+      //printf("reflected init: 0x%llX    final: 0x%llx\n", init, final);
+
+      if (reflectOut)
+      {
+        final = Reflect(final, width);
+        printf("reflected init: 0x%llX   reflected final: 0x%llx\n", init, final);
+      }
+    }
+    else
+    {
+      auto final = C2 ^ D2 ^ Tn2I;
+
+      //printf("init: 0x%llX    final: 0x%llx\n", init, final);
+
+      if (reflectOut)
+      {
+        final = Reflect(final, width);
+        printf("init: 0x%llX   reflected final: 0x%llx\n", init, final);
+      }
+    }
+  }
+}
+
+
 uint64_t
 CrcReverseSolver::swap(uint64_t x)
 {
@@ -322,6 +415,7 @@ CrcReverseSolver::updateXorOutValue(uint64_t val)
 }
 
 
+#if 1
 uint64_t
 CrcReverseSolver::crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out)
 {
@@ -407,16 +501,14 @@ CrcReverseSolver::crctablefast(uint8_t* p, uint64_t len)
 } // CrcReverseSolver::crctablefast
 
 
+#endif
 void
 CrcReverseSolver::calculateTnMatrix3(uint64_t* mat, int rows, int cols, int len)
 {
-// uint64_t reg = crcinit_direct;
-
   for (int k = 0; k < width; k++)
   {
     uint64_t reg = ((uint64_t)1 << k);
 
-    // printf("init: k = %d,reg = 0x%llX\n",k,reg);
     for (int j = 0; j < len; j++)
     {
       char octet = 0;
@@ -446,20 +538,9 @@ CrcReverseSolver::calculateTnMatrix3(uint64_t* mat, int rows, int cols, int len)
       reg &= crcmask;
     }
 
-    // printf("reg = 0x%llX\n",reg);
-    if (0 /*reflectOut*/)
-    {
-      reg = Reflect(reg, width);
-      // printf("reflected reg = 0x%llX\n",reg);
-    }
-
-    // printf("final: k = %d,reg = 0x%llX\n",k,reg);
     fillMatrixCol(mat, rows, cols, k, reg);
-    // dumpMatrix(mat,rows,cols);
   }
-
-  // dumpMatrix(mat,rows,cols);
-} // CrcReverseSolver::calculateTnMatrix3
+}
 
 
 uint64_t
@@ -513,6 +594,7 @@ CrcReverseSolver::calculateT3(char* in_data, int len)
 } // CrcReverseSolver::calculateT3
 
 
+#if 1
 uint64_t
 CrcReverseSolver::calculateHomogeneousCrc(uint8_t* p, uint64_t len)
 {
@@ -520,10 +602,64 @@ CrcReverseSolver::calculateHomogeneousCrc(uint8_t* p, uint64_t len)
 }
 
 
+#endif
+
+uint64_t
+CrcReverseSolver::calculateHomogeneousCrcBitByBit(uint8_t* p, uint64_t len)
+{
+  return crcbitbybitfastWithXorInXorOut((uint8_t*)p, len, (uint64_t)0, (uint64_t)0);
+}
+
+
+#if 1
 uint64_t
 CrcReverseSolver::calculateCrcValue(uint8_t* p, uint64_t len)
 {
   return crctablefast((uint8_t*)p, len);
+}
+
+
+#endif
+
+uint64_t
+CrcReverseSolver::calculateTnIValueWithXorInBitbyBit(uint64_t len, uint64_t xor_in)
+{
+  uint64_t i, j, c, bit;
+  uint64_t crc = xor_in;
+
+  for (i = 0; i < len; i++)
+  {
+    c = (uint64_t)0;
+
+    if (reflectIn)
+    {
+      c = Reflect(c, 8);
+    }
+
+    for (j = 0x80; j; j >>= 1)
+    {
+      bit = crc & msbmask;
+      crc <<= 1;
+
+      if (c & j)
+      {
+        bit ^= msbmask;
+      }
+
+      if (bit)
+      {
+        crc ^= polynomial;
+      }
+    }
+  }
+
+  if (reflectOut)
+  {
+    crc = Reflect(crc, width);
+  }
+
+  crc &= crcmask;
+  return crc;
 }
 
 
@@ -576,7 +712,6 @@ CrcReverseSolver::calculateTnI_Value(uint8_t* p, uint64_t len)
     crc = Reflect(crc, width);
   }
 
-#if 1
   if (!reflectIn)
   {
     while (len--)
@@ -586,7 +721,6 @@ CrcReverseSolver::calculateTnI_Value(uint8_t* p, uint64_t len)
     }
   }
   else
-#endif
   {
     while (len--)
     {
@@ -596,7 +730,7 @@ CrcReverseSolver::calculateTnI_Value(uint8_t* p, uint64_t len)
   }
 
   return crc;
-} // CrcReverseSolver::calculateTnI_Value
+}
 
 
 void
@@ -861,6 +995,102 @@ CrcReverseSolver::gaussianElimination(uint64_t* mat, int rows, int cols) /* redu
 } // CrcReverseSolver::gaussianElimination
 
 
+uint64_t
+CrcReverseSolver::crcbitbybitfastWithXorInXorOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out)
+{
+  uint64_t i, j, c, bit;
+  uint64_t crc = xor_in;
+
+  for (i = 0; i < len; i++)
+  {
+    c = (uint64_t)*p++;
+
+    if (reflectIn)
+    {
+      c = Reflect(c, 8);
+    }
+
+    for (j = 0x80; j; j >>= 1)
+    {
+      bit = crc & msbmask;
+      crc <<= 1;
+
+      if (c & j)
+      {
+        bit ^= msbmask;
+      }
+
+      if (bit)
+      {
+        crc ^= polynomial;
+      }
+    }
+  }
+
+  if (reflectOut)
+  {
+    crc = Reflect(crc, width);
+  }
+
+  crc ^= xor_out;
+  crc &= crcmask;
+
+  return crc;
+}
+
+
+uint64_t
+CrcReverseSolver::crcbitbybitfast(uint8_t* p, uint64_t len)
+{
+  // fast bit by bit algorithm without augmented zero bytes.
+  // does not use lookup table, suited for polynom orders between 1...32.
+  if ((xorInUpdated == false) || (xorOutUpdated == false))
+  {
+    printf("you need update xorIn value before calling this function\n");
+    return 0;
+  }
+
+  uint64_t i, j, c, bit;
+  uint64_t crc = xorIn;
+
+  for (i = 0; i < len; i++)
+  {
+    c = (uint64_t)*p++;
+
+    if (reflectIn)
+    {
+      c = Reflect(c, 8);
+    }
+
+    for (j = 0x80; j; j >>= 1)
+    {
+      bit = crc & msbmask;
+      crc <<= 1;
+
+      if (c & j)
+      {
+        bit ^= msbmask;
+      }
+
+      if (bit)
+      {
+        crc ^= polynomial;
+      }
+    }
+  }
+
+  if (reflectOut)
+  {
+    crc = Reflect(crc, width);
+  }
+
+  crc ^= xorOut;
+  crc &= crcmask;
+
+  return crc;
+}
+
+
 // width=16 poly=0x1dcf init=0xffff reflectIn=false reflectOut=false xorout=0xffff check=0xa819 residue=0xe394 name="CrcReverseSolver-16/PROFIBUS"
 // width=16 poly=0x1021 init=0xb2aa reflectIn=true reflectOut=true xorout=0x0000 check=0x63d0 residue=0x0000 name="CrcReverseSolver-16/RIELLO"
 // width=24 poly=0x00065b init=0x555555 reflectIn=true reflectOut=true xorout=0x000000 check=0xc25a56 residue=0x000000 name="CrcReverseSolver-24/BLE"
@@ -886,169 +1116,27 @@ main()
   // crcbit(), crcbitfast(), crctable() and crctablefast(), see above.
   // parameters are at the top of this program.
   // Result will be printed on the console.
-#if 0
-  int width = 32;
-  uint64_t poly = 0x43118973;
-  uint64_t init = 0xE2345678;
-  uint64_t Final = 0x86543210;
-  int reflectIn = 1;
-  int reflectOut = 1;
-#endif
-
-  int width = 24;
-  uint64_t poly = 0x5d6dcb;
-  uint64_t init = 0xfedcba;
-  uint64_t Final = 0xabcdef;
-  int reflectIn = 0;
-  int reflectOut = 0;
+  int Width = 64;
+  uint64_t Poly = 0x42F0E1EBA9EA3693;
+  uint64_t Init = 0xFFFFFFFFFFFFFFFF;
+  uint64_t Final = 0xFFFFFFFFFFFFFFFF;
+  int RefIn = 1;
+  int RefOut = 1;
 
 
   printf("===================================\n");
-  printf("width  = %d\n", width);
-  printf("poly   = 0x%08llX\n", poly);
-  printf("init   = 0x%08llX\n", init);
+  printf("width  = %d\n", Width);
+  printf("poly   = 0x%08llX\n", Poly);
+  printf("init   = 0x%08llX\n", Init);
   printf("final  = 0x%08llX\n", Final);
-  printf("reflectIn  = %d\n", reflectIn);
-  printf("reflectOut = %d\n", reflectOut);
+  printf("reflectIn  = %d\n", RefIn);
+  printf("reflectOut = %d\n", RefOut);
   printf("===================================\n\n");
 
 
 // search for Init and Xors
 
-#if 0
-  // C1 can be retrieved from input data bytes
-
-#if 1
-  CrcReverseSolver crc1c(width, poly, init, Final, reflectIn, reflectOut);
-  uint64_t C1 = crc1c.calculateCrcValue((uint8_t*)string1, strlen((char*)string1));
-#else
-  uint64_t C1 = 0x79D6D4;
-#endif
-  printf("string1 = \"%s\"\n", string1);
-  printf("    C1 = 0x%llX\n", C1);
-
-
-  // D1 can be calculated based on known Poly
-  CrcReverseSolver crc1d(width, poly, 0x0, 0x0, reflectIn, reflectOut);
-  uint64_t D1 = crc1d.calculateCrcValue((uint8_t*)string1, strlen((char*)string1));
-  printf("    D1 = 0x%llX\n", D1);
-
-  // Tn1I is not required to caculate, just for verifying purpose
-  uint64_t Tn1I = crc1c.calculateTnI_Value((uint8_t*)string1, strlen((char*)string1));
-  printf("  Tn1I = 0x%llX\n", Tn1I);
-  printf("C1 = 0x%llX\n", C1);
-  printf("Tn1I ^ D1 ^ Final = 0x%llX\n\n", Tn1I ^ D1 ^ Final);
-
-#if 1
-  uint64_t Tn1I3 = crc1c.calculateT3((char*)string1, strlen((char*)string1));
-  printf("Tn1I3 = 0x%llX\n", Tn1I3);
-  printf("C1 = 0x%llX\n", C1);
-  printf("Tn1I3 ^ D1 ^ Final = 0x%llX\n\n", Tn1I3 ^ D1 ^ Final);
-#endif
-
-
-#if 1
-  // calculateCrcValue D1, Tn for a different length message
-#if 1
-  CrcReverseSolver crc2c(width, poly, init, Final, reflectIn, reflectOut);
-  uint64_t C2 = crc2c.calculateCrcValue((uint8_t*)string2, strlen((char*)string2));
-#else
-  uint64_t C2 = 0x341BE2;
-#endif
-  printf("string2 = \"%s\"\n", string2);
-  printf("    C2 = 0x%llX\n", C2);
-
-  CrcReverseSolver crc2d(width, poly, 0x0, 0x0, reflectIn, reflectOut);
-  uint64_t D2 = crc2d.calculateCrcValue((uint8_t*)string2, strlen((char*)string2));
-  printf("    D2 = 0x%llX\n", D2);
-
-  // Tn2I is not required to caculate, just for verification purpose
-  uint64_t Tn2I = crc2c.calculateTnI_Value((uint8_t*)string2, strlen((char*)string2));
-  printf("  Tn2I = 0x%llX\n", Tn2I);
-  printf("Tn2I ^ D2 ^ Final = 0x%llX\n\n", Tn2I ^ D2 ^ Final);
-
-#if 1
-  uint64_t Tn2I3 = crc2c.calculateT3((char*)string2, strlen((char*)string2));
-  printf("Tn2I3 = 0x%llX\n", Tn2I3);
-  printf("C2 = 0x%llX\n", C2);
-  printf("Tn2I3 ^ D2 ^ Final = 0x%llX\n\n", Tn2I3 ^ D2 ^ Final);
-#endif
-#endif // if 1
-
-
-#if 1
-  int rows = 24; // crc1c.width;
-  int cols = 25; // crc1c.width + 1;
-  // calculateCrcValue Tn Matrix for message 1
-  uint64_t* Tn1 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(Tn1, 0, rows * cols * sizeof(uint64_t));
-  crc1d.calculateTnMatrix3(Tn1, rows, cols, strlen((char*)string1));
-
-
-  // calculateCrcValue Tn Matrix for message 2
-  uint64_t* Tn2 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(Tn2, 0, rows * cols * sizeof(uint64_t));
-  crc2d.calculateTnMatrix3(Tn2, rows, cols, strlen((char*)string2));
-
-
-  uint64_t* M = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(M, 0, rows * cols * sizeof(uint64_t));
-
-  // M = Tn1 ^ Tn2
-  for (int i = 0; i < rows; i++)
-  {
-    for (int j = 0; j < cols; j++)
-    {
-      M[i * cols + j] = Tn1[i * cols + j] ^ Tn2[i * cols + j];
-    }
-  }
-
-  // CrcReverseSolver::dumpMatrix(M,rows,cols);
-
-  // printf("Tn1I ^ Tn2I = 0x%llX\n", Tn1I ^ Tn2I);
-
-  uint64_t K = C1 ^ C2 ^ D1 ^ D2;
-  // printf("K = C1 ^ C2 ^ D1 ^ D2 = 0x%llX\n", K);
-
-  // solve M * I = K
-  if (reflectOut)
-  {
-    K = CrcReverseSolver::Reflect(K, width);
-    // printf("Reflected K = 0x%llX\n",K);
-  }
-
-  crc1d.fillMatrixCol(M, crc1d.width, crc1d.width + 1, crc1d.width, K);
-  crc1d.gaussianElimination(M, rows, cols);
-
-  for (uint64_t init : crc1d.xorInCandidates)
-  {
-    if (reflectIn)
-    {
-      init = CrcReverseSolver::Reflect(init, width);
-
-      auto final = C2 ^ D2 ^ Tn2I;
-      printf("reflected init: 0x%llX   final: 0x%llx\n", init, final);
-
-      if (reflectOut)
-      {
-        final = CrcReverseSolver::Reflect(final, width);
-        printf("reflected init: 0x%llX   reflected final: 0x%llx\n", init, final);
-      }
-    }
-    else
-    {
-      auto final = C2 ^ D2 ^ Tn2I;
-      printf("init: 0x%llX   final: 0x%llx\n", init, final);
-
-      if (reflectOut)
-      {
-        final = CrcReverseSolver::Reflect(final, width);
-        printf("init: 0x%llX   reflected final: 0x%llx\n", init, final);
-      }
-    }
-  }
-#endif // if 1
-#else // if 1
+  // if 1
   // know parameters:
   // 1. input string and len
   // 2. crc value;
@@ -1057,105 +1145,28 @@ main()
   // 5. reflectIn
   // 6. reflectOut
 
+#if 1
   CrcSearchParams param;
   param.data1 = (uint8_t*)&string1[0];
   param.data1_len = strlen((char*)string1);
-  param.crc1 = 0xD21B3B;
+  param.crc1 = 0xD886;
 
   param.data2 = (uint8_t*)&string2[0];
   param.data2_len = strlen((char*)string2);
-  param.crc2 = 0x9FD60D;
+  param.crc2 = 0x1EC5;
 
-  param.width = 24;
-  param.polynomial = 0x5d6dcb;
-  param.reflectIn = false;
-  param.reflectOut = false;
+  param.width = 16;
+  param.polynomial = 0x1021;
+  param.reflectIn = true;
+  param.reflectOut = true;
 
   CrcReverseSolver solver(param);
-  printf("string1 = \"%s\"\n", string1);
-  uint64_t C1 = param.crc1;
-  printf("     C1 = 0x%llX\n", C1);
-  // D1 can be calculated based on known Poly
-  uint64_t D1 = solver.calculateHomogeneousCrc((uint8_t*)string1, strlen((char*)string1));
-  printf("     D1 = 0x%llX\n", D1);
-
-
-  printf("string2 = \"%s\"\n", string2);
-  uint64_t C2 = param.crc2;
-  printf("     C2 = 0x%llX\n", C2);
-  // D1 can be calculated based on known Poly
-  uint64_t D2 = solver.calculateHomogeneousCrc((uint8_t*)string2, strlen((char*)string2));
-  printf("     D2 = 0x%llX\n", D2);
-
-  int rows = param.width; // crc1c.width;
-  int cols = rows + 1;    // crc1c.width + 1;
-  // calculateCrcValue Tn Matrix for message 1
-  uint64_t* Tn1 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(Tn1, 0, rows * cols * sizeof(uint64_t));
-  solver.calculateTnMatrix3(Tn1, rows, cols, strlen((char*)string1));
-
-  // calculateCrcValue Tn Matrix for message 2
-  uint64_t* Tn2 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(Tn2, 0, rows * cols * sizeof(uint64_t));
-  solver.calculateTnMatrix3(Tn2, rows, cols, strlen((char*)string2));
-
-  uint64_t* M = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
-  memset(M, 0, rows * cols * sizeof(uint64_t));
-
-  // M = Tn1 ^ Tn2
-  for (int i = 0; i < rows; i++)
-  {
-    for (int j = 0; j < cols; j++)
-    {
-      M[i * cols + j] = Tn1[i * cols + j] ^ Tn2[i * cols + j];
-    }
-  }
-
-  uint64_t K = C1 ^ C2 ^ D1 ^ D2;
-
-  if (reflectOut)
-  {
-    K = CrcReverseSolver::Reflect(K, width);
-  }
-
-  solver.fillMatrixCol(M, param.width, param.width + 1, param.width, K);
-  solver.gaussianElimination(M, rows, cols);
-
-  for (uint64_t init : solver.xorInCandidates)
-  {
-    // solver.updateXorInValue(init);
-    uint64_t Tn2I = solver.calculateTnIValueWithXorIn(strlen((char*)string2), init);
-    uint64_t Tn1I = solver.calculateTnIValueWithXorIn(strlen((char*)string1), init);
-
-    if (reflectIn)
-    {
-      init = CrcReverseSolver::Reflect(init, width);
-      auto final = C2 ^ D2 ^ Tn2I;
-      auto final2 = C1 ^ D1 ^ Tn1I;
-      printf("reflected init: 0x%llX    final: 0x%llx\n", init, final);
-      printf("reflected init: 0x%llX   final2: 0x%llx\n", init, final2);
-
-      if (reflectOut)
-      {
-        final = CrcReverseSolver::Reflect(final, width);
-        printf("reflected init: 0x%llX   reflected final: 0x%llx\n", init, final);
-      }
-    }
-    else
-    {
-      auto final = C2 ^ D2 ^ Tn2I;
-      auto final2 = C1 ^ D1 ^ Tn1I;
-      printf("init: 0x%llX    final: 0x%llx\n", init, final);
-      printf("init: 0x%llX   final2: 0x%llx\n", init, final2);
-
-      if (reflectOut)
-      {
-        final = CrcReverseSolver::Reflect(final, width);
-        printf("init: 0x%llX   reflected final: 0x%llx\n", init, final);
-      }
-    }
-  }
+  solver.run();
+#else
+  CrcReverseSolver solver(Width, Poly, Init, Final, RefIn, RefOut);
+  auto crc1 = solver.calculateCrcValue((uint8_t*)string1, strlen((char*)string1));
+  auto crc2 = solver.crcbitbybitfast((uint8_t*)string1, strlen((char*)string1));
+  printf("crc1 = 0x%llX crc2 = 0x%llX \n", crc1, crc2);
 #endif
-
   return 0;
 } /* main */
