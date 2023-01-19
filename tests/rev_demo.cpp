@@ -290,6 +290,8 @@ CrcReverseSolver::run()
   {
     printf("checking init: 0x%llx ...\n", init);
 
+    uint64_t xor_val = 0;
+
     // solver.updateXorInValue(init);
     // uint64_t Tn2I = calculateTnIValueWithXorIn(searchParams.data2_len, init);
     uint64_t Tn2I = calculateTnIValueWithXorInBitbyBit(searchParams.data2_len, init);
@@ -300,28 +302,30 @@ CrcReverseSolver::run()
     {
       init = Reflect(init, width);
 
-      auto final = C2 ^ D2 ^ Tn2I;
+      xor_val = C2 ^ D2 ^ Tn2I;
 
-      //printf("reflected init: 0x%llX    final: 0x%llx\n", init, final);
+      // printf("reflected init: 0x%llX    final: 0x%llx\n", init, final);
 
       if (reflectOut)
       {
-        final = Reflect(final, width);
-        printf("reflected init: 0x%llX   reflected final: 0x%llx\n", init, final);
+        xor_val = Reflect(xor_val, width);
+        // printf("reflected init: 0x%llX   reflected final: 0x%llx\n", init, final);
       }
     }
     else
     {
-      auto final = C2 ^ D2 ^ Tn2I;
+      xor_val = C2 ^ D2 ^ Tn2I;
 
-      //printf("init: 0x%llX    final: 0x%llx\n", init, final);
+      // printf("init: 0x%llX    final: 0x%llx\n", init, final);
 
       if (reflectOut)
       {
-        final = Reflect(final, width);
-        printf("init: 0x%llX   reflected final: 0x%llx\n", init, final);
+        xor_val = Reflect(xor_val, width);
+        // printf("init: 0x%llX   reflected final: 0x%llx\n", init, final);
       }
     }
+
+    printf("xor out: 0x%llX\n", xor_val);
   }
 }
 
@@ -1149,14 +1153,14 @@ main()
   CrcSearchParams param;
   param.data1 = (uint8_t*)&string1[0];
   param.data1_len = strlen((char*)string1);
-  param.crc1 = 0xD886;
+  param.crc1 = 0x1B19498B;
 
   param.data2 = (uint8_t*)&string2[0];
   param.data2_len = strlen((char*)string2);
-  param.crc2 = 0x1EC5;
+  param.crc2 = 0x4E13995B;
 
-  param.width = 16;
-  param.polynomial = 0x1021;
+  param.width = 31;
+  param.polynomial = 0x04c11db7;
   param.reflectIn = true;
   param.reflectOut = true;
 
