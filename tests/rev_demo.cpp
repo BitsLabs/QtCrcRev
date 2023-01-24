@@ -52,7 +52,7 @@ class CrcReverseSolver
 {
 public:
   CrcReverseSolver() = default;
-  ~CrcReverseSolver();
+  ~CrcReverseSolver() = default;
   CrcReverseSolver(int      order_val,
                    uint64_t polynom_val,
                    uint64_t crcinit_val,
@@ -93,21 +93,21 @@ private:
   uint64_t    Reflect(uint64_t crc, int bitnum);
 
 private:
-  int                width;
-  uint64_t           polynomial;
-  uint64_t           xorIn;
-  uint64_t           xorOut;
-  bool               reflectIn;
-  bool               reflectOut;
-  std::set<uint64_t> xorInCandidates;
-  CrcSearchParams    searchParams;
-  bool               xorInUpdated = false;
-  bool               xorOutUpdated = false;
-  uint64_t           crcmask;
-  uint64_t           msbmask;
-  uint64_t           crctab[256];
-  uint64_t*          free_variables;
-  std::vector<int>   free_rows;
+  int                   width;
+  uint64_t              polynomial;
+  uint64_t              xorIn;
+  uint64_t              xorOut;
+  bool                  reflectIn;
+  bool                  reflectOut;
+  std::set<uint64_t>    xorInCandidates;
+  CrcSearchParams       searchParams;
+  bool                  xorInUpdated = false;
+  bool                  xorOutUpdated = false;
+  uint64_t              crcmask;
+  uint64_t              msbmask;
+  uint64_t              crctab[256];
+  std::vector<uint64_t> free_variables;
+  std::vector<int>      free_rows;
   // uint64_t*          candicate_mats;
 }; // class CrcReverseSolver
 
@@ -153,10 +153,7 @@ CrcReverseSolver::CrcReverseSolver(const CrcSearchParams& search_param)
     return;
   }
 
-  int var_size = width * sizeof(uint64_t);
-
-  free_variables = (uint64_t*)::operator new(var_size);
-  memset(free_variables, 0, width * sizeof(uint64_t));
+  free_variables.resize(width, 0);
   generate_crc_table();
 }
 
@@ -205,21 +202,8 @@ CrcReverseSolver::CrcReverseSolver(int      order_val,
     return;
   }
 
-  int var_size = width * sizeof(uint64_t);
-
-  free_variables = (uint64_t*)::operator new(var_size);
-  memset(free_variables, 0, width * sizeof(uint64_t));
+  free_variables.resize(width);
   generate_crc_table();
-}
-
-
-CrcReverseSolver::~CrcReverseSolver()
-{
-  if (free_variables)
-  {
-    delete free_variables;
-    free_variables = nullptr;
-  }
 }
 
 
@@ -298,15 +282,18 @@ CrcReverseSolver::run()
     {
       xor_in = Reflect(xor_in, width);
       xor_out = C2 ^ D2 ^ Tn2I;
+      printf("xor out(b): 0x%llX\n", xor_out);
 
       if (reflectOut)
       {
         xor_out = Reflect(xor_out, width);
+        printf("xor out(a): 0x%llX\n", xor_out);
       }
     }
     else
     {
       xor_out = C2 ^ D2 ^ Tn2I;
+      printf("xor out(b): 0x%llX\n", xor_out);
 
       if (reflectOut)
       {
@@ -314,7 +301,7 @@ CrcReverseSolver::run()
       }
     }
 
-    printf("xor out: 0x%llX\n", xor_out);
+    // printf("xor out(a): 0x%llX\n", xor_out);
   }
 }
 
@@ -779,9 +766,21 @@ CrcReverseSolver::array2Hex(const std::vector<uint64_t>& array, int length)
 
   for (int i = 0; i < length; i++)
   {
+    if ((i != 0) && (i % 4 == 0))
+    {
+      printf("\n");
+    }
+
+    printf("%d ", (int)array[i]);
+  }
+
+  printf("\n");
+
+  for (int i = 0; i < length; i++)
+  {
     if (array[i])
     {
-      result |= 1 << i;
+      result |= (uint64_t)1 << i;
       result &= crcmask;
     }
   }
@@ -1075,7 +1074,7 @@ CrcReverseSolver::crcbitbybitfast(uint8_t* p, uint64_t len)
 int
 main()
 {
-  const uint8_t string1[] = { "123456789ABCDEFGHIJLKUM" };
+  const uint8_t string1[] = { "123456789ABCDEFGHIJLKMN" };
   const uint8_t string2[] = { "123456789SSDFD" };
 
 // const uint8_t string3[] = { "234567890" };
@@ -1085,9 +1084,9 @@ main()
   // parameters are at the top of this program.
   // Result will be printed on the console.
   int Width = 64;
-  uint64_t Poly = 0x42F0E1EBA9EA3693;
-  uint64_t Init = 0xFFFFFFFFFFFFFFFF;
-  uint64_t Final = 0xFFFFFFFFFFFFFFFF;
+  uint64_t Poly = 0xad93d23594c935a9;
+  uint64_t Init = 0x1234566789A;
+  uint64_t Final = 0xABCDEF1234567890;
   int RefIn = 1;
   int RefOut = 1;
 
@@ -1102,6 +1101,12 @@ main()
   printf("===================================\n\n");
 
 
+  CrcReverseSolver solver1(Width, Poly, Init, Final, RefIn, RefOut);
+  auto crc1 = solver1.calculateCrcValue((uint8_t*)string1, strlen((char*)string1));
+  auto crc2 = solver1.calculateCrcValue((uint8_t*)string2, strlen((char*)string2));
+
+  printf("crc1 = 0x%llX crc2 = 0x%llX \n", crc1, crc2);
+
 // search for Init and Xors
 
   // if 1
@@ -1113,28 +1118,24 @@ main()
   // 5. reflectIn
   // 6. reflectOut
 
-#if 1
   CrcSearchParams param;
+
   param.data1 = (uint8_t*)&string1[0];
   param.data1_len = strlen((char*)string1);
-  param.crc1 = 0x1B19498B;
+  param.crc1 = crc1;
 
   param.data2 = (uint8_t*)&string2[0];
   param.data2_len = strlen((char*)string2);
-  param.crc2 = 0x4E13995B;
+  param.crc2 = crc2;
 
-  param.width = 31;
-  param.polynomial = 0x04c11db7;
-  param.reflectIn = true;
-  param.reflectOut = true;
+  param.width = Width;
+  param.polynomial = Poly;
+  param.reflectIn = RefIn;
+  param.reflectOut = RefOut;
 
   CrcReverseSolver solver(param);
+
   solver.run();
-#else
-  CrcReverseSolver solver(Width, Poly, Init, Final, RefIn, RefOut);
-  auto crc1 = solver.calculateCrcValue((uint8_t*)string1, strlen((char*)string1));
-  auto crc2 = solver.crcbitbybitfast((uint8_t*)string1, strlen((char*)string1));
-  printf("crc1 = 0x%llX crc2 = 0x%llX \n", crc1, crc2);
-#endif
+
   return 0;
 } /* main */
