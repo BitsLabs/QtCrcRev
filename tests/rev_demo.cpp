@@ -65,16 +65,17 @@ public:
   uint64_t calculateCrcValue(uint8_t* p, uint64_t len);
   uint64_t crcbitbybitfast(uint8_t* p, uint64_t len);
 
+  const std::vector<std::pair<uint64_t, uint64_t>>& getResults() const { return results; }
+
 private:
-  uint64_t    swap(uint64_t x);
-  void        generate_crc_table();
+  void        generateCrcTable();
   void        updateXorInValue(uint64_t val);
   void        updateXorOutValue(uint64_t val);
   uint64_t    calculateHomogeneousCrc(uint8_t* p, uint64_t len);
   uint64_t    calculateHomogeneousCrcBitByBit(uint8_t* p, uint64_t len);
   uint64_t    crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out);
   uint64_t    crctablefast(uint8_t* p, uint64_t len);
-  uint64_t    calculateTnI_Value(uint8_t* p, uint64_t len);
+  uint64_t    calculateTnIValue(uint8_t* p, uint64_t len);
   uint64_t    calculateTnIValueWithXorIn(uint64_t len, uint64_t xor_in);
   uint64_t    calculateTnIValueWithXorInBitbyBit(uint64_t len, uint64_t xor_in);
   uint64_t    crcbitbybitfastWithXorInXorOut(uint8_t* p, uint64_t len, uint64_t xor_in, uint64_t xor_out);
@@ -82,32 +83,33 @@ private:
 
   static void dumpMatrix(const std::vector<uint64_t>& matrix, int rows, int cols);
 
-  void        forwardElim(std::vector<uint64_t>& matrix, int rows, int cols);
-  void        backSub(std::vector<uint64_t>& matrix, int rows, int cols);
+  void        matrixForwardElimination(std::vector<uint64_t>& matrix, int rows, int cols);
+  void        matrixBackSubstitution(std::vector<uint64_t>& matrix, int rows, int cols);
   void        gaussianElimination(std::vector<uint64_t>& matrix, int rows, int cols);
-  void        swap_row(std::vector<uint64_t>& matrix, int rows, int cols, int i, int j);
-  void        xor_row(std::vector<uint64_t>& matrix, int rows, int cols, int from, int to);
+  void        maxtrixSwapRows(std::vector<uint64_t>& matrix, int rows, int cols, int i, int j);
+  void        matrixXorRows(std::vector<uint64_t>& matrix, int rows, int cols, int from, int to);
   uint64_t    array2Hex(const std::vector<uint64_t>& array, int length);
-  uint64_t    calculateT3(char* in_data, int len);
-  void        calculateTnMatrix3(std::vector<uint64_t>& matrix, int rows, int cols, int len);
-  uint64_t    Reflect(uint64_t crc, int bitnum);
+  void        calculateTnMatrix(std::vector<uint64_t>& matrix, int rows, int cols, int len);
+  uint64_t    reflect(uint64_t crc, int bitnum);
+  void        addResult(uint64_t xor_in, uint64_t xor_out);
 
 private:
-  int                   width;
-  uint64_t              polynomial;
-  uint64_t              xorIn;
-  uint64_t              xorOut;
-  bool                  reflectIn;
-  bool                  reflectOut;
-  std::set<uint64_t>    xorInCandidates;
-  CrcSearchParams       searchParams;
-  bool                  xorInUpdated = false;
-  bool                  xorOutUpdated = false;
-  uint64_t              crcmask;
-  uint64_t              msbmask;
-  uint64_t              crctab[256];
-  std::vector<uint64_t> free_variables;
-  std::vector<int>      free_rows;
+  int                                        width;
+  uint64_t                                   polynomial;
+  uint64_t                                   xorIn;
+  uint64_t                                   xorOut;
+  bool                                       reflectIn;
+  bool                                       reflectOut;
+  std::set<uint64_t>                         xorInCandidates;
+  std::vector<std::pair<uint64_t, uint64_t>> results;
+  CrcSearchParams                            searchParams;
+  bool                                       xorInUpdated = false;
+  bool                                       xorOutUpdated = false;
+  uint64_t                                   crcmask;
+  uint64_t                                   msbmask;
+  uint64_t                                   crctab[256];
+  std::vector<uint64_t>                      free_variables;
+  std::vector<int>                           free_rows;
   // uint64_t*          candicate_mats;
 }; // class CrcReverseSolver
 
@@ -154,7 +156,7 @@ CrcReverseSolver::CrcReverseSolver(const CrcSearchParams& search_param)
   }
 
   free_variables.resize(width, 0);
-  generate_crc_table();
+  generateCrcTable();
 }
 
 
@@ -203,7 +205,7 @@ CrcReverseSolver::CrcReverseSolver(int      order_val,
   }
 
   free_variables.resize(width);
-  generate_crc_table();
+  generateCrcTable();
 }
 
 
@@ -238,14 +240,14 @@ CrcReverseSolver::run()
   // memset(Tn1, 0, rows * cols * sizeof(uint64_t));
   std::vector<uint64_t> Tn1(rows * cols);
 
-  calculateTnMatrix3(Tn1, rows, cols, searchParams.data1_len);
+  calculateTnMatrix(Tn1, rows, cols, searchParams.data1_len);
 
   // calculateCrcValue Tn Matrix for message 2
   // uint64_t* Tn2 = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
   // memset(Tn2, 0, rows * cols * sizeof(uint64_t));
   std::vector<uint64_t> Tn2(rows * cols);
 
-  calculateTnMatrix3(Tn2, rows, cols, searchParams.data2_len);
+  calculateTnMatrix(Tn2, rows, cols, searchParams.data2_len);
 
   // uint64_t* M = (uint64_t*)::operator new(rows * cols * sizeof(uint64_t));
   std::vector<uint64_t> M(rows * cols);
@@ -265,7 +267,7 @@ CrcReverseSolver::run()
 
   if (reflectOut)
   {
-    K = Reflect(K, width);
+    K = reflect(K, width);
   }
 
   fillMatrixCol(M, searchParams.width, searchParams.width + 1, searchParams.width, K);
@@ -273,60 +275,18 @@ CrcReverseSolver::run()
 
   for (uint64_t xor_in : xorInCandidates)
   {
-    printf("checking xor_in: 0x%llx ...\n", xor_in);
-
-    uint64_t xor_out = 0;
+    // printf("checking xor_in: 0x%llx ...\n", xor_in);
     uint64_t Tn2I = calculateTnIValueWithXorInBitbyBit(searchParams.data2_len, xor_in);
+    uint64_t xor_out = C2 ^ D2 ^ Tn2I;
 
-    if (reflectIn)
-    {
-      xor_in = Reflect(xor_in, width);
-      xor_out = C2 ^ D2 ^ Tn2I;
-      printf("xor out(b): 0x%llX\n", xor_out);
-
-      if (reflectOut)
-      {
-        xor_out = Reflect(xor_out, width);
-        printf("xor out(a): 0x%llX\n", xor_out);
-      }
-    }
-    else
-    {
-      xor_out = C2 ^ D2 ^ Tn2I;
-      printf("xor out(b): 0x%llX\n", xor_out);
-
-      if (reflectOut)
-      {
-        xor_out = Reflect(xor_out, width);
-      }
-    }
-
-    // printf("xor out(a): 0x%llX\n", xor_out);
+    addResult(xor_in, xor_out);
+    // printf("Xin: 0x%llx, Xout: 0x%llX\n", xor_in, xor_out);
   }
 }
 
 
 uint64_t
-CrcReverseSolver::swap(uint64_t x)
-{
-  uint64_t y;
-  unsigned n = 7;
-
-  y = x & 0xff;
-
-  while (x >>= 8)
-  {
-    y <<= 8;
-    y |= x & 0xff;
-    n--;
-  }
-
-  return y << (n << 3);
-}
-
-
-uint64_t
-CrcReverseSolver::Reflect(uint64_t crc, int bitnum)
+CrcReverseSolver::reflect(uint64_t crc, int bitnum)
 {
   uint64_t res = crc & 0x01;
 
@@ -341,7 +301,7 @@ CrcReverseSolver::Reflect(uint64_t crc, int bitnum)
 
 
 void
-CrcReverseSolver::generate_crc_table()
+CrcReverseSolver::generateCrcTable()
 {
   int i, j;
   uint64_t bit, crc;
@@ -352,7 +312,7 @@ CrcReverseSolver::generate_crc_table()
 
     if (reflectIn)
     {
-      crc = Reflect(crc, 8);
+      crc = reflect(crc, 8);
     }
 
     crc <<= width - 8;
@@ -370,7 +330,7 @@ CrcReverseSolver::generate_crc_table()
 
     if (reflectIn)
     {
-      crc = Reflect(crc, width);
+      crc = reflect(crc, width);
     }
 
     crc &= crcmask;
@@ -406,7 +366,7 @@ CrcReverseSolver::crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xo
 
   if (reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   if (!reflectIn)
@@ -426,7 +386,7 @@ CrcReverseSolver::crctablefastWithXorInOut(uint8_t* p, uint64_t len, uint64_t xo
 
   if (reflectOut ^ reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   crc ^= xor_out;
@@ -451,7 +411,7 @@ CrcReverseSolver::crctablefast(uint8_t* p, uint64_t len)
 
   if (reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   if (!reflectIn)
@@ -471,7 +431,7 @@ CrcReverseSolver::crctablefast(uint8_t* p, uint64_t len)
 
   if (reflectOut ^ reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   crc ^= xorOut;
@@ -483,7 +443,7 @@ CrcReverseSolver::crctablefast(uint8_t* p, uint64_t len)
 
 #endif
 void
-CrcReverseSolver::calculateTnMatrix3(std::vector<uint64_t>& matrix, int rows, int cols, int len)
+CrcReverseSolver::calculateTnMatrix(std::vector<uint64_t>& matrix, int rows, int cols, int len)
 {
   for (int k = 0; k < width; k++)
   {
@@ -495,7 +455,7 @@ CrcReverseSolver::calculateTnMatrix3(std::vector<uint64_t>& matrix, int rows, in
 
       if (reflectIn)
       {
-        octet = Reflect(octet, 8);
+        octet = reflect(octet, 8);
       }
 
       for (int i = 0; i < 8; i++)
@@ -521,57 +481,6 @@ CrcReverseSolver::calculateTnMatrix3(std::vector<uint64_t>& matrix, int rows, in
     fillMatrixCol(matrix, rows, cols, k, reg);
   }
 }
-
-
-uint64_t
-CrcReverseSolver::calculateT3(char* in_data, int len)
-{
-  (void)in_data;
-
-  if (xorInUpdated == false)
-  {
-    printf("you need update xorIn first\n");
-    return 0;
-  }
-
-  uint64_t reg = xorIn;
-
-  for (int j = 0; j < len; j++)
-  {
-    char octet = 0;    // in_data[j];
-
-    if (reflectIn)
-    {
-      octet = Reflect(octet, 8);
-    }
-
-    for (int i = 0; i < 8; i++)
-    {
-      uint64_t topbit = reg & msbmask;
-
-      if (octet & (0x80 >> i))
-      {
-        topbit ^= msbmask;
-      }
-
-      reg <<= 1;
-
-      if (topbit)
-      {
-        reg ^= polynomial;
-      }
-    }
-
-    reg &= crcmask;
-  }
-
-  if (reflectOut)
-  {
-    reg = Reflect(reg, width);
-  }
-
-  return reg;
-} // CrcReverseSolver::calculateT3
 
 
 #if 1
@@ -613,7 +522,7 @@ CrcReverseSolver::calculateTnIValueWithXorInBitbyBit(uint64_t len, uint64_t xor_
 
     if (reflectIn)
     {
-      c = Reflect(c, 8);
+      c = reflect(c, 8);
     }
 
     for (j = 0x80; j; j >>= 1)
@@ -635,7 +544,7 @@ CrcReverseSolver::calculateTnIValueWithXorInBitbyBit(uint64_t len, uint64_t xor_
 
   if (reflectOut)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   crc &= crcmask;
@@ -650,7 +559,7 @@ CrcReverseSolver::calculateTnIValueWithXorIn(uint64_t len, uint64_t xor_in)
 
   if (reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   if (!reflectIn)
@@ -675,7 +584,7 @@ CrcReverseSolver::calculateTnIValueWithXorIn(uint64_t len, uint64_t xor_in)
 
 
 uint64_t
-CrcReverseSolver::calculateTnI_Value(uint8_t* p, uint64_t len)
+CrcReverseSolver::calculateTnIValue(uint8_t* p, uint64_t len)
 {
   (void)p;
 
@@ -689,7 +598,7 @@ CrcReverseSolver::calculateTnI_Value(uint8_t* p, uint64_t len)
 
   if (reflectIn)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   if (!reflectIn)
@@ -745,7 +654,7 @@ CrcReverseSolver::dumpMatrix(const std::vector<uint64_t>& matrix, int rows, int 
 
 
 void
-CrcReverseSolver::xor_row(std::vector<uint64_t>& matrix, int rows, int cols, int from, int to)
+CrcReverseSolver::matrixXorRows(std::vector<uint64_t>& matrix, int rows, int cols, int from, int to)
 {
   (void)rows;
 
@@ -764,6 +673,7 @@ CrcReverseSolver::array2Hex(const std::vector<uint64_t>& array, int length)
 {
   uint64_t result = 0;
 
+#if 0 // debug purpose
   for (int i = 0; i < length; i++)
   {
     if ((i != 0) && (i % 4 == 0))
@@ -773,8 +683,8 @@ CrcReverseSolver::array2Hex(const std::vector<uint64_t>& array, int length)
 
     printf("%d ", (int)array[i]);
   }
-
   printf("\n");
+#endif
 
   for (int i = 0; i < length; i++)
   {
@@ -791,7 +701,7 @@ CrcReverseSolver::array2Hex(const std::vector<uint64_t>& array, int length)
 
 // function for elemntary operation of swapping two rows
 void
-CrcReverseSolver::swap_row(std::vector<uint64_t>& matrix, int rows, int cols, int i, int j)
+CrcReverseSolver::maxtrixSwapRows(std::vector<uint64_t>& matrix, int rows, int cols, int i, int j)
 {
   (void)rows;
 
@@ -808,7 +718,7 @@ CrcReverseSolver::swap_row(std::vector<uint64_t>& matrix, int rows, int cols, in
 
 
 void
-CrcReverseSolver::forwardElim(std::vector<uint64_t>& matrix, int rows, int cols)
+CrcReverseSolver::matrixForwardElimination(std::vector<uint64_t>& matrix, int rows, int cols)
 {
   int cur_row = 0;
 
@@ -820,7 +730,7 @@ CrcReverseSolver::forwardElim(std::vector<uint64_t>& matrix, int rows, int cols)
       {
         if (cur_row != row)
         {
-          swap_row(matrix, rows, cols, row, cur_row);
+          maxtrixSwapRows(matrix, rows, cols, row, cur_row);
         }
 
         break;
@@ -839,17 +749,17 @@ CrcReverseSolver::forwardElim(std::vector<uint64_t>& matrix, int rows, int cols)
     {
       if (matrix[i * cols + row] == 1)
       {
-        xor_row(matrix, rows, cols, row, i);
+        matrixXorRows(matrix, rows, cols, row, i);
       }
     }
   }
 
   return;
-} // CrcReverseSolver::forwardElim
+} // CrcReverseSolver::matrixForwardElimination
 
 
 void
-CrcReverseSolver::backSub(std::vector<uint64_t>& matrix, int rows, int cols)
+CrcReverseSolver::matrixBackSubstitution(std::vector<uint64_t>& matrix, int rows, int cols)
 {
   // uint64_t* x = (uint64_t*)::operator new(rows * sizeof(uint64_t));   //
   std::vector<uint64_t> x(rows);
@@ -904,13 +814,13 @@ CrcReverseSolver::backSub(std::vector<uint64_t>& matrix, int rows, int cols)
   result &= crcmask;
   xorInCandidates.insert(result);
   // delete x;
-} // CrcReverseSolver::backSub
+} // CrcReverseSolver::matrixBackSubstitution
 
 
 void
 CrcReverseSolver::gaussianElimination(std::vector<uint64_t>& matrix, int rows, int cols) /* reduction into r.e.f. */
 {
-  forwardElim(matrix, rows, cols);
+  matrixForwardElimination(matrix, rows, cols);
 
 #if 1
   for (int i = 0; i < rows; i++)
@@ -944,21 +854,21 @@ CrcReverseSolver::gaussianElimination(std::vector<uint64_t>& matrix, int rows, i
       // delete t;
     }
 
-    backSub(t, rows, cols);
+    matrixBackSubstitution(t, rows, cols);
     // dumpMatrix(t,rows,cols);
     // printf("\n\n");
   }
 
-  printf("There are total %lu unique init values found\n", xorInCandidates.size());
+  // printf("There are total %lu unique init values found\n", xorInCandidates.size());
 
-  for (auto const& value: xorInCandidates)
-  {
-    printf("!!!! Finally found 0x%08llX :)\n", value);
-  }
+  // for (auto const& value: xorInCandidates)
+  // {
+  // printf("!!!! Finally found 0x%08llX :)\n", value);
+  // }
 
   /* get solution to system and print it using
      backward substitution */
-  // backSub(matrix, rows, cols);
+  // matrixBackSubstitution(matrix, rows, cols);
 } // CrcReverseSolver::gaussianElimination
 
 
@@ -974,7 +884,7 @@ CrcReverseSolver::crcbitbybitfastWithXorInXorOut(uint8_t* p, uint64_t len, uint6
 
     if (reflectIn)
     {
-      c = Reflect(c, 8);
+      c = reflect(c, 8);
     }
 
     for (j = 0x80; j; j >>= 1)
@@ -996,7 +906,7 @@ CrcReverseSolver::crcbitbybitfastWithXorInXorOut(uint8_t* p, uint64_t len, uint6
 
   if (reflectOut)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   crc ^= xor_out;
@@ -1026,7 +936,7 @@ CrcReverseSolver::crcbitbybitfast(uint8_t* p, uint64_t len)
 
     if (reflectIn)
     {
-      c = Reflect(c, 8);
+      c = reflect(c, 8);
     }
 
     for (j = 0x80; j; j >>= 1)
@@ -1048,13 +958,20 @@ CrcReverseSolver::crcbitbybitfast(uint8_t* p, uint64_t len)
 
   if (reflectOut)
   {
-    crc = Reflect(crc, width);
+    crc = reflect(crc, width);
   }
 
   crc ^= xorOut;
   crc &= crcmask;
 
   return crc;
+}
+
+
+void
+CrcReverseSolver::addResult(uint64_t xor_in, uint64_t xor_out)
+{
+  results.push_back(std::make_pair(xor_in, xor_out));
 }
 
 
@@ -1084,8 +1001,8 @@ main()
   // parameters are at the top of this program.
   // Result will be printed on the console.
   int Width = 64;
-  uint64_t Poly = 0xad93d23594c935a9;
-  uint64_t Init = 0x1234566789A;
+  uint64_t Poly = 0xad93d23594c935b5;
+  uint64_t Init = 0x1234566789ABCDEF;
   uint64_t Final = 0xABCDEF1234567890;
   int RefIn = 1;
   int RefOut = 1;
@@ -1136,6 +1053,13 @@ main()
   CrcReverseSolver solver(param);
 
   solver.run();
+
+  auto results = solver.getResults();
+
+  for (const auto& result : results)
+  {
+    printf("0x%llx 0x%llx\n", result.first, result.second);
+  }
 
   return 0;
 } /* main */
