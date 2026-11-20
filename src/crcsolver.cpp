@@ -30,6 +30,7 @@
 #include "constants.h"
 #include "logger.h"
 #include "common_defs.h"
+#include "crc_reveng.h"
 
 using uint128_t = boost::multiprecision::uint128_t;
 
@@ -191,240 +192,341 @@ CrcSolver::on_polySearchThreadStart()
 }
 
 
+namespace
+{
+// Samples with the CRC read from the last ceil(width/8) bytes in the given
+// byte order. Returns false if some value has bits above the CRC width
+// (possible when width is not a multiple of 8): that order cannot be right.
+bool
+buildSamples(const QList<QByteArray>&        data_list,
+             const int                       width,
+             const bool                      little_endian,
+             std::vector<crcreveng::Sample>& samples)
+{
+  int crc_bytes = (width + CHAR_BIT - 1) / CHAR_BIT;
+  quint64 mask = crcreveng::widthMask(width);
+
+  samples.clear();
+
+  for (const auto& full : data_list)
+  {
+    if (full.size() <= crc_bytes)
+    {
+      continue;
+    }
+
+    auto bytes = reinterpret_cast<const uint8_t*>(full.constData());
+    std::size_t data_len = std::size_t(full.size() - crc_bytes);
+    crcreveng::Sample sample;
+    quint64 crc = 0;
+
+    for (int i = 0; i < crc_bytes; i++)
+    {
+      int idx = little_endian ? (crc_bytes - 1 - i) : i;   // most significant first
+
+      crc = (crc << 8) | bytes[data_len + std::size_t(idx)];
+    }
+
+    if (crc & ~mask)
+    {
+      return false;
+    }
+
+    sample.data.assign(bytes, bytes + data_len);
+    sample.crc = crc;
+    samples.push_back(std::move(sample));
+  }
+
+  return !samples.empty();
+}
+
+
+// Use the catalogue entry (name and canonical init/xorout) when an
+// equivalent predefined algorithm reproduces every sample.
+CrcInputParams
+makeResultParams(const crcreveng::Model& model, const std::vector<crcreveng::Sample>& samples)
+{
+  for (const auto& algm : constants::kPredefinedCrcAlgorithms)
+  {
+    if ((algm.width != model.width) || (algm.poly_h != 0) || (algm.poly != model.poly) ||
+        (algm.refin != model.refin) || (algm.refout != model.refout) || (algm.init_h != 0) || (algm.xorout_h != 0))
+    {
+      continue;
+    }
+
+    crcreveng::Model known{ model.width, algm.poly, algm.init, algm.xorout, algm.refin, algm.refout };
+    bool all_match = true;
+
+    for (const auto& s : samples)
+    {
+      if (crcreveng::computeCrc(known, s.data.data(), s.data.size()) != s.crc)
+      {
+        all_match = false;
+        break;
+      }
+    }
+
+    if (all_match)
+    {
+      return algm;
+    }
+  }
+
+  static const QByteArray kCheckStr("123456789");
+  int nibbles = (model.width + 3) / 4;
+  CrcInputParams param{};
+
+  param.width = quint8(model.width);
+  param.refin = model.refin;
+  param.refout = model.refout;
+  param.poly = model.poly;
+  param.init = model.init;
+  param.xorout = model.xorout;
+  param.check = crcreveng::computeCrc(model,
+                                      reinterpret_cast<const uint8_t*>(kCheckStr.constData()),
+                                      std::size_t(kCheckStr.size()));
+  param.checkstr = QString::fromLatin1(kCheckStr);
+  param.name = QString("CRC-%1 poly=%2 init=%3 xorout=%4 refin=%5 refout=%6")
+                 .arg(model.width)
+                 .arg(model.poly, nibbles, 16, QChar('0'))
+                 .arg(model.init, nibbles, 16, QChar('0'))
+                 .arg(model.xorout, nibbles, 16, QChar('0'))
+                 .arg(model.refin ? "T" : "F")
+                 .arg(model.refout ? "T" : "F")
+                 .toUpper()
+                 .replace("POLY", "poly")
+                 .replace("INIT", "init")
+                 .replace("XOROUT", "xorout")
+                 .replace("REFIN", "refin")
+                 .replace("REFOUT", "refout");
+  return param;
+}
+} // namespace
+
+
 void
 CrcSolver::crcPolySearch(const CrcSearchParam& search_param)
 {
-  Q_UNUSED(search_param);
+  auto id = int(tag_ & 0xFF);
+  auto total_solvers = int(tag_ >> 8);
 
-  auto id = tag_ & 0xFF;
-  auto my_total_polys = tag_ >> 8;
-
-  // auto interrupted = false;
-
-  if ((myId_ != int(id)) || (state_ != CrcSolverState::kSTATE_READY))
+  if (myId_ != id)
   {
     return;
   }
 
+  // a new search always starts from scratch, whatever state a previous one left
   state_ = CrcSolverState::kSTATE_WORKING;
 
-  QList<CrcSearchResult> search_results;
+  const QString search_op_name = tr("Searching for CRC models ...");
+  const QString plan_op_name = tr("Analyzing data (factoring polynomials) ...");
+  int found = 0;
+  QString elapsed_time_str = "00:00:00";
+  QString total_time_str = "00:00:00";
+  QString remain_time_str = "00:00:00";
+  QElapsedTimer elapsed_timer;
+  QElapsedTimer refresh_timer;
+
+  elapsed_timer.start();
+  refresh_timer.start();
+
+  auto finish = [&]() {
+      if (myId_ == 0)
+      {
+        total_time_str = utils::secondsToDhms(quint64(elapsed_timer.elapsed()) / 1000);
+        emit updateMainWindowStatusBarMsgSig(tr("Search for CRC models completed"), 0);
+        emit updateWipGuiInfoSig(search_op_name, QString(tr("Found %1 matching CRC model(s)")).arg(found), 100.0f,
+                                 total_time_str, "00:00:00", total_time_str, CrcSolverState::kSTATE_READY);
+      }
+
+      state_ = CrcSolverState::kSTATE_READY;
+      emit cfSearchPolyCompletedSig();
+    };
+
+  // one sample set per byte order to search: [0] big-endian, [1] little-endian
+  std::vector<crcreveng::Sample> samples[2];
+  bool active[2] = { false, false };
+  int crc_bytes = (search_param.width + CHAR_BIT - 1) / CHAR_BIT;
+
+  for (int order = 0; order <= 1; order++)
+  {
+    bool wanted = (search_param.byteOrder == CrcByteOrder::Both) ||
+                  (search_param.byteOrder == (order ? CrcByteOrder::LittleEndian : CrcByteOrder::BigEndian));
+
+    // a 1-byte CRC reads the same either way: search it once, labelled as asked
+    if ((crc_bytes == 1) && (search_param.byteOrder == CrcByteOrder::Both) && (order == 1))
+    {
+      wanted = false;
+    }
+
+    active[order] = wanted && buildSamples(search_param.data, search_param.width, order == 1, samples[order]);
+  }
+
+  if (!active[0] && !active[1])
+  {
+    finish();
+    return;
+  }
+
+  auto should_stop = [&]() {
+      QCoreApplication::processEvents();   // delivers pause/resume requests
+
+      while (state_ == CrcSolverState::kSTATE_PAUSED)
+      {
+        if (QThread::currentThread()->isInterruptionRequested())
+        {
+          return true;
+        }
+
+        if (myId_ == 0)
+        {
+          emit updateMainWindowStatusBarMsgSig(tr("The search process is paused"), 0);
+        }
+
+        QThread::msleep(100);
+        QCoreApplication::processEvents();
+      }
+
+      return QThread::currentThread()->isInterruptionRequested() || (state_ != CrcSolverState::kSTATE_WORKING);
+    };
+
+  auto make_progress = [&](const QString& op_name) {
+      return [&, op_name](double fraction) {
+          if ((myId_ != 0) || (refresh_timer.elapsed() < 1000) || (fraction <= 0.0))
+          {
+            return;
+          }
+
+          qint64 elapsed_ms = elapsed_timer.elapsed();
+          auto duration_ms = qint64(double(elapsed_ms) / fraction);
+
+          elapsed_time_str = utils::secondsToDhms(quint64(elapsed_ms) / 1000);
+          total_time_str = utils::secondsToDhms(quint64(duration_ms) / 1000);
+          remain_time_str = utils::secondsToDhms(quint64(duration_ms - elapsed_ms) / 1000);
+
+          emit updateMainWindowStatusBarMsgSig(QString("%1 %2% completed").arg(op_name).arg(fraction * 100, 0, 'f', 2),
+                                               0);
+          emit updateWipGuiInfoSig(op_name, QString(tr("Found %1 matching CRC model(s)")).arg(found),
+                                   float(fraction * 100), elapsed_time_str, remain_time_str, total_time_str,
+                                   CrcSolverState::kSTATE_WORKING);
+          refresh_timer.restart();
+        };
+    };
+
+  // 1. factoring, done once over the whole range and shared by all solvers
+  auto shared = search_param.shared;
+  bool plan_ready = false;
+
+  if (!shared || (myId_ == 0))
+  {
+    if (!shared)
+    {
+      shared = std::make_shared<CrcSearchShared>();
+    }
+
+    if (myId_ == 0)
+    {
+      emit updateWipGuiInfoSig(plan_op_name, QString(), 0.0f, "00:00:00", "00:00:00", "00:00:00",
+                               CrcSolverState::kSTATE_WORKING);
+    }
+
+    crcreveng::Candidates candidates[2];
+    bool complete = true;
+    int plans = int(active[0]) + int(active[1]);
+    int planned = 0;
+
+    for (int order = 0; (order <= 1) && complete; order++)
+    {
+      if (!active[order])
+      {
+        continue;
+      }
+
+      crcreveng::SearchOptions plan_options;
+      auto progress = make_progress(plan_op_name);
+
+      plan_options.width = search_param.width;
+      plan_options.polyStart = search_param.polystart;
+      plan_options.polyEnd = search_param.polyend;
+      plan_options.shouldStop = should_stop;
+      plan_options.progress = [&, progress](double fraction) {
+          progress((planned + fraction) / plans);
+        };
+
+      candidates[order] = crcreveng::findCandidates(samples[order], plan_options);
+      complete = candidates[order].complete;
+      planned++;
+    }
+
+    QMutexLocker lock(&shared->mutex);
+
+    shared->candidates[0] = std::move(candidates[0]);
+    shared->candidates[1] = std::move(candidates[1]);
+    shared->done = complete;
+    shared->aborted = !shared->done;
+    plan_ready = shared->done;
+    shared->ready.wakeAll();
+  }
+  else
+  {
+    QMutexLocker lock(&shared->mutex);
+
+    while (!shared->done && !shared->aborted && !QThread::currentThread()->isInterruptionRequested())
+    {
+      shared->ready.wait(&shared->mutex, 200);
+    }
+
+    plan_ready = shared->done;
+  }
+
+  if (!plan_ready)
+  {
+    finish();
+    return;
+  }
+
+  // 2. evaluate the candidates / scan within this solver's slice of the range
   quint64 my_start_poly = 0;
   quint64 my_end_poly = 0;
 
-  calculateMyRange(search_param.polystart,
-                   search_param.polyend,
-                   int(id),
-                   int(my_total_polys),
-                   my_start_poly,
-                   my_end_poly);
+  calculateMyRange(search_param.polystart, search_param.polyend, id, total_solvers, my_start_poly, my_end_poly);
 
-#if 0
-  LOG_INFO(
-    "received signal to start search for poly on thread %p, id = %d, total = %d,tag = %x, start = %llX,end = %llX",
-    static_cast<void *>(QThread::currentThreadId()),
-    int(id),
-    int(my_total_polys),
-    (unsigned int)tag_,
-    my_start_poly,
-    my_end_poly);
-#endif
-
-  if ((my_start_poly == 0) || (my_end_poly == 0) || (my_start_poly >= my_end_poly))
+  // an empty slice is reported as (0, 0); a single-poly slice has start == end
+  if (((my_start_poly == 0) && (my_end_poly == 0)) || (my_end_poly < my_start_poly))
   {
-    emit cfSearchPolyCompletedSig();
+    finish();
     return;
   }
 
-  auto category = getDataCategory(search_param.data);
-  auto my_search_param = search_param;
-  my_search_param.polystart = my_start_poly;
-  my_search_param.polyend = my_end_poly;
-  QList<CrcSearchResult> results;
+  crcreveng::SearchOptions options;
 
-  switch (category)
+  options.width = search_param.width;
+  options.polyStart = my_start_poly;
+  options.polyEnd = my_end_poly;
+  options.shouldStop = should_stop;
+  options.progress = make_progress(search_op_name);
+
+  // candidates are immutable once done is set, so no lock is needed here
+  for (int order = 0; order <= 1; order++)
   {
-    case DataCategory::OneEntry:
-      results = handleOneEntryData(my_search_param);
-      break;
+    if (!active[order])
+    {
+      continue;
+    }
 
-    case DataCategory::TwoEntriesSameSize:
-      results = handleTwoEntriesSameSizeData(my_search_param);
-      break;
+    bool little_endian = (order == 1) || ((crc_bytes == 1) && (search_param.byteOrder == CrcByteOrder::LittleEndian));
 
-    case DataCategory::TwoEntriesDiffSize:
-      results = handleTwoEntriesDiffSizeData(my_search_param);
-      break;
+    crcreveng::search(samples[order], options, [&](const crcreveng::Model& model) {
+        auto param = makeResultParams(model, samples[order]);
 
-    case DataCategory::ThreeMoreEntriesDiffSize:
-      results = handleThreeMoreEntriesDiffSizeData(my_search_param);
-      break;
-
-    case DataCategory::ThreeMoreEntriesTwoSameSize:
-      results = handleThreeMoreEntriesTwoSameSizeData(my_search_param);
-      break;
-
-    default:
-      emit cfSearchPolyCompletedSig();
-      return;
+        found++;
+        LOG_INFO("found CRC model: %s (%s CRC)", param.name.toStdString().c_str(),
+                 little_endian ? "little-endian" : "big-endian");
+        emit cfSearchPolyNewPolySig(param, little_endian);
+      }, &shared->candidates[order]);
   }
 
-#if 0
-  auto crc1 = utils::extractCrcValue(search_param.data1, search_param.width);
-  auto crc2 = utils::extractCrcValue(search_param.data2, search_param.width);
-  auto crc_bytes = (search_param.width + 7) / 8;
-  auto data_bytes = search_param.data1.size() - crc_bytes;
-  auto total_polys = my_end_poly - my_start_poly;
-  auto curr_prog = 0.0;
-  qint64 elapsed_ms = 0;
-  qint64 duration_ms = 0;
-  QString elapsed_time_str;
-  QString total_time_str;
-  QString remain_time_str;
-  QElapsedTimer elapsedtimer;
-  QElapsedTimer refreshtimer;
-
-  elapsedtimer.start();
-  refreshtimer.start();
-
-#if 0
-  if (myId_ == 0)
-  {
-    emit updateMainWindowStatusBarMsgSig(tr("Searching for polynominals ..."), 0);
-    auto wip_extra_info = QString(tr(""));
-    auto wip_op_name = QString(tr("Searching for polynominals ..."));
-    emit updateWipGuiInfoSig(wip_op_name, wip_extra_info, 0.0, "00:00:01", "00:00:01", "00:00:01",
-                             CrcSolverState::kSTATE_WORKING);
-  }
-#endif
-  // check predefined algorithms first
-  auto data1 = QByteArray(search_param.data1.constData(), data_bytes);
-  auto data2 = QByteArray(search_param.data2.constData(), data_bytes);
-
-  if (myId_ == 0)
-  {
-    searchKnownAlgms(data1, data2, search_param.width, crc1, crc2);
-  }
-
-  //
-  // traverse all the polys one by one
-  //
-  QCoreApplication::processEvents();
-  QList<QPair<bool, bool>> reflect_options;
-  reflect_options.append(qMakePair(true, true));
-  reflect_options.append(qMakePair(true, false));
-  reflect_options.append(qMakePair(false, true));
-  reflect_options.append(qMakePair(false, false));
-  auto refin = false;
-  auto refout = false;
-
-  for (auto curr_poly = my_start_poly; curr_poly <= my_end_poly; curr_poly++)
-  {
-    // if stop request received during checking predefined algorithms,no need to continue
-    if (QThread::currentThread()->isInterruptionRequested())
-    {
-      LOG_INFO("thread %d interrupted", myId_);
-      break;
-    }
-
-    if (curr_poly & 0x01)
-    {
-      foreach(auto reflect_option, reflect_options)
-      {
-        refin = reflect_option.first;
-        refout = reflect_option.second;
-
-        quint64 tmp_crc1 = calcHomogeneousCRC(data1, curr_poly, search_param.width, refin, refout);
-        quint64 tmp_crc2 = calcHomogeneousCRC(data2, curr_poly, search_param.width, refin, refout);
-
-        if ((tmp_crc1 ^ tmp_crc2) == (crc1 ^ crc2))
-        {
-          LOG_INFO(">>>>>find poly candidate as 0x%llX, refin: %d, refout: %d", curr_poly, refin, refout);
-
-
-          auto name = QString("CRC-%1-%2")
-                        .arg(search_param.width, 2, 10, QChar('0'))
-                        .arg(curr_poly, (search_param.width + 3) / 4, 16, QChar('0')).toUpper();
-          auto wip_extra_info = QString(tr("find %1 match polynominals")).arg(search_results.size());
-          auto wip_op_name = QString(tr("Searching for polynominals ..."));
-          emit updateWipGuiInfoSig(wip_op_name, wip_extra_info, curr_prog * 100, elapsed_time_str, remain_time_str,
-                                   total_time_str, CrcSolverState::kSTATE_WORKING);
-        }
-      }
-    }
-
-    quint64 calculated = curr_poly - my_start_poly;
-    curr_prog = float(calculated) / float(total_polys);
-
-    if ((refreshtimer.elapsed() >= 1000) && (myId_ == 0))
-    {
-      elapsed_ms = elapsedtimer.elapsed();
-      duration_ms = qint64(elapsed_ms / curr_prog);
-      elapsed_time_str = utils::secondsToDhms(quint64(elapsed_ms) / 1000);
-      total_time_str = utils::secondsToDhms(quint64(duration_ms) / 1000);
-      remain_time_str = utils::secondsToDhms(quint64(duration_ms - elapsed_ms) / 1000);
-      QString status_msg = QString("Searching polynominal from 0x%1 to 0x%2, %3% completed")
-                             .arg(search_param.polystart, 0, 16)
-                             .arg(search_param.polyend, 0, 16)
-                             .arg(double(curr_prog) * 100, 0, 'f', 2);
-
-      emit updateMainWindowStatusBarMsgSig(status_msg, 0);
-
-      refreshtimer.restart();
-    }
-
-    while (state_ == CrcSolverState::kSTATE_PAUSED)
-    {
-      QCoreApplication::processEvents();
-
-      // this is to handle the stop request during the pause state
-      if (QThread::currentThread()->isInterruptionRequested())
-      {
-        interrupted = true;
-        state_ = CrcSolverState::kSTATE_READY;
-        break;
-      }
-
-      if (myId_ == 0)
-      {
-        auto wip_extra_info = QString("The search process is paused now");
-        auto wip_op_name = QString(tr("Searching for polynominals ..."));
-
-        emit updateWipGuiInfoSig(wip_op_name, wip_extra_info, curr_prog * 100, elapsed_time_str, remain_time_str,
-                                 total_time_str, CrcSolverState::kSTATE_PAUSED);
-        emit updateMainWindowStatusBarMsgSig(tr("The search process is paused"), 0);
-      }
-    }
-
-    // this is to handle the stop request received during pause state
-    if (interrupted == true)
-    {
-      break;
-    }
-
-    // this is to handle stop request during regular search process
-    if (QThread::currentThread()->isInterruptionRequested()
-        || (state_ != CrcSolverState::kSTATE_WORKING))
-    {
-      interrupted = true;
-      state_ = CrcSolverState::kSTATE_READY;
-      break;
-    }
-  }
-
-  if (myId_ == 0)
-  {
-    auto wip_extra_info = QString("Find total %1 matched polynominals").arg(search_results.size());
-    auto wip_op_name = QString(tr("Searching for polynominals ..."));
-
-    emit updateMainWindowStatusBarMsgSig(tr("Search for polynominal completed"), 0);
-    emit updateWipGuiInfoSig(wip_op_name, wip_extra_info, 1.0 * 100, total_time_str, "00:00:00", total_time_str,
-                             CrcSolverState::kSTATE_READY);
-  }
-
-  emit cfSearchPolyCompletedSig();
-  state_ = CrcSolverState::kSTATE_READY;
-#endif
+  finish();
 } // CrcSolver::crcPolySearch
 
 
@@ -743,18 +845,14 @@ CrcSolver::on_startCrcParamsSearch(const QByteArray& data1,
 void
 CrcSolver::on_pauseCrcSearch(bool paused)
 {
-  if (paused)
+  // a request can arrive after this solver finished its slice (or before the
+  // next search starts): an idle solver must stay ready
+  if ((state_ != CrcSolverState::kSTATE_WORKING) && (state_ != CrcSolverState::kSTATE_PAUSED))
   {
-    state_ = CrcSolverState::kSTATE_PAUSED;
-    // LOG_INFO("solver %d paused", myId_);
-  }
-  else
-  {
-    state_ = CrcSolverState::kSTATE_WORKING;
-    // LOG_INFO("solver %d working", myId_);
+    return;
   }
 
-  // LOG_INFO("%s:   m_pauseSearch = %d", __FUNCTION__, paused);
+  state_ = paused ? CrcSolverState::kSTATE_PAUSED : CrcSolverState::kSTATE_WORKING;
 }
 
 
@@ -2324,287 +2422,6 @@ CrcSolver::findPolyInResult(const quint64 poly, const QList<CrcSearchResult> &re
 }
 
 
-#if 0
-void
-CrcSolver::searchKnownAlgms(const QByteArray &      data1,
-                            const QByteArray &      data2,
-                            const quint64           crc_width,
-                            const quint64           crc1,
-                            const quint64           crc2,
-                            QList<CrcSearchResult> &results) const
-{
-  foreach(const auto &algorithm, constants::kPredefinedCrcAlgorithms)
-  {
-    QCoreApplication::processEvents();
-
-    if (algorithm.width == crc_width)
-    {
-      auto temp_crc1 = crc64(algorithm, data1);
-      auto temp_crc2 = crc64(algorithm, data2);
-
-      if ((crc2 == temp_crc2) && (crc1 == temp_crc1))
-      {
-        CrcSearchResult temp_result;
-
-        updateResultFromAlgorithm(algorithm, temp_result);
-        results.append(temp_result);
-      }
-    }
-  }
-}
-
-
-#endif
-
-DataCategory
-CrcSolver::getDataCategory(const QList<QByteArray>& data_list) const
-{
-  if (data_list.size() == 0)
-  {
-    return DataCategory::Invalid;
-  }
-
-  if (data_list.size() == 1)
-  {
-    return DataCategory::OneEntry;
-  }
-
-  if ((data_list.size() == 2) && (data_list[0].size() == data_list[1].size()))
-  {
-    return DataCategory::TwoEntriesSameSize;
-  }
-
-  if ((data_list.size() == 2) && (data_list[0].size() != data_list[1].size()))
-  {
-    return DataCategory::TwoEntriesDiffSize;
-  }
-
-  if ((data_list.size() >= 3) && (hasSameSizeData(data_list)))
-  {
-    return DataCategory::ThreeMoreEntriesTwoSameSize;
-  }
-
-  return DataCategory::ThreeMoreEntriesDiffSize;
-}
-
-
-bool
-CrcSolver::hasSameSizeData(const QList<QByteArray>& data_list) const
-{
-  QHash<int, int> data_size_hash;
-
-  foreach(const auto&data, data_list)
-  {
-    if (data_size_hash[data.size()] >= 1)
-    {
-      return true;
-    }
-
-    data_size_hash[data.size()] = 1;
-  }
-  return false;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::handleOneEntryData(const CrcSearchParam& search_param)
-{
-  QList<CrcSearchResult> results;
-  auto data_crc = extractDataCrc(search_param.data.constFirst(), search_param.width);
-
-  searchKnownAlgms(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  crc64ForceSearch(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  return results;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::handleTwoEntriesDiffSizeData(const CrcSearchParam& search_param)
-{
-  QList<CrcSearchResult> results;
-  auto data_crc_0 = extractDataCrc(search_param.data[0], search_param.width);
-  auto data_crc_1 = extractDataCrc(search_param.data[1], search_param.width);
-
-
-  searchKnownAlgms(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  crc64ForceSearch(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  return results;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::handleTwoEntriesSameSizeData(const CrcSearchParam& search_param)
-{
-  QList<CrcSearchResult> results;
-
-  searchKnownAlgms(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  crc64ForceSearch(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  return results;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::handleThreeMoreEntriesDiffSizeData(const CrcSearchParam& search_param)
-{
-  QList<CrcSearchResult> results;
-
-  searchKnownAlgms(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  crc64ForceSearch(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-  return results;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::handleThreeMoreEntriesTwoSameSizeData(const CrcSearchParam& search_param)
-{
-  QList<CrcSearchResult> results;
-
-  searchKnownAlgms(search_param.polystart, search_param.polyend, search_param.width, search_param.data, results);
-
-  auto sorted_data_list = search_param.data;
-
-  sortDatalist(sorted_data_list);
-
-  auto two_same_size_data = removeFirstTwoSameSizeData(sorted_data_list);
-  auto first_diff_size_data = removeFirstDiffSizeData(sorted_data_list);
-
-  sorted_data_list.squeeze();
-
-  return results;
-}
-
-
-QList<CrcSearchResult>
-CrcSolver::crc64ForceSearch(const quint64            poly_start,
-                            const quint64            poly_end,
-                            const int                width,
-                            const QList<QByteArray>& sorted_data_list,
-                            QList<CrcSearchResult> & results) const
-{
-#if 0
-  LOG_INFO("thread %d starts to force search from poly 0x%llX to 0x%llX in %d data entries",
-           int(myId_),
-           poly_start,
-           poly_end,
-           int(sorted_data_list.size()));
-  dumpDatalist(sorted_data_list);
-#endif
-  auto reflect_options = genReflectOptions();
-  auto xin_xout_options = genXinXoutOptions(width);
-
-  foreach(const auto& reflect, reflect_options)
-  {
-    foreach(const auto& xinxout, xin_xout_options)
-    {
-      for (auto poly = poly_start; poly <= poly_end; poly++)
-      {
-        model_t model;
-
-        updateModel(width, poly, reflect.first, reflect.second, xinxout.first, xinxout.second, model);
-
-        if ((sorted_data_list.size() == 1))
-        {
-          auto data_crc = extractDataCrc(sorted_data_list.constFirst(), width);
-
-          if (crc64(const_cast<model_t&>(model), data_crc.first.constData()) == data_crc.second)
-          {
-            CrcSearchResult result;
-
-            updateResultFromModel(model, result);
-            updateSearchResults(result, results);
-            dumpCrcSearchResult(result);
-          }
-        }
-        else
-        {
-          auto data_crc = extractDataCrc(sorted_data_list.constFirst(), width);
-
-          if (crc64(const_cast<model_t&>(model), data_crc.first) == data_crc.second)
-          {
-            bool match_all = true;
-
-            for (int idx = 1; idx < sorted_data_list.size(); idx++)
-            {
-              auto data_crc = extractDataCrc(sorted_data_list[idx], width);
-
-              if (crc64(const_cast<model_t&>(model), data_crc.first) != data_crc.second)
-              {
-                match_all = false;
-                break;
-              }
-            }
-
-            if (match_all)
-            {
-              CrcSearchResult result;
-
-              updateResultFromModel(model, result);
-              updateSearchResults(result, results);
-              dumpCrcSearchResult(result);
-            }
-          }
-        }
-      }
-    }
-  }
-  return results;
-}
-
-
-const ReflectOptions
-CrcSolver::genReflectOptions() const
-{
-  ReflectOptions reflect_options;
-
-  reflect_options.append(qMakePair(true, true));
-  reflect_options.append(qMakePair(true, false));
-  reflect_options.append(qMakePair(false, true));
-  reflect_options.append(qMakePair(false, false));
-  return reflect_options;
-}
-
-
-const XinXoutOptions
-CrcSolver::genXinXoutOptions(const int width) const
-{
-  XinXoutOptions in_out_options;
-
-  in_out_options.append(qMakePair(GEN_MASK64(width), GEN_MASK64(width)));
-  in_out_options.append(qMakePair(0, 0));
-  in_out_options.append(qMakePair(GEN_MASK64(width), 0));
-  in_out_options.append(qMakePair(0, GEN_MASK64(width)));
-  return in_out_options;
-}
-
-
-const QByteArray&
-CrcSolver::findShortestData(const QList<QByteArray> data_list)
-{
-  auto sorted_data_list = data_list;
-
-  sortDatalist(sorted_data_list);
-  return sorted_data_list.constFirst();
-}
-
-
-void
-CrcSolver::sortDatalist(QList<QByteArray>& data_list)
-{
-  auto sortRuleLamba = [] (const QByteArray& a1, const QByteArray& a2) ->bool
-  {
-    return a1.size() < a2.size();
-  };
-
-  std::sort(data_list.begin(), data_list.end(), sortRuleLamba);
-#if 0
-  foreach(const auto& data, data_list)
-  {
-    LOG_INFO("%d", int(data.size()));
-  }
-#endif
-}
-
-
 CrcDataValuePair
 CrcSolver::extractDataCrc(const QByteArray& full_data, const int crc_width) const
 {
@@ -2643,59 +2460,6 @@ CrcSolver::dumpDatalist(const QList<QByteArray> &data_list) const
 
 
 void
-CrcSolver::searchKnownAlgms(const quint64 poly_start, const quint64 poly_end, const int crc_width,
-                            const QList<QByteArray>& sorted_data_list, QList<CrcSearchResult>& results)
-{
-  foreach(const auto& algorithm, constants::kPredefinedCrcAlgorithms)
-  {
-    QCoreApplication::processEvents();
-
-    if ((algorithm.width == crc_width) && (algorithm.poly >= poly_start) && (algorithm.poly <= poly_end))
-    {
-      auto data_crc = extractDataCrc(sorted_data_list.constFirst(), crc_width);
-
-      if (crc64(algorithm, data_crc.first) == data_crc.second)
-      {
-        if (sorted_data_list.size() == 1)
-        {
-          CrcSearchResult result;
-
-          updateResultFromAlgorithm(algorithm, result);
-          updateSearchResults(result, results);
-          dumpCrcSearchResult(result);
-        }
-        else
-        {
-          // use this algorithm to verify other data
-          auto all_matched = true;
-
-          for (auto i = 1; i < sorted_data_list.size(); i++)
-          {
-            auto data_crc = extractDataCrc(sorted_data_list[i], crc_width);
-
-            if (crc64(algorithm, data_crc.first) != data_crc.second)
-            {
-              all_matched = false;
-              break;
-            }
-          }
-
-          if (all_matched == true)
-          {
-            CrcSearchResult result;
-
-            updateResultFromAlgorithm(algorithm, result);
-            updateSearchResults(result, results);
-            dumpCrcSearchResult(result);
-          }
-        }
-      }
-    }
-  }
-}
-
-
-void
 CrcSolver::updateModel(const int     width,
                        const quint64 poly,
                        const bool    ref,
@@ -2711,58 +2475,4 @@ CrcSolver::updateModel(const int     width,
   model.rev = rev;
   model.init = init;
   model.xorout = xout;
-}
-
-
-void
-CrcSolver::updateSearchResults(const CrcSearchResult &result, QList<CrcSearchResult> &known_results) const
-{
-  foreach(const auto& r, known_results)
-  {
-    if ((r.width == result.width) && (r.poly == result.poly) && (r.refin == result.refin) &&
-        (r.refout == result.refout) && (r.init == result.init) && (r.xorout == result.xorout))
-    {
-      continue;
-    }
-
-    known_results.append(result);
-  }
-}
-
-
-QList<QByteArray>
-CrcSolver::removeFirstTwoSameSizeData(QList<QByteArray>& sorted_data_list) const
-{
-  QList<QByteArray> list;
-
-  for (int i = 1; i < sorted_data_list.size(); i++)
-  {
-    if (sorted_data_list[i - 1].size() == sorted_data_list[i].size())
-    {
-      list = sorted_data_list.mid(i - 1, 2);
-      sorted_data_list.removeAt(i - 1);
-      sorted_data_list.removeAt(i);
-      break;
-    }
-  }
-
-  return list;
-}
-
-
-QByteArray
-CrcSolver::removeFirstDiffSizeData(QList<QByteArray> &sorted_data_list) const
-{
-  for (int i = 1; i < sorted_data_list.size(); i++)
-  {
-    if (sorted_data_list[i - 1].size() != sorted_data_list[i].size())
-    {
-      auto res = sorted_data_list[i - 1];
-
-      sorted_data_list.removeAt(i - 1);
-      return res;
-    }
-  }
-
-  return sorted_data_list.first();
 }

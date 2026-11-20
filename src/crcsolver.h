@@ -27,17 +27,43 @@
 #include <QMutex>
 #include <QBitArray>
 #include <QSet>
+#include <QWaitCondition>
+#include <memory>
 #include <boost/multiprecision/cpp_int.hpp>
 #include "model.h"
 #include "crc.h"
 #include "common_defs.h"
+#include "crc_reveng.h"
+
+// How the CRC value is stored in the last bytes of each data set
+enum class CrcByteOrder
+{
+  BigEndian    = 0,   // most significant byte first
+  LittleEndian = 1,   // least significant byte first
+  Both         = 2    // search both interpretations
+};
+
+
+// Factoring results shared by all search threads of one search: solver 0
+// computes them once, the other solvers wait for them.
+struct CrcSearchShared
+{
+  QMutex                mutex;
+  QWaitCondition        ready;
+  bool                  done = false;      // candidates are valid
+  bool                  aborted = false;   // stopped before completion
+  crcreveng::Candidates candidates[2];     // [0] big-endian, [1] little-endian CRC
+};
+
 
 struct CrcSearchParam
 {
-  QList<QByteArray> data;
-  int               width;
-  quint64           polystart;
-  quint64           polyend;
+  QList<QByteArray>                data;
+  int                              width = 0;
+  quint64                          polystart = 0;
+  quint64                          polyend = 0;
+  CrcByteOrder                     byteOrder = CrcByteOrder::BigEndian;
+  std::shared_ptr<CrcSearchShared> shared;
 };
 
 
@@ -78,10 +104,15 @@ struct CrcInputParams
       return true;
     }
 
-    return (this->width == c2.width) && (this->refin == c2.refin) && (this->refout == c2.refout) &&
-           (this->poly == c2.poly) && (this->poly_h == c2.poly_h) && (this->init == c2.init) &&
+    return (this->width == c2.width) &&
+           (this->refin == c2.refin) &&
+           (this->refout == c2.refout) &&
+           (this->poly == c2.poly) &&
+           (this->poly_h == c2.poly_h) &&
+           (this->init == c2.init) &&
            (this->init_h == c2.init_h) &&
-           (this->xorout == c2.xorout) && (this->xorout_h == c2.xorout_h);
+           (this->xorout == c2.xorout) &&
+           (this->xorout_h == c2.xorout_h);
   }
 };
 
@@ -108,19 +139,7 @@ enum class CrcMethod
 };
 
 
-enum class DataCategory
-{
-  Invalid                     = 0,
-  OneEntry                    = 1,
-  TwoEntriesDiffSize          = 2,
-  TwoEntriesSameSize          = 3,
-  ThreeMoreEntriesDiffSize    = 4,
-  ThreeMoreEntriesTwoSameSize = 5
-};
 
-
-using ReflectOptions = QList<QPair<bool, bool>>;
-using XinXoutOptions = QList<QPair<quint64, quint64>>;
 using CrcDataValuePair = QPair<QByteArray, quint64>;
 class CrcSolver final : public QObject
 {
@@ -200,7 +219,7 @@ signals:
   void updateProcessedBytesSig(qint64 processed_bytes, qint64 totalbytes);
   void cfSearchPolyCompletedSig();
   void cfSearchParamsDoneSig(int tag);
-  void cfSearchPolyNewPolySig(CrcInputParams params);
+  void cfSearchPolyNewPolySig(CrcInputParams params, bool littleEndianCrc);
   void cfSearchParamsNewParamSig(CrcInputParams param);
   void updateMainWindowStatusBarMsgSig(QString msg, int timeout);
   void updateWipGuiInfoSig(const QString &      op,
@@ -279,35 +298,12 @@ private:
   void                   gaussianElimination(QVector<quint64>& mat, int rows, int cols);
   quint64                crc64(const CrcInputParams& param, const QByteArray& data) const;
   quint64                crc64(const model_t& model, const QByteArray& data) const;
-  QList<CrcSearchResult> crc64ForceSearch(const quint64            poly_start,
-                                          const quint64            poly_end,
-                                          const int                width,
-                                          const QList<QByteArray>& data_list,
-                                          QList<CrcSearchResult> & results) const;
   void                   updateResultFromAlgorithm(const CrcInputParams& param, CrcSearchResult& result) const;
   void                   updateResultFromModel(const model_t& model, CrcSearchResult& result) const;
   bool                   findPolyInResult(const quint64 poly, const QList<CrcSearchResult>& results);
-  DataCategory           getDataCategory(const QList<QByteArray>& data_list) const;
-  bool                   hasSameSizeData(const QList<QByteArray>& data_list) const;
-  QList<CrcSearchResult> handleOneEntryData(const CrcSearchParam& search_param);
-  QList<CrcSearchResult> handleTwoEntriesDiffSizeData(const CrcSearchParam& search_param);
-  QList<CrcSearchResult> handleTwoEntriesSameSizeData(const CrcSearchParam& search_param);
-  QList<CrcSearchResult> handleThreeMoreEntriesDiffSizeData(const CrcSearchParam& search_param);
-  QList<CrcSearchResult> handleThreeMoreEntriesTwoSameSizeData(const CrcSearchParam& search_param);
-
-  const ReflectOptions   genReflectOptions() const;
-  const XinXoutOptions   genXinXoutOptions(const int width) const;
-  const QByteArray&      findShortestData(const QList<QByteArray> data_list);
-
-  void                   sortDatalist(QList<QByteArray>& data_list);
   CrcDataValuePair       extractDataCrc(const QByteArray& full_data, const int crc_width) const;
   void                   dumpCrcSearchResult(const CrcSearchResult& result) const;
   void                   dumpDatalist(const QList<QByteArray>& data_list) const;
-  void                   searchKnownAlgms(const quint64            poly_start,
-                                          const quint64            poly_end,
-                                          const int                crc_width,
-                                          const QList<QByteArray>& sorted_data_list,
-                                          QList<CrcSearchResult> & results);
   void updateModel(const int     width,
                    const quint64 poly,
                    const bool    ref,
@@ -315,8 +311,4 @@ private:
                    const quint64 init,
                    const quint64 xout,
                    model_t &     model) const;
-  void              updateSearchResults(const CrcSearchResult & result,
-                                        QList<CrcSearchResult>& known_results) const;
-  QList<QByteArray> removeFirstTwoSameSizeData(QList<QByteArray>& sorted_data_list) const;
-  QByteArray        removeFirstDiffSizeData(QList<QByteArray>& sorted_data_list) const;
 }; // class CrcSolver

@@ -15,23 +15,33 @@
 
 
 namespace {
-const QMap<QString, char> String2CharMap = {
-  { "0000", '0' }, { "0001", '1' }, { "0010", '2' }, { "0011", '3' }, { "0100", '4' }, { "0101", '5' }, { "0110", '6' },
-  { "0111", '7' }, { "1000", '8' }, { "1001", '9' }, { "1010", 'A' }, { "1011", 'B' }, { "1100", 'C' }, { "1101", 'D' },
-  { "1110", 'E' }, { "1111", 'F' }
+// Fast lookup tables for binary/hex conversions (O(1) array access instead of QMap)
+static constexpr const char BIN2HEX[16][5] = {
+  "0000", "0001", "0010", "0011", "0100", "0101", "0110", "0111",
+  "1000", "1001", "1010", "1011", "1100", "1101", "1110", "1111"
 };
 
-const QMap<char, QString> Char2StringMap = {
-  { 0x0, "0000" }, { 0x1, "0001" }, { 0x2, "0010" }, { 0x3, "0011" }, { 0x4, "0100" }, { 0x5, "0101" }, { 0x6, "0110" },
-  { 0x7, "0111" }, { 0x8, "1000" }, { 0x9, "1001" }, { 0xA, "1010" }, { 0xB, "1011" }, { 0xC, "1100" }, { 0xD, "1101" },
-  { 0xE, "1110" }, { 0xF, "1111" }
-};
+// Helper: Convert 4-char binary string to hex char
+inline char binStringToHexChar(const char* bin)
+{
+  int val = (bin[0] - '0') << 3 | (bin[1] - '0') << 2 | (bin[2] - '0') << 1 | (bin[3] - '0');
+  return "0123456789ABCDEF"[val];
+}
 
-const QMap<QChar, QString> Char2StringMap2 = {
-  { '0', "0000" }, { '1', "0001" }, { '2', "0010" }, { '3', "0011" }, { '4', "0100" }, { '5', "0101" }, { '6', "0110" },
-  { '7', "0111" }, { '8', "1000" }, { '9', "1001" }, { 'A', "1010" }, { 'B', "1011" }, { 'C', "1100" }, { 'D', "1101" },
-  { 'E', "1110" }, { 'F', "1111" }
-};
+// Helper: Convert hex digit to binary string
+inline const char* hexToBinString(char hex)
+{
+  if (hex >= '0' && hex <= '9') {
+    return BIN2HEX[hex - '0'];
+  }
+  if (hex >= 'A' && hex <= 'F') {
+    return BIN2HEX[hex - 'A' + 10];
+  }
+  if (hex >= 'a' && hex <= 'f') {
+    return BIN2HEX[hex - 'a' + 10];
+  }
+  return BIN2HEX[0]; // fallback
+}
 }
 
 
@@ -218,10 +228,12 @@ printBinary(quint64 a)
 bool
 hexString2Poly(const QString& polyStr, quint64& ph, quint64& pl)
 {
+  static const QRegularExpression HEX_PREFIX_RE("^(0x)?[0]*", QRegularExpression::CaseInsensitiveOption);
+
   QString polycp = polyStr;
 
   // remove the leading (0x|0X)00.... before we count for the bits
-  polycp.remove(QRegularExpression("^(0x)?[0]*", QRegularExpression::CaseInsensitiveOption));
+  polycp.remove(HEX_PREFIX_RE);
 
   // all the leading '0's will be removed.
   if (polycp.size() == 0)
@@ -362,7 +374,8 @@ polyNormal2Reversed128(const uint128_t& p, const quint8 w)
 uint128_t
 polyReversed2Normal128(const uint128_t& p, const quint8 w)
 {
-  Q_UNUSED(w) uint128_t npoly = 0;
+  Q_UNUSED(w);
+  uint128_t npoly = 0;
 
   quint8 order = 128;
   uint128_t highbit = static_cast<uint128_t>(1) << (order - 1);
@@ -558,7 +571,7 @@ uint128ToHexString(const uint128_t& data, const quint8 bits)
   if (ph)
   {
     /*INDENT_DISABLE*/
-    return QString("%1").arg(ph, nibbles-16, 16, QChar('0')).toUpper() +
+    return QString("%1").arg(ph, nibbles - 16, 16, QChar('0')).toUpper() +
            QString("%1").arg(pl, 16,    16, QChar('0')).toUpper();
     /*INDENT_ENABLE*/
   }
@@ -614,49 +627,48 @@ decompose128(const uint128_t& x, quint64& msb, quint64& lsb)
 void
 hexdump2(const QByteArray& iba, QByteArray& oba)
 {
-  int totallines;
-  int cpl = 16;   // characters per line
+  constexpr int CPL = 16;   // characters per line
+  const int totallines = (iba.size() + CPL - 1) / CPL;
+  char addrBuf[16];
+  char padBuf[48]; // Max padding: (16 - 1) * 3 = 45 bytes
 
-  totallines = (iba.size() + cpl - 1) / cpl;
+  oba.clear();
+  oba.reserve(totallines * 80); // Estimate 80 bytes per line
 
   QBuffer buffer(&oba);
-
   buffer.open(QIODevice::WriteOnly);
-
-  // QDataStream out(&buffer);
 
   for (int curline = 0; curline < totallines; ++curline)
   {
-    // print out the address
-    buffer.write(QString("  0x%1   ").arg(quint32(curline * cpl), 6, 16, QChar('0').toUpper()).toStdString().c_str());
+    // print out the address using snprintf (faster than QString)
+    snprintf(addrBuf, sizeof(addrBuf), "  0x%04X   ", curline * CPL);
+    buffer.write(addrBuf);
 
     // print out the hex
-    QByteArray temp = iba.mid(curline * cpl, cpl);
-
+    QByteArray temp = iba.mid(curline * CPL, CPL);
     buffer.write(temp.toHex(' ').toUpper());
 
     // append extra spaces if needed
-    if (temp.size() < 16)
+    if (temp.size() < CPL)
     {
-      QString s((16 - temp.size()) * 3, QChar(' '));
-
-      buffer.write(s.toStdString().c_str(), s.size());
+      int padCount = (CPL - temp.size()) * 3;
+      memset(padBuf, ' ', padCount);
+      buffer.write(padBuf, padCount);
     }
 
     buffer.write("    ");
 
-    // print out printable characters
+    // print out printable characters (direct char writes, no QString)
     for (int i = 0; i < temp.size(); i++)
     {
-      QChar qc = temp.at(i);
-
-      if ((qc < (QChar)0x20) || (qc > (QChar)0x7e))
+      unsigned char c = static_cast<unsigned char>(temp.at(i));
+      if (c < 0x20 || c > 0x7e)
       {
-        buffer.write(QString(".").toStdString().c_str());
+        buffer.write(".", 1);
       }
       else
       {
-        buffer.write(QString(qc).toStdString().c_str());
+        buffer.write(reinterpret_cast<const char*>(&c), 1);
       }
     }
 
@@ -812,28 +824,32 @@ reflect64(const quint64 a, const quint8 n)
 std::optional<QString>
 uint128ToDecString(const uint128_t& data)
 {
-  Q_UNUSED(data) return {};
+  Q_UNUSED(data);
+  return {};
 }
 
 
 std::optional<QString>
 uint128ToOctString(const uint128_t& data)
 {
-  Q_UNUSED(data) return {};
+  Q_UNUSED(data);
+  return {};
 }
 
 
 std::optional<QString>
 uint128ToBinString(const uint128_t& data)
 {
-  Q_UNUSED(data) return {};
+  Q_UNUSED(data);
+  return {};
 }
 
 
 QByteArray
 QByteArrayXor(const QByteArray& op1, const QByteArray& op2)
 {
-  Q_UNUSED(op1) return op2;
+  Q_UNUSED(op1);
+  return op2;
 }
 
 
@@ -849,7 +865,7 @@ AsciiString2BinaryStr(const QByteArray& ba)
 
   res.clear();
 
-  for (const auto& val: ba)
+  for (const auto& val : ba)
   {
     if ((val == '0') || (val == '1'))
     {
@@ -873,11 +889,11 @@ AsciiBinaryStr2HexStr(const QByteArray& ba)
   QByteArray res;
   int len = binStr.size();
 
+  res.reserve(len / 4);
+
   for (int i = 0; i < len; i += 4)
   {
-    QByteArray sub = binStr.mid(i, 4);
-
-    res.append(String2CharMap[QString(sub)]);
+    res.append(binStringToHexChar(binStr.constData() + i));
   }
 
   return res;
@@ -893,12 +909,13 @@ Bytes2BinaryStr(const QByteArray& ba)
   }
 
   QString res;
+  res.reserve(ba.size() * 9); // Each byte: 4 chars + space + 4 chars + space
 
   for (int i = 0; i < ba.size(); i++)
   {
-    res += Char2StringMap[(ba[i] & 0xF0) >> 4];
+    res += BIN2HEX[(ba[i] & 0xF0) >> 4];
     res += " ";
-    res += Char2StringMap[(ba[i] & 0x0F)];
+    res += BIN2HEX[ba[i] & 0x0F];
     res += " ";
   }
 
@@ -910,11 +927,15 @@ QString
 HexString2BinaryStr(const QString hexstr)
 {
   QString res;
-  QString upper = hexstr.toUpper();
+  int len = hexstr.size();
 
-  for (int i = 0; i < hexstr.size(); i++)
+  res.reserve(len * 5); // Each hex: 4 binary chars + space
+
+  for (int i = 0; i < len; i++)
   {
-    res += Char2StringMap2[upper.at(i)] + " ";
+    QChar c = hexstr.at(i);
+    res += hexToBinString(c.toLatin1());
+    res += " ";
   }
 
   return res.trimmed();

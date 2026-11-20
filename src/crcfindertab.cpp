@@ -2,6 +2,7 @@
 #include "crc_utils.h"
 #include "logger.h"
 #include <QThread>
+#include <algorithm>
 
 CrcFinderTab::CrcFinderTab()
   : threadsStatus_(0)
@@ -15,7 +16,10 @@ CrcFinderTab::CrcFinderTab()
     maxthreads = 4;
   }
 
-  for (int i = 0; i < maxthreads * 2; i++)
+  // threadsStatus_ keeps one bit per thread
+  int totalthreads = std::min(maxthreads * 2, 32);
+
+  for (int i = 0; i < totalthreads; i++)
   {
     QThread * t = new (std::nothrow) QThread;
     CrcSolver *solver = new (std::nothrow) CrcSolver;
@@ -124,6 +128,20 @@ void
 CrcFinderTab::setSearchPolyOnly(bool searchPolyOnly)
 {
   searchPolyOnly_ = searchPolyOnly;
+}
+
+
+CrcByteOrder
+CrcFinderTab::crcByteOrder() const
+{
+  return crcByteOrder_;
+}
+
+
+void
+CrcFinderTab::setCrcByteOrder(CrcByteOrder order)
+{
+  crcByteOrder_ = order;
 }
 
 
@@ -323,6 +341,8 @@ CrcFinderTab::updateCrcSearchParam()
   crcSearchParam_.width = crcWidth_;
   crcSearchParam_.polystart = crcPolyStart_;
   crcSearchParam_.polyend = crcPolyEnd_;
+  crcSearchParam_.byteOrder = crcByteOrder_;
+  crcSearchParam_.shared = std::make_shared<CrcSearchShared>();   // fresh per search
 }
 
 

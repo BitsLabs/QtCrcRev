@@ -216,7 +216,7 @@ private slots:
   void on_cfSearchAllRadioButton_toggled(bool checked);
   void on_cfSearchCompleted(int tag);
   void on_cfSearchParamsDone(int tag) const;
-  void on_cfSearchPolyNewPoly(CrcInputParams param);
+  void on_cfSearchPolyNewPoly(CrcInputParams param, bool littleEndianCrc);
   void on_cfSearchParamsNewParam(CrcInputParams param);
   void on_crcTabs_currentChanged(int index);
   void on_cfShowStatusPushButton_clicked();
@@ -239,9 +239,11 @@ private slots:
   void on_cfStopPushButton_clicked();
   void on_ccThreadFinished();
   void on_cfSearchThreadsFinished();
-  void on_cfResultComboBox_currentTextChanged(const QString& arg1);
+  void on_cfResultComboBox_currentIndexChanged(int index);
 
 signals:
+  // emitted when every CRC finder search thread has finished
+  void cfSearchFinishedSig(int found, bool stopped);
   void startCrcCalculationSig(const QString&    fileName,
                               const CrcDataType type,
                               const QByteArray& bytes,
@@ -281,6 +283,7 @@ private:
   Ui::MainWindow*       ui_;
   QClipboard*           clipboard_;
   QList<CrcInputParams> cfResults_;
+  QList<bool>           cfResultsLittleEndian_;   // CRC byte order of each result
   QMenu*                fileMenu_;
   QMenu*                recentFilesMenu_;
   QMenu*                helpMenu_;
@@ -292,4 +295,6 @@ private:
   CrcCalcTab            ccTab_;
   CrcFinderTab          cfTab_;
   bool                  m_cfShowResultsDialog;
+  bool                  cfPaused_ = false;          // CRC finder search is paused
+  bool                  cfStopRequested_ = false;   // CRC finder search was stopped
 }; // class MainWindow

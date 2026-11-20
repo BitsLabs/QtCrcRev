@@ -4,6 +4,13 @@ set(CMAKE_DISABLE_IN_SOURCE_BUILD ON)
 
 project(SumX C CXX)
 
+# An empty build type means no optimization at all, which makes the CRC finder
+# several times slower. Default to Release unless a type was given.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type (Debug, Release, RelWithDebInfo, MinSizeRel)" FORCE)
+    message(STATUS "No build type given, defaulting to ${CMAKE_BUILD_TYPE}")
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -184,6 +191,12 @@ elseif(APPLE)
     set(GUI_TYPE MACOSX_BUNDLE)
 endif()
 
+# keep the CRC reverse-engineering engine fast even in Debug builds
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/crc_reveng.cpp
+        PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
+
 # add target now
 add_executable(${PROJECT_NAME} ${GUI_TYPE}
     ${SRC_FILES}
@@ -203,4 +216,22 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 target_include_directories(${PROJECT_NAME} PRIVATE ${SUMX_INCLUDE_DIRECTORIES})
 #Link the executable to the Qt 5 widgets library.
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Core Qt6::Widgets Qt6::Concurrent spdlog::spdlog)
+
+# Headless integration test of the CRC finder GUI (not built by default):
+#   cmake --build <build-dir> --target cf_gui_test
+#   QT_QPA_PLATFORM=offscreen XDG_CONFIG_HOME=$(mktemp -d) <build-dir>/bin/cf_gui_test
+set(GUI_TEST_SRC_FILES ${SRC_FILES})
+list(FILTER GUI_TEST_SRC_FILES EXCLUDE REGEX ".*/src/main\\.cpp$")
+add_executable(cf_gui_test EXCLUDE_FROM_ALL
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/cf_gui_test.cpp
+    ${GUI_TEST_SRC_FILES}
+    ${HEADER_FILES}
+    ${QRC_FILES}
+    ${UIS_HDRS}
+    ${CRCANY_SRC_FILES}
+    ${CRCANY_HDR_FILES}
+)
+target_compile_definitions(cf_gui_test PRIVATE ${SUMX_COMPILE_DEFINITIONS})
+target_include_directories(cf_gui_test PRIVATE ${SUMX_INCLUDE_DIRECTORIES})
+target_link_libraries(cf_gui_test PRIVATE Qt6::Core Qt6::Widgets Qt6::Concurrent spdlog::spdlog)
 

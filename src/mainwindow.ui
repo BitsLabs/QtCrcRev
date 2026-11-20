@@ -987,6 +987,16 @@ QGroupBox::title {
                  <item row="3" column="1">
                   <widget class="QLineEdit" name="cfResultRefinValueLineEdit"/>
                  </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="cfResultByteOrderLabel">
+                   <property name="text">
+                    <string>CRC Byte Order:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1">
+                  <widget class="QLineEdit" name="cfResultByteOrderValueLineEdit"/>
+                 </item>
                 </layout>
                </item>
                <item row="0" column="1">
@@ -1511,6 +1521,38 @@ QGroupBox::title {
                    <item>
                     <property name="text">
                      <string>64</string>
+                    </property>
+                   </item>
+                  </widget>
+                 </item>
+                 <item row="0" column="2">
+                  <widget class="QLabel" name="cfByteOrderLabel">
+                   <property name="text">
+                    <string>CRC Byte Order:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="3">
+                  <widget class="QComboBox" name="cfByteOrderComboBox">
+                   <property name="toolTip">
+                    <string>How the CRC value is stored in the last bytes of each data set.
+Big-endian: most significant byte first (e.g. ...CB F4 39 26).
+Little-endian: least significant byte first (e.g. ...26 39 F4 CB).
+Try both: search both interpretations.</string>
+                   </property>
+                   <item>
+                    <property name="text">
+                     <string>Big-endian</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Little-endian</string>
+                    </property>
+                   </item>
+                   <item>
+                    <property name="text">
+                     <string>Try both</string>
                     </property>
                    </item>
                   </widget>

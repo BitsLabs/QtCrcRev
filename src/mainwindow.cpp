@@ -202,9 +202,7 @@ MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<AlgorithmNameMap>& 
 void
 MainWindow::closeEvent(QCloseEvent* event)
 {
-  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING) ||
-      (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_PAUSED) ||
-      (cfTab_.solvers()[0]->state() == CrcSolverState::kSTATE_WORKING))
+  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING) || (cfTab_.threadsStatus() != 0))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
@@ -222,6 +220,18 @@ MainWindow::closeEvent(QCloseEvent* event)
     {
       m_cfShowResultsDialog = false;
       writeSettings();
+
+      // stop the CRC finder threads before the window (and its solvers) go away
+      for (auto t : cfTab_.threads())
+      {
+        if (t && t->isRunning())
+        {
+          t->requestInterruption();
+          t->quit();
+          t->wait(5000);
+        }
+      }
+
       event->accept();
       cfTab_.wipDialog()->close();
     }

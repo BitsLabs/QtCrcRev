@@ -21,6 +21,8 @@ public:
   void                     setCrcPolyEnd(const quint64& end);
   bool                     searchPolyOnly() const;
   void                     setSearchPolyOnly(bool searchPolyOnly);
+  CrcByteOrder             crcByteOrder() const;
+  void                     setCrcByteOrder(CrcByteOrder order);
   ErrorCode                validateWidthStr(const QString& widthstr);
   ErrorCode                validateStartPolyStr(const QString& str, const int width);
   ErrorCode                validateEndPolyStr(const QString& str, const int width);
@@ -70,6 +72,7 @@ private:
   int                    crcWidth_;
   quint64                crcPolyStart_;
   quint64                crcPolyEnd_;
+  CrcByteOrder           crcByteOrder_ = CrcByteOrder::BigEndian;
   quint64                crcMask_;
   quint64                crcMsb_;
   QList<CrcSolver *>     solvers_;

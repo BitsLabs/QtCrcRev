@@ -1037,7 +1037,7 @@ CrcReverseSolver::backSub(uint64_t* mat, uint8_t rows, uint8_t cols)
    * first
    */
 
-  for (uint8_t i = rows - 1; i >= 0; i--)
+  for (int i = rows - 1; i >= 0; i--)
   {
     /* start with the RHS of the equation */
     x[i] = mat[i * cols + rows];
@@ -1129,7 +1129,7 @@ CrcReverseSolver::gaussianElimination(uint64_t* mat, uint8_t rows, uint8_t cols)
   for (auto const& value: final_init_result)
   {
     // if(value == 0x8765C3FF)
-    printf("!!!! Finally found 0x%08llX :)\n", value);
+    printf("!!!! Finally found 0x%08llX :)\n", (unsigned long long)value);
   }
 
   /* get solution to system and print it using
