@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Denali contributors
+
 // Native regression tests for the exact C ABI compiled to WebAssembly.
 
 #include "crc_reveng.h"

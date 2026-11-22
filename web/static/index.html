@@ -1,122 +1,345 @@
 <!doctype html>
 <html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CRC Calculator &amp; Reverse Engineer</title>
-  <meta name="description" content="CRC calculation and CRC model reverse engineering, running entirely in your browser via WebAssembly.">
-  <link rel="stylesheet" href="assets/app.css">
+  <meta name="description" content="Calculate CRCs (1–128 bit) and reverse-engineer CRC parameters from message/checksum samples. Runs entirely in your browser via WebAssembly.">
+  <link rel="stylesheet" href="assets/app.css?v=2">
 </head>
 <body>
 
-  <div class="denali-crc-app">
-    <noscript>This CRC tool requires JavaScript and WebAssembly.</noscript>
+  <header class="site-header">
+    <div class="container">
+      <div class="site-header__brand">
+        <h1>CRC Tools</h1>
+        <p class="site-header__tagline">Calculate and reverse-engineer CRC checksums — entirely in your browser.</p>
+      </div>
+      <span class="badge" title="All computation happens in your browser; nothing is uploaded">
+        <span class="badge__dot" aria-hidden="true"></span> 100% local · no data leaves this page
+      </span>
+    </div>
+  </header>
 
-    <section class="denali-panel" aria-labelledby="denali-calculator">
-      <h2 id="denali-calculator">CRC calculator</h2>
-      <form class="denali-calculator-form">
-        <div class="denali-grid">
-          <label>Preset
-            <select class="denali-preset"></select>
-          </label>
-          <label>Input format
-            <select class="denali-encoding">
-              <option value="text">UTF-8 text</option>
-              <option value="hex">Hex bytes</option>
-            </select>
-          </label>
-        </div>
-        <label>Input data
-          <textarea class="denali-input" rows="4">123456789</textarea>
-        </label>
-        <div class="denali-file-row">
-          <label>Or choose a local file
-            <input class="denali-file" type="file">
-          </label>
-          <button class="denali-clear-file" type="button">Use text instead</button>
-        </div>
-        <p class="denali-file-status" aria-live="polite"></p>
+  <main class="container">
+    <p class="intro">
+      A <strong>CRC</strong> (cyclic redundancy check) is a short checksum computed from a message, used to detect
+      accidental changes in data. The <strong>calculator</strong> tab checksums a message; the
+      <strong>reverse engineer</strong> tab recovers an unknown CRC's parameters from sample messages and their known
+      checksums.
+    </p>
 
-        <details class="denali-model-settings" open>
-          <summary>Rocksoft model parameters</summary>
-          <div class="denali-grid denali-model-grid">
-            <label>Width (bits)
-              <input class="denali-width" type="number" min="1" max="128" required>
-            </label>
-            <label>Polynomial (hex)
-              <input class="denali-poly" type="text" required spellcheck="false">
-            </label>
-            <label>Init (hex)
-              <input class="denali-init" type="text" required spellcheck="false">
-            </label>
-            <label>XorOut (hex)
-              <input class="denali-xorout" type="text" required spellcheck="false">
-            </label>
+    <div class="denali-crc-app">
+      <noscript>This CRC tool requires JavaScript and WebAssembly.</noscript>
+
+      <div class="denali-tabs" role="tablist" aria-label="CRC tools">
+        <button type="button" class="denali-tab is-active" role="tab" id="denali-tab-calc"
+                aria-selected="true" aria-controls="denali-panel-calc">CRC calculator</button>
+        <button type="button" class="denali-tab" role="tab" id="denali-tab-rev"
+                aria-selected="false" aria-controls="denali-panel-rev" tabindex="-1">Reverse engineer</button>
+      </div>
+
+      <section class="denali-panel" id="denali-panel-calc" role="tabpanel"
+               aria-labelledby="denali-tab-calc">
+        <h2>CRC calculator</h2>
+        <p class="denali-lead">Compute the checksum of a message using a standard preset or custom model parameters.</p>
+        <p class="denali-source">
+          Preset names and model parameters follow the
+          <a href="https://reveng.sourceforge.io/crc-catalogue/all.htm" target="_blank" rel="noopener noreferrer">CRC RevEng Catalogue</a>.
+        </p>
+
+        <form class="denali-calculator-form">
+          <div class="denali-grid">
+            <div class="denali-field">
+              <label>Preset
+                <select class="denali-preset"></select>
+              </label>
+              <p class="denali-hint">Pick a well-known CRC to auto-fill the parameters below, or choose “Custom”.</p>
+            </div>
+            <div class="denali-field">
+              <label>Input format
+                <select class="denali-encoding">
+                  <option value="text">UTF-8 text</option>
+                  <option value="hex">Hex bytes</option>
+                </select>
+              </label>
+              <p class="denali-hint">Text is encoded as UTF-8; hex accepts raw bytes like <code>DE AD BE EF</code>.</p>
+            </div>
           </div>
-          <label class="denali-checkbox"><input class="denali-refin" type="checkbox"> Reflect input</label>
-          <label class="denali-checkbox"><input class="denali-refout" type="checkbox"> Reflect output</label>
-        </details>
-        <button class="denali-calculate denali-primary" type="submit">Calculate CRC</button>
-        <output class="denali-crc-output" aria-label="Calculated CRC"></output>
-        <p class="denali-calculate-status" role="status"></p>
-      </form>
-    </section>
 
-    <section class="denali-panel" aria-labelledby="denali-reverse">
-      <h2 id="denali-reverse">Reverse engineer a CRC</h2>
-      <p>Enter message bytes and their known numeric CRC values. Samples with equal lengths and varied lengths provide the strongest constraints. Processing stays on this device.</p>
-      <form class="denali-reverse-form">
-        <div class="denali-grid denali-range-grid">
-          <label>Width (bits)
-            <input class="denali-search-width" type="number" min="1" max="64" value="32" required>
-          </label>
-          <label>Polynomial range start (hex)
-            <input class="denali-poly-start" type="text" value="1" required spellcheck="false">
-          </label>
-          <label>Polynomial range end (hex)
-            <input class="denali-poly-end" type="text" value="FFFFFFFF" required spellcheck="false">
-          </label>
-        </div>
-        <div class="denali-samples"></div>
-        <button class="denali-add-sample" type="button">Add sample</button>
-        <div class="denali-search-actions">
-          <button class="denali-search denali-primary" type="submit">Find CRC models</button>
-          <button class="denali-cancel" type="button" hidden>Cancel search</button>
-        </div>
-        <p class="denali-search-status" role="status"></p>
-        <ul class="denali-assessment"></ul>
-        <div class="denali-results-scroll">
-          <table class="denali-results-table" hidden>
-            <thead><tr><th>Width</th><th>Poly</th><th>Init</th><th>XorOut</th><th>RefIn</th><th>RefOut</th><th>Check</th></tr></thead>
-            <tbody class="denali-results-body"></tbody>
-          </table>
-        </div>
-      </form>
-    </section>
+          <div class="denali-field">
+            <label>Input data
+              <textarea class="denali-input" rows="4">123456789</textarea>
+            </label>
+            <p class="denali-hint">The message bytes to checksum.</p>
+          </div>
 
-    <template class="denali-sample-template">
-      <fieldset class="denali-sample">
-        <legend>Message/CRC sample</legend>
-        <label>Message bytes (hex)
-          <textarea class="denali-sample-data" rows="2" spellcheck="false"></textarea>
-        </label>
-        <label>Known CRC (hex)
-          <input class="denali-sample-crc" type="text" required spellcheck="false">
-        </label>
-        <button class="denali-remove-sample" type="button">Remove</button>
-      </fieldset>
-    </template>
-  </div>
+          <div class="denali-file-row">
+            <label>Or choose a local file
+              <input class="denali-file" type="file">
+            </label>
+            <button class="denali-clear-file" type="button">Use text instead</button>
+          </div>
+          <p class="denali-file-status" aria-live="polite"></p>
+
+          <details class="denali-model-settings" open>
+            <summary>Model parameters</summary>
+            <p class="denali-hint denali-model-settings__intro">
+              A CRC model is fully described by these parameters. Presets fill them automatically.
+            </p>
+            <div class="denali-grid denali-model-grid">
+              <div class="denali-field">
+                <label>Width (bits)
+                  <input class="denali-width" type="number" min="1" max="128" required>
+                </label>
+                <p class="denali-hint">Checksum size in bits (1–128). CRC-32 = 32.</p>
+              </div>
+              <div class="denali-field">
+                <label>Polynomial (hex)
+                  <input class="denali-poly" type="text" required spellcheck="false">
+                </label>
+                <p class="denali-hint">The generator polynomial.</p>
+              </div>
+              <div class="denali-field">
+                <label>Init (hex)
+                  <input class="denali-init" type="text" required spellcheck="false">
+                </label>
+                <p class="denali-hint">Initial register value.</p>
+              </div>
+              <div class="denali-field">
+                <label>XorOut (hex)
+                  <input class="denali-xorout" type="text" required spellcheck="false">
+                </label>
+                <p class="denali-hint">Value XORed into the final result.</p>
+              </div>
+            </div>
+            <div class="denali-checkboxes">
+              <label class="denali-checkbox"><input class="denali-refin" type="checkbox"> Reflect input</label>
+              <label class="denali-checkbox"><input class="denali-refout" type="checkbox"> Reflect output</label>
+            </div>
+            <p class="denali-hint">“Reflect input” reverses the bits of each byte before processing; “reflect output” reverses the final result.</p>
+          </details>
+
+          <div class="denali-calculate-row">
+            <button class="denali-calculate denali-primary" type="submit">Calculate CRC</button>
+          </div>
+          <output class="denali-crc-output" aria-label="Calculated CRC"></output>
+          <p class="denali-calculate-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="denali-panel" id="denali-panel-rev" role="tabpanel"
+               aria-labelledby="denali-tab-rev" hidden>
+        <h2>Reverse engineer a CRC</h2>
+        <p class="denali-lead">
+          Recover the model parameters (polynomial, init, xorout, reflections) from message bytes and their known
+          CRC values. Processing stays on this device.
+        </p>
+        <p class="denali-source">
+          The recovery method follows
+          <a href="https://www.csse.canterbury.ac.nz/greg.ewing/essays/CRC-Reverse-Engineering.html" target="_blank" rel="noopener noreferrer">Greg Ewing's “CRC Reverse Engineering” essay</a>.
+          This is our own implementation — not the <code>reveng</code> command-line tool from
+          <a href="https://reveng.sourceforge.io/index.html" target="_blank" rel="noopener noreferrer">reveng.sourceforge.io</a>.
+        </p>
+
+        <form class="denali-reverse-form">
+          <div class="denali-grid denali-range-grid">
+            <div class="denali-field">
+              <label>Width (bits)
+                <input class="denali-search-width" type="number" min="1" max="64" value="32" required>
+              </label>
+              <p class="denali-hint">Expected checksum size (1–64 bits).</p>
+            </div>
+            <div class="denali-field">
+              <label>Polynomial range start (hex)
+                <input class="denali-poly-start" type="text" value="1" required spellcheck="false">
+              </label>
+              <p class="denali-hint">Lower bound of the polynomial search.</p>
+            </div>
+            <div class="denali-field">
+              <label>Polynomial range end (hex)
+                <input class="denali-poly-end" type="text" value="FFFFFFFF" required spellcheck="false">
+              </label>
+              <p class="denali-hint">Upper bound of the polynomial search.</p>
+            </div>
+          </div>
+
+          <div class="denali-field denali-byte-order-field">
+            <label>CRC byte order
+              <select class="denali-crc-byte-order">
+                <option value="big" selected>Big-endian (MSB first)</option>
+                <option value="little">Little-endian (LSB first)</option>
+                <option value="both">Both (search both)</option>
+              </select>
+            </label>
+            <p class="denali-hint">
+              How each “Known CRC” hex value is read. Choose <em>Little-endian</em> if you paste the CRC bytes
+              exactly as they appear in the data (least-significant byte first), or <em>Both</em> to search both orders.
+            </p>
+          </div>
+
+          <div class="denali-note">
+            <strong>How to get good results</strong>
+            <ul>
+              <li>Each sample is the message bytes (hex) plus that message's known CRC (hex).</li>
+              <li>Use several samples — equal-length pairs and varied message lengths constrain the search most strongly.</li>
+              <li>Leave the default polynomial range unless you know the CRC fits a smaller one.</li>
+            </ul>
+          </div>
+
+          <div class="denali-example">
+            <p class="denali-hint">
+              Try a custom algorithm that isn't in any catalogue — load an example, then press “Find CRC models”.
+            </p>
+            <button type="button" class="denali-load-example" data-example="crc16">Load custom CRC-16 example</button>
+            <button type="button" class="denali-load-example" data-example="crc32">Load custom CRC-32 example</button>
+          </div>
+
+          <div class="denali-samples"></div>
+          <button class="denali-add-sample" type="button">Add sample</button>
+
+          <div class="denali-search-actions">
+            <button class="denali-search denali-primary" type="submit">Find CRC models</button>
+            <button class="denali-cancel" type="button" hidden>Cancel search</button>
+          </div>
+          <p class="denali-search-status" role="status"></p>
+          <ul class="denali-assessment"></ul>
+
+          <div class="denali-results-scroll">
+            <table class="denali-results-table" hidden>
+              <thead><tr><th>Width</th><th>Poly</th><th>Init</th><th>XorOut</th><th>RefIn</th><th>RefOut</th><th>Check</th><th>Byte order</th></tr></thead>
+              <tbody class="denali-results-body"></tbody>
+            </table>
+          </div>
+        </form>
+      </section>
+
+      <template class="denali-sample-template">
+        <fieldset class="denali-sample">
+          <legend>Message/CRC sample</legend>
+          <label>Message bytes (hex)
+            <textarea class="denali-sample-data" rows="2" spellcheck="false"></textarea>
+          </label>
+          <label>Known CRC (hex)
+            <input class="denali-sample-crc" type="text" required spellcheck="false">
+          </label>
+          <button class="denali-remove-sample" type="button">Remove</button>
+        </fieldset>
+      </template>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>The CRC engine runs on WebAssembly in your browser. No data is uploaded or stored.</p>
+      <p>Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0</a>.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Tabs.
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('.denali-tab'));
+      const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((other, j) => {
+            const active = other === tab;
+            other.classList.toggle('is-active', active);
+            other.setAttribute('aria-selected', String(active));
+            other.setAttribute('tabindex', active ? '0' : '-1');
+            if (panels[j]) panels[j].hidden = !active;
+          });
+        });
+        tab.addEventListener('keydown', (event) => {
+          let dir = 0;
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') dir = 1;
+          else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') dir = -1;
+          if (!dir) return;
+          event.preventDefault();
+          const next = tabs[(index + dir + tabs.length) % tabs.length];
+          next.focus();
+          next.click();
+        });
+      });
+    })();
+
+    // Custom (non-catalogue) reverse-engineering examples.
+    (function () {
+      const examples = {
+        crc16: {
+          width: '16', polyStart: '1', polyEnd: 'FFFF',
+          expect: 'poly 0x8007 · init 0x1357 · xorout 0x2468 · reflected',
+          samples: [
+            ['313233343536373839', '6BF8'],   // "123456789"
+            ['323334353637383930', '4356'],   // "234567890"
+            ['323334353637383931', 'FC17'],   // "234567891"
+            ['32333435363738393132', '0CF0'], // "2345678912"
+          ],
+        },
+        crc32: {
+          width: '32', polyStart: '1', polyEnd: 'FFFFFFFF',
+          expect: 'poly 0x12345679 · init 0xDEADBEEF · xorout 0xCAFEBABE · reflected',
+          samples: [
+            ['313233343536373839', '355B5129'],       // "123456789"
+            ['323334353637383930', '602793F4'],       // "234567890"
+            ['313233343536373839303132', '43939B91'], // "123456789012"
+            ['323334353637383930313233', '5D445F68'], // "234567890123"
+          ],
+        },
+      };
+
+      document.querySelectorAll('.denali-load-example').forEach((button) => {
+        button.addEventListener('click', () => {
+          const example = examples[button.dataset.example];
+          if (!example) return;
+          const app = button.closest('.denali-crc-app');
+          const set = (selector, value) => {
+            const el = app.querySelector(selector);
+            if (el) el.value = value;
+          };
+
+          set('.denali-search-width', example.width);
+          set('.denali-poly-start', example.polyStart);
+          set('.denali-poly-end', example.polyEnd);
+          set('.denali-crc-byte-order', 'big');   // examples use big-endian numeric CRCs
+
+          const list = app.querySelector('.denali-samples');
+          const template = app.querySelector('.denali-sample-template');
+          list.replaceChildren();
+          for (const [data, crc] of example.samples) {
+            const fragment = template.content.cloneNode(true);
+            fragment.querySelector('.denali-sample-data').value = data;
+            fragment.querySelector('.denali-sample-crc').value = crc;
+            fragment.querySelector('.denali-remove-sample').addEventListener('click', (event) => {
+              event.target.closest('.denali-sample').remove();
+            });
+            list.appendChild(fragment);
+          }
+
+          // Clear any previous search output.
+          app.querySelector('.denali-search-status').textContent =
+            `Example loaded — press “Find CRC models” (expect ${example.expect}).`;
+          app.querySelector('.denali-assessment').replaceChildren();
+          const table = app.querySelector('.denali-results-table');
+          table.hidden = true;
+          app.querySelector('.denali-results-body').replaceChildren();
+        });
+      });
+    })();
+  </script>
 
   <script>
     // Point these at wherever you put the assets (relative to this page).
     window.DenaliCrcSettings = {
-      workerUrl: 'assets/crc-worker.js',
-      glueUrl:   'assets/crc-wasm.js',
-      wasmUrl:   'assets/crc-wasm.wasm',
+      workerUrl: 'assets/crc-worker.js?v=2',
+      glueUrl:   'assets/crc-wasm.js?v=2',
+      wasmUrl:   'assets/crc-wasm.wasm?v=2',
     };
   </script>
-  <script src="assets/presets.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/presets.js?v=2"></script>
+  <script src="assets/app.js?v=2"></script>
 </body>
 </html>

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Denali contributors
+
 // Standalone tests for src/crc_reveng.{h,cpp}.
 // Build: see tests/CMakeLists.txt (target reveng_test).
 

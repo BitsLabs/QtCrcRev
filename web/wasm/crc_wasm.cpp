@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Denali contributors
+
 // Browser-facing C ABI for Denali's CRC calculator and reverse-engineering engine.
 // Keep Qt and JavaScript out of this file so the same API can be tested natively.
 

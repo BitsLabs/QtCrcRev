@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Denali contributors
+
 /* global DenaliCrcSettings, DenaliCrcPresets */
 'use strict';
 
@@ -16,6 +19,19 @@
   function hexInteger(text, label) {
     const cleaned = text.trim().replace(/^0x/i, '').replace(/_/g, '');
     if (!/^[0-9a-f]+$/i.test(cleaned)) throw new Error(`${label} must be a hexadecimal integer`);
+    return BigInt(`0x${cleaned}`);
+  }
+
+  // Parse a CRC hex string. When littleEndian is true, the string holds the
+  // CRC's bytes least-significant-first (as appended to the message), so the
+  // byte order is reversed before interpreting it as a number.
+  function hexCrc(text, littleEndian, label) {
+    let cleaned = text.trim().replace(/^0x/i, '').replace(/_/g, '');
+    if (!/^[0-9a-f]+$/i.test(cleaned)) throw new Error(`${label} must be a hexadecimal integer`);
+    if (littleEndian) {
+      if (cleaned.length % 2) cleaned = '0' + cleaned;
+      cleaned = (cleaned.match(/../g) || []).reverse().join('');
+    }
     return BigInt(`0x${cleaned}`);
   }
 
@@ -267,32 +283,64 @@
         if (polyStart > mask || polyEnd > mask || polyStart > polyEnd) throw new Error('The polynomial range is invalid for this width');
         const rows = Array.from(root.querySelectorAll('.denali-sample'));
         if (!rows.length) throw new Error('Add at least one message/CRC sample');
-        const samples = rows.map((row, index) => {
-          const crc = hexInteger(row.querySelector('.denali-sample-crc').value, `CRC for sample ${index + 1}`);
+        const byteOrderSelect = query('.denali-crc-byte-order');
+        const byteOrder = byteOrderSelect ? byteOrderSelect.value : 'big';
+        const orders = byteOrder === 'both' ? ['big', 'little'] : [byteOrder];
+
+        const parseSamples = (littleEndian) => rows.map((row, index) => {
+          const crc = hexCrc(row.querySelector('.denali-sample-crc').value, littleEndian, `CRC for sample ${index + 1}`);
           if (crc > mask) throw new Error(`CRC for sample ${index + 1} exceeds the selected width`);
           return { data: hexBytes(row.querySelector('.denali-sample-data').value), crc };
         });
-        const result = await reverseClient.run({ width, polyStart, polyEnd, samples }, (message) => {
-          status.textContent = message;
-        });
+
+        // Parse each byte-order interpretation; skip one whose CRC values no
+        // longer fit the width after reversal (possible for non-byte widths).
+        const valid = [];
+        for (const order of orders) {
+          try {
+            valid.push({ order, samples: parseSamples(order === 'little') });
+          } catch (error) {
+            // this byte-order interpretation does not apply; skip it
+          }
+        }
+        if (!valid.length) throw new Error('The CRC values are invalid for the selected width');
+
+        let models = [];
+        let assessment = 0;
+        let truncated = false;
+        let workers = 0;
+        for (const { order, samples } of valid) {
+          const label = order === 'little' ? 'Little-endian' : 'Big-endian';
+          const prefix = valid.length > 1 ? `${label}: ` : '';
+          const result = await reverseClient.run({ width, polyStart, polyEnd, samples }, (message) => {
+            status.textContent = prefix + message;
+          });
+          models.push(...result.models.map((model) => ({ ...model, byteOrder: label })));
+          assessment |= result.assessment;
+          truncated = truncated || result.truncated;
+          workers += result.workers;
+        }
+
+        models.sort((a, b) => a.poly.localeCompare(b.poly) || a.init.localeCompare(b.init) || a.byteOrder.localeCompare(b.byteOrder));
+
         const notes = [];
-        if (result.assessment & 1) notes.push('Only init/xorout values of zero or all-ones are considered for this sample set.');
-        if (result.assessment & 2) notes.push('All samples have the same length, so init cannot be separated from xorout.');
-        if (result.assessment & 4) notes.push('Polynomial constraints are weak; add more samples with varied lengths to rule out coincidental matches.');
-        if (result.truncated) notes.push('The search stopped after 10,000 matches; the result list is incomplete.');
+        if (assessment & 1) notes.push('Only init/xorout values of zero or all-ones are considered for this sample set.');
+        if (assessment & 2) notes.push('All samples have the same length, so init cannot be separated from xorout.');
+        if (assessment & 4) notes.push('Polynomial constraints are weak; add more samples with varied lengths to rule out coincidental matches.');
+        if (truncated) notes.push('The search stopped after 10,000 matches; the result list is incomplete.');
         for (const note of notes) {
           const item = document.createElement('li');
           item.textContent = note;
           assessmentOutput.appendChild(item);
         }
-        for (const model of result.models) {
+        for (const model of models) {
           const row = body.insertRow();
-          for (const value of [model.width, model.poly, model.init, model.xorout, model.refin, model.refout, model.check]) {
+          for (const value of [model.width, model.poly, model.init, model.xorout, model.refin, model.refout, model.check, model.byteOrder]) {
             row.insertCell().textContent = String(value);
           }
         }
-        table.hidden = result.models.length === 0;
-        status.textContent = `Found ${result.models.length.toLocaleString()} model(s) in ${((performance.now() - started) / 1000).toFixed(2)} seconds using ${result.workers} worker(s)`;
+        table.hidden = models.length === 0;
+        status.textContent = `Found ${models.length.toLocaleString()} model(s) in ${((performance.now() - started) / 1000).toFixed(2)} seconds using ${workers} worker(s)`;
       } catch (error) {
         status.textContent = error.message;
       } finally {

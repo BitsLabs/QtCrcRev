@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Denali contributors
+
 """Generate the browser preset catalogue from the repository's JSON models."""
 
 import json

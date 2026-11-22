@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Denali contributors
+
 /*
  * crc_reveng.h -- recover CRC parameters (poly, init, xorout, refin, refout)
  *                 from sample messages with known CRC values.

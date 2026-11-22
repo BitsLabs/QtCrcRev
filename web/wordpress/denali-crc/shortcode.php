@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Denali contributors -->
 <div id="<?php echo esc_attr($instance_id); ?>" class="denali-crc-app">
     <noscript>This CRC tool requires JavaScript and WebAssembly.</noscript>
 
@@ -27,7 +29,7 @@
             <p class="denali-file-status" aria-live="polite"></p>
 
             <details class="denali-model-settings" open>
-                <summary>Rocksoft model parameters</summary>
+                <summary>Model parameters</summary>
                 <div class="denali-grid denali-model-grid">
                     <label>Width (bits)
                         <input class="denali-width" type="number" min="1" max="128" required>

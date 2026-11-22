@@ -1,56 +1,553 @@
-.denali-crc-app {
-    --denali-border: #ccd0d5;
-    --denali-muted: #5b6470;
-    --denali-accent: #135e96;
-    color: #1d2327;
-    font-size: 16px;
-    line-height: 1.5;
-    max-width: 1100px;
+/* Denali CRC Tools — page + widget styles
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Denali contributors
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f7f9fb;
+  --text: #16181d;
+  --muted: #5b6472;
+  --border: #e3e6ea;
+  --border-strong: #c9ced6;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eaf1fe;
+  --on-accent: #ffffff;
+
+  --success: #0f766e;
+  --success-soft: #e6f4f2;
+
+  --note-bg: #fff8e1;
+  --note-border: #ecd9a0;
+
+  --danger: #b91c1c;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 4px 12px rgba(16, 24, 40, 0.08);
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
-.denali-crc-app *, .denali-crc-app *::before, .denali-crc-app *::after { box-sizing: border-box; }
-.denali-panel { border: 1px solid var(--denali-border); border-radius: 8px; margin: 0 0 24px; padding: 20px; }
-.denali-panel h2 { margin-top: 0; }
-.denali-crc-app label { display: block; font-weight: 600; margin: 0 0 14px; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1116;
+    --surface: #161a22;
+    --surface-2: #1c212b;
+    --text: #e7eaf0;
+    --muted: #98a2b3;
+    --border: #262c36;
+    --border-strong: #3a4350;
+
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-soft: #16243c;
+    --on-accent: #ffffff;
+
+    --success: #2dd4bf;
+    --success-soft: #11312c;
+
+    --note-bg: #2a2410;
+    --note-border: #4a3f1a;
+
+    --danger: #f87171;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- Header / footer ---------- */
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 28px 0 22px;
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.site-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+.site-header__tagline {
+  margin: 0;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.badge__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+
+.intro {
+  color: var(--muted);
+  margin: 28px 0;
+  max-width: 78ch;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+  padding: 20px 0 40px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.site-footer p { margin: 0 0 6px; }
+.site-footer a { color: var(--accent); }
+
+/* ---------- Widget + tabs ---------- */
+
+.denali-crc-app {
+  max-width: none;
+  color: var(--text);
+}
+
+.denali-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.denali-crc-app .denali-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 18px 13px;
+  white-space: nowrap;
+}
+
+.denali-crc-app .denali-tab:hover { color: var(--text); }
+
+.denali-crc-app .denali-tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.denali-crc-app .denali-tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--accent-soft);
+  border-radius: var(--radius-sm);
+}
+
+.denali-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  margin: 0 0 28px;
+  padding: 26px;
+}
+
+.denali-panel h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+
+.denali-lead {
+  color: var(--muted);
+  margin: 0 0 6px;
+  max-width: 72ch;
+}
+
+.denali-source {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 22px;
+}
+
+.denali-source a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.denali-source a:hover { text-decoration: underline; }
+
+/* ---------- Fields ---------- */
+
+.denali-field { margin: 0 0 18px; }
+
+.denali-crc-app label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin: 0 0 4px;
+}
+
 .denali-crc-app input:not([type="checkbox"]):not([type="file"]),
 .denali-crc-app select,
 .denali-crc-app textarea {
-    background: #fff;
-    border: 1px solid #8c949e;
-    border-radius: 4px;
-    color: #1d2327;
-    display: block;
-    font: inherit;
-    margin-top: 5px;
-    max-width: 100%;
-    padding: 8px 10px;
-    width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  display: block;
+  font: inherit;
+  margin-top: 5px;
+  padding: 9px 11px;
+  width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.denali-crc-app textarea, .denali-crc-app input[spellcheck="false"], .denali-crc-output, .denali-results-table { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-.denali-grid { display: grid; gap: 0 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.denali-model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; }
+
+.denali-crc-app input:not([type="checkbox"]):not([type="file"]):focus-visible,
+.denali-crc-app select:focus-visible,
+.denali-crc-app textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.denali-crc-app textarea { resize: vertical; min-height: 64px; }
+.denali-crc-app select { cursor: pointer; }
+
+.denali-crc-app textarea,
+.denali-crc-app input[spellcheck="false"],
+.denali-crc-output,
+.denali-results-table {
+  font-family: var(--mono);
+}
+
+.denali-hint {
+  color: var(--muted);
+  font-size: 0.83rem;
+  margin: 5px 0 0;
+}
+
+.denali-hint code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+/* ---------- Grids ---------- */
+
+.denali-grid {
+  display: grid;
+  gap: 0 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.denali-model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .denali-range-grid { grid-template-columns: 0.6fr 1fr 1fr; }
-.denali-model-settings { border-top: 1px solid var(--denali-border); margin: 8px 0 16px; padding-top: 12px; }
-.denali-model-settings summary { cursor: pointer; font-weight: 600; }
-.denali-checkbox { display: inline-block !important; font-weight: 400 !important; margin-right: 20px !important; }
-.denali-checkbox input { margin-right: 6px; }
-.denali-file-row { align-items: end; display: flex; gap: 12px; }
-.denali-file-row label { flex: 1; }
-.denali-file-status { color: var(--denali-muted); margin: 0 0 10px; }
-.denali-crc-app button { border: 1px solid #8c949e; border-radius: 4px; cursor: pointer; font: inherit; padding: 8px 14px; }
+
+/* ---------- Model settings details ---------- */
+
+.denali-model-settings {
+  border-top: 1px solid var(--border);
+  margin: 14px 0 20px;
+  padding-top: 14px;
+}
+
+.denali-model-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.denali-model-settings__intro {
+  margin: 10px 0 18px;
+}
+
+.denali-checkboxes {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+}
+
+.denali-checkbox {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.denali-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* ---------- File row ---------- */
+
+.denali-file-row {
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.denali-file-row label { flex: 1; margin: 0; }
+
+.denali-file-row input[type="file"] {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  width: 100%;
+  background: var(--surface-2);
+}
+
+.denali-file-status { color: var(--muted); margin: 8px 0 0; }
+
+/* ---------- Buttons ---------- */
+
+.denali-crc-app button {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 16px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.denali-crc-app button:hover { background: var(--surface-2); }
+.denali-crc-app button:active { transform: translateY(1px); }
 .denali-crc-app button:disabled { cursor: wait; opacity: 0.55; }
-.denali-crc-app .denali-primary { background: var(--denali-accent); border-color: var(--denali-accent); color: #fff; }
-.denali-crc-output { display: inline-block; font-size: 1.25em; font-weight: 700; margin-left: 16px; overflow-wrap: anywhere; vertical-align: middle; }
-.denali-sample { border: 1px solid var(--denali-border); border-radius: 5px; margin: 14px 0; padding: 12px; }
-.denali-sample legend { font-weight: 600; padding: 0 6px; }
-.denali-search-actions { display: flex; gap: 12px; margin-top: 16px; }
-.denali-assessment { color: var(--denali-muted); }
+
+.denali-crc-app button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.denali-crc-app .denali-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.denali-crc-app .denali-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.denali-crc-app .denali-load-example {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.denali-crc-app .denali-load-example:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.denali-crc-app .denali-remove-sample {
+  background: transparent;
+  border-color: transparent;
+  color: var(--danger);
+  padding: 4px 0;
+  font-size: 0.88rem;
+}
+
+.denali-crc-app .denali-remove-sample:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
+.denali-calculate-row { margin: 22px 0 0; }
+
+/* ---------- Output ---------- */
+
+.denali-crc-output {
+  display: block;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--success-soft);
+  border: 1px solid var(--success);
+  border-radius: var(--radius-sm);
+  color: var(--success);
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.denali-crc-output:empty { display: none; }
+
+.denali-calculate-status { color: var(--muted); margin: 12px 0 0; }
+
+/* ---------- Note / example ---------- */
+
+.denali-note {
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  border-left: 4px solid var(--note-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin: 0 0 20px;
+  font-size: 0.92rem;
+}
+
+.denali-note ul { margin: 8px 0 0; padding-left: 20px; }
+.denali-note li { margin: 3px 0; }
+
+.denali-example {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.denali-example .denali-hint {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+}
+
+.denali-example .denali-hint code { background: transparent; border-color: transparent; }
+
+/* ---------- Reverse: samples & results ---------- */
+
+.denali-samples { margin: 6px 0 12px; }
+
+.denali-sample {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: var(--surface-2);
+}
+
+.denali-sample legend {
+  font-weight: 600;
+  padding: 0 8px;
+  color: var(--muted);
+}
+
+.denali-sample label { margin: 0 0 10px; }
+
+.denali-search-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.denali-search-status { color: var(--muted); margin: 14px 0 0; }
+
+.denali-assessment {
+  color: var(--muted);
+  margin: 12px 0 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+}
+
 .denali-results-scroll { overflow-x: auto; }
-.denali-results-table { border-collapse: collapse; font-size: 14px; margin-top: 16px; white-space: nowrap; width: 100%; }
-.denali-results-table th, .denali-results-table td { border-bottom: 1px solid var(--denali-border); padding: 8px; text-align: left; }
-.denali-results-table th { background: #f3f4f5; }
+
+.denali-results-table {
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 16px;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.denali-results-table th,
+.denali-results-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.denali-results-table th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.denali-results-table tbody tr:hover { background: var(--surface-2); }
+
+/* ---------- Responsive ---------- */
+
 @media (max-width: 760px) {
-    .denali-grid, .denali-model-grid, .denali-range-grid { grid-template-columns: 1fr; }
-    .denali-panel { padding: 14px; }
-    .denali-file-row { align-items: stretch; flex-direction: column; }
-    .denali-crc-output { display: block; margin: 14px 0 0; }
+  .denali-grid,
+  .denali-model-grid,
+  .denali-range-grid { grid-template-columns: 1fr; }
+
+  .denali-panel { padding: 18px 16px; }
+  .denali-file-row { align-items: stretch; flex-direction: column; }
+  .site-header .container { flex-direction: column; align-items: flex-start; }
+  .badge { white-space: normal; }
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

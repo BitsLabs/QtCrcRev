@@ -4,6 +4,8 @@
  * Description: Browser-side CRC calculation and CRC reverse engineering using WebAssembly. Add [denali_crc] to a page.
  * Version: 1.0.0
  * Requires PHP: 7.4
+ * License: GPL-3.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
  */
 
 if (!defined('ABSPATH')) {
