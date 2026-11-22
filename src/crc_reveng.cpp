@@ -116,21 +116,31 @@ constexpr u64 kStopCheckInterval = 4096;
 constexpr u64 kMaxEnumNodes = u64(1) << 24;   // divisor enumeration budget
 
 
-std::array<uint8_t, 256>
+constexpr std::array<uint8_t, 256>
 makeRev8()
 {
   std::array<uint8_t, 256> t{};
 
   for (int i = 0; i < 256; i++)
   {
-    t[i] = static_cast<uint8_t>(reflectBits(static_cast<u64>(i), 8));
+    // Bit-reverse a byte directly. This must not call reflectBits, which
+    // reads from kRev8 (the table being built here) and would observe it
+    // zero-initialized during static initialization.
+    uint8_t v = static_cast<uint8_t>(i);
+    uint8_t r = 0;
+    for (int bit = 0; bit < 8; bit++)
+    {
+      r = static_cast<uint8_t>((r << 1) | (v & 1));
+      v = static_cast<uint8_t>(v >> 1);
+    }
+    t[i] = r;
   }
 
   return t;
 }
 
 
-const std::array<uint8_t, 256> kRev8 = makeRev8();
+constexpr std::array<uint8_t, 256> kRev8 = makeRev8();
 
 // ---------------------------------------------------------------------------
 // Fixed-width arithmetic modulo P (P = x^w + poly), canonical bit order:
@@ -2214,15 +2224,27 @@ widthMask(int width)
 uint64_t
 reflectBits(uint64_t value, int width)
 {
-  u64 r = 0;
+  // Reflect the low `width` bits. Bit-reverse all 64 bits with the 8-bit
+  // table, then right-shift so only the `width` reflected bits remain (the
+  // bit-serial loop this replaces took `width` iterations; this is 8 lookups).
+  // The low bits are masked first so the result matches for any input, not
+  // just for already-masked register/CRC values. A width of zero (or less)
+  // reflects nothing; keep the original bit-serial behaviour of returning 0
+  // rather than shifting by 64.
+  if (width <= 0) return 0;
+  const u64 mask = (width >= 64) ? ~u64(0) : ((u64(1) << width) - 1);
+  value &= mask;
 
-  for (int i = 0; i < width; i++)
-  {
-    r = (r << 1) | (value & 1);
-    value >>= 1;
-  }
+  const u64 r = (u64(kRev8[value & 0xFF]) << 56) |
+                (u64(kRev8[(value >> 8) & 0xFF]) << 48) |
+                (u64(kRev8[(value >> 16) & 0xFF]) << 40) |
+                (u64(kRev8[(value >> 24) & 0xFF]) << 32) |
+                (u64(kRev8[(value >> 32) & 0xFF]) << 24) |
+                (u64(kRev8[(value >> 40) & 0xFF]) << 16) |
+                (u64(kRev8[(value >> 48) & 0xFF]) << 8) |
+                u64(kRev8[(value >> 56) & 0xFF]);
 
-  return r;
+  return r >> (64 - width);
 }
 
 
