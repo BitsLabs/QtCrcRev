@@ -143,6 +143,30 @@
     }
   }
 
+  // --- Anonymous usage counters (server-side file; no input data is sent) ---
+  const usageElement = document.querySelector('.denali-usage');
+
+  function renderCounts(counts) {
+    if (!usageElement) return;
+    const n = Number(counts.calculator) || 0;
+    const m = Number(counts.reverse) || 0;
+    usageElement.textContent = `${n.toLocaleString()} calculations · ${m.toLocaleString()} reverse searches`;
+  }
+
+  function loadCounts() {
+    fetch(`counter.php?action=read&_=${Date.now()}`)
+      .then((response) => response.json())
+      .then(renderCounts)
+      .catch(() => {});
+  }
+
+  function recordUsage(tool) {
+    fetch(`counter.php?action=increment&tool=${tool}`, { method: 'POST' })
+      .then((response) => response.json())
+      .then(renderCounts)
+      .catch(() => {});
+  }
+
   function initialize(root) {
     const calculatorClient = new WorkerClient(DenaliCrcSettings);
     const reverseClient = new ReverseClient(DenaliCrcSettings);
@@ -161,18 +185,82 @@
       root.setAttribute('aria-busy', String(busy));
     }
 
+    const fieldSelectors = {
+      width: '.denali-width',
+      poly: '.denali-poly',
+      init: '.denali-init',
+      xorout: '.denali-xorout',
+      refin: '.denali-refin',
+      refout: '.denali-refout',
+    };
+    const baseline = { width: '', poly: '', init: '', xorout: '', refin: false, refout: false };
+    let currentPreset = '';
+    let currentOption = null;
+    let baseLabel = '';
+
+    function syncModifiedState() {
+      const modified = {
+        width: query(fieldSelectors.width).value !== baseline.width,
+        poly: query(fieldSelectors.poly).value !== baseline.poly,
+        init: query(fieldSelectors.init).value !== baseline.init,
+        xorout: query(fieldSelectors.xorout).value !== baseline.xorout,
+        refin: query(fieldSelectors.refin).checked !== baseline.refin,
+        refout: query(fieldSelectors.refout).checked !== baseline.refout,
+      };
+      for (const [key, selector] of Object.entries(fieldSelectors)) {
+        const el = query(selector);
+        // Checkboxes are tiny, so highlight their label instead of the box.
+        const target = (key === 'refin' || key === 'refout') ? el.closest('label') : el;
+        target.classList.toggle('is-modified', modified[key]);
+      }
+      const anyModified = Object.values(modified).some(Boolean);
+      if (currentOption) {
+        currentOption.textContent = anyModified ? `${baseLabel} (modified)` : baseLabel;
+      }
+      if (resetButton) {
+        resetButton.hidden = !(anyModified && currentPreset);
+      }
+    }
+
     function loadPreset(name) {
-      const model = presets[name];
-      if (!model) return;
-      query('.denali-width').value = model.width;
-      query('.denali-poly').value = model.poly;
-      query('.denali-init').value = model.init;
-      query('.denali-xorout').value = model.xorout;
-      query('.denali-refin').checked = model.refin;
-      query('.denali-refout').checked = model.refout;
+      // Restore the previously selected option's label before switching.
+      if (currentOption) {
+        currentOption.textContent = baseLabel;
+      }
+
+      const model = name ? presets[name] : null;
+      currentPreset = name;
+      currentOption = presetSelect.selectedOptions[0] || null;
+      baseLabel = currentPreset || 'Custom parameters';
+
+      if (model) {
+        baseline.width = String(model.width);
+        baseline.poly = model.poly;
+        baseline.init = model.init;
+        baseline.xorout = model.xorout;
+        baseline.refin = model.refin;
+        baseline.refout = model.refout;
+        query(fieldSelectors.width).value = model.width;
+        query(fieldSelectors.poly).value = model.poly;
+        query(fieldSelectors.init).value = model.init;
+        query(fieldSelectors.xorout).value = model.xorout;
+        query(fieldSelectors.refin).checked = model.refin;
+        query(fieldSelectors.refout).checked = model.refout;
+      } else {
+        // "Custom parameters": use the current field values as the baseline so
+        // nothing is highlighted until the user edits from here.
+        baseline.width = query(fieldSelectors.width).value;
+        baseline.poly = query(fieldSelectors.poly).value;
+        baseline.init = query(fieldSelectors.init).value;
+        baseline.xorout = query(fieldSelectors.xorout).value;
+        baseline.refin = query(fieldSelectors.refin).checked;
+        baseline.refout = query(fieldSelectors.refout).checked;
+      }
+      syncModifiedState();
     }
 
     const presetSelect = query('.denali-preset');
+    const resetButton = query('.denali-reset-model');
     const customOption = document.createElement('option');
     customOption.value = '';
     customOption.textContent = 'Custom parameters';
@@ -186,11 +274,12 @@
     presetSelect.value = 'CRC-32/ISO-HDLC';
     loadPreset(presetSelect.value);
     presetSelect.addEventListener('change', () => loadPreset(presetSelect.value));
-    for (const selector of ['.denali-width', '.denali-poly', '.denali-init', '.denali-xorout']) {
-      query(selector).addEventListener('input', () => { presetSelect.value = ''; });
+    if (resetButton) {
+      resetButton.addEventListener('click', () => loadPreset(currentPreset));
     }
-    for (const selector of ['.denali-refin', '.denali-refout']) {
-      query(selector).addEventListener('change', () => { presetSelect.value = ''; });
+    for (const [key, selector] of Object.entries(fieldSelectors)) {
+      const eventName = (key === 'refin' || key === 'refout') ? 'change' : 'input';
+      query(selector).addEventListener(eventName, syncModifiedState);
     }
 
     query('.denali-file').addEventListener('change', async (event) => {
@@ -198,7 +287,7 @@
       try {
         const file = event.target.files[0];
         selectedFile = file ? new Uint8Array(await file.arrayBuffer()) : null;
-        status.textContent = file ? `${file.name}: ${file.size.toLocaleString()} bytes (used instead of text input)` : '';
+        status.textContent = file ? `${file.name}: ${file.size.toLocaleString()} bytes — checksummed as raw bytes (Input format is ignored)` : '';
       } catch (error) {
         selectedFile = null;
         event.target.value = '';
@@ -237,6 +326,7 @@
         });
         output.textContent = result.crc;
         status.textContent = `Calculated locally from ${input.byteLength.toLocaleString()} byte(s)`;
+        recordUsage('calculator');
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -341,6 +431,7 @@
         }
         table.hidden = models.length === 0;
         status.textContent = `Found ${models.length.toLocaleString()} model(s) in ${((performance.now() - started) / 1000).toFixed(2)} seconds using ${workers} worker(s)`;
+        recordUsage('reverse');
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -358,4 +449,5 @@
     return;
   }
   for (const root of document.querySelectorAll('.denali-crc-app')) initialize(root);
+  loadCounts();
 })();

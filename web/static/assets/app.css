@@ -335,6 +335,24 @@ body {
   accent-color: var(--accent);
 }
 
+/* Highlight fields the user changed from the selected preset. */
+.denali-crc-app input.is-modified:not([type="checkbox"]):not([type="file"]),
+.denali-crc-app select.is-modified {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+.denali-checkbox.is-modified {
+  color: var(--accent);
+  font-weight: 600 !important;
+}
+.denali-checkbox.is-modified input {
+  accent-color: var(--accent);
+}
+
+.denali-reset-model {
+  margin-top: 12px;
+}
+
 /* ---------- File row ---------- */
 
 .denali-file-row {

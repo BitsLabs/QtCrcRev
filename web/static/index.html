@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CRC Calculator &amp; Reverse Engineer</title>
   <meta name="description" content="Calculate CRCs (1–128 bit) and reverse-engineer CRC parameters from message/checksum samples. Runs entirely in your browser via WebAssembly.">
-  <link rel="stylesheet" href="assets/app.css?v=2">
+  <link rel="stylesheet" href="assets/app.css?v=6">
 </head>
 <body>
 
@@ -16,8 +16,8 @@
         <h1>CRC Tools</h1>
         <p class="site-header__tagline">Calculate and reverse-engineer CRC checksums — entirely in your browser.</p>
       </div>
-      <span class="badge" title="All computation happens in your browser; nothing is uploaded">
-        <span class="badge__dot" aria-hidden="true"></span> 100% local · no data leaves this page
+      <span class="badge" title="All computation happens in your browser; message data is never uploaded">
+        <span class="badge__dot" aria-hidden="true"></span> 100% local · input never uploaded
       </span>
     </div>
   </header>
@@ -81,6 +81,7 @@
             </label>
             <button class="denali-clear-file" type="button">Use text instead</button>
           </div>
+          <p class="denali-hint denali-file-hint">A selected file is checksummed as its raw bytes — the input format setting applies only to the text box.</p>
           <p class="denali-file-status" aria-live="polite"></p>
 
           <details class="denali-model-settings" open>
@@ -119,6 +120,7 @@
               <label class="denali-checkbox"><input class="denali-refout" type="checkbox"> Reflect output</label>
             </div>
             <p class="denali-hint">“Reflect input” reverses the bits of each byte before processing; “reflect output” reverses the final result.</p>
+            <button type="button" class="denali-reset-model" hidden>Reset to preset defaults</button>
           </details>
 
           <div class="denali-calculate-row">
@@ -232,7 +234,8 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>The CRC engine runs on WebAssembly in your browser. No data is uploaded or stored.</p>
+      <p>The CRC engine runs on WebAssembly in your browser. Message and file data never leave this page — only an anonymous usage counter is recorded.</p>
+      <p><span class="denali-usage" aria-label="Usage counts">Loading usage…</span></p>
       <p>Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0</a>.</p>
     </div>
   </footer>
@@ -334,12 +337,12 @@
   <script>
     // Point these at wherever you put the assets (relative to this page).
     window.DenaliCrcSettings = {
-      workerUrl: 'assets/crc-worker.js?v=2',
-      glueUrl:   'assets/crc-wasm.js?v=2',
-      wasmUrl:   'assets/crc-wasm.wasm?v=2',
+      workerUrl: 'assets/crc-worker.js?v=6',
+      glueUrl:   'assets/crc-wasm.js?v=6',
+      wasmUrl:   'assets/crc-wasm.wasm?v=6',
     };
   </script>
-  <script src="assets/presets.js?v=2"></script>
-  <script src="assets/app.js?v=2"></script>
+  <script src="assets/presets.js?v=6"></script>
+  <script src="assets/app.js?v=6"></script>
 </body>
 </html>
