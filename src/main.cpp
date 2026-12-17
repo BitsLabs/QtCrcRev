@@ -1,94 +1,21 @@
-/*
- *==============================================================================
- * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
- * This file is part of CRC Calculator project
- *
- * CRC Calculator is free software: you can redistribute it and/or modify it
- * under
- * the  terms  of the GNU General Public License as published by the Free
- * Software
- * Foundation,  either  version  3  of the License, or (at your option) any
- * later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY
- * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
- * A
- * PARTICULAR PURPOSE.  See the GNU General Public License for more details.
- *
- * You  should  have  received  a copy of the GNU General Public License along
- * with
- * this program.  If not, see <http://www.gnu.org/licenses/>.
- *=============================================================================
- */
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 #include <QApplication>
-#include <QCommandLineOption>
-#include <QCommandLineParser>
-#include <QStandardPaths>
 #include "mainwindow.h"
 #include "version.h"
-#include "logger.h"
-#include "model.h"
-#include "constants.h"
-
-
-/*INDENT_DISABLE*/
-Q_DECLARE_METATYPE(boost::multiprecision::uint128_t)
-Q_DECLARE_METATYPE(std::size_t)
-Q_DECLARE_METATYPE(Qt::HANDLE)
-Q_DECLARE_METATYPE(model_t)
-/*INDENT_ENABLE*/
-
-namespace {
-void
-initAllCrcAlgorithms(std::shared_ptr<AlgorithmNameMap>& algorithms)
-{
-  foreach(const auto& params, constants::kPredefinedCrcAlgorithms)
-  {
-    algorithms->insert(params.name, params);
-  }
-}
-
-
-void
-registerMetaTypes()
-{
-  qRegisterMetaType<boost::multiprecision::uint128_t>("uint128_t");
-  qRegisterMetaType<std::size_t>("std::size_t");
-  qRegisterMetaType<Qt::HANDLE>("Qt::HANDLE");
-  qRegisterMetaType<model_t>("model_t");
-  qRegisterMetaType<CrcSolverState>("SolverState");
-}
-
-
-void
-setupApplications()
-{
-  QCoreApplication::setOrganizationName(PRODUCT_COMPANY_NAME_SHORT);
-  QCoreApplication::setOrganizationDomain(PRODUCT_COMPANY_DOMAIN);
-  QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
-  QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
-  QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
-}
-} // namespace
 
 int
 main(int argc, char* argv[])
 {
   QApplication application(argc, argv);
 
-  registerMetaTypes();
-  setupApplications();
-
-  std::shared_ptr<AlgorithmNameMap> algorithms = std::make_shared<AlgorithmNameMap>();
-
-  initAllCrcAlgorithms(algorithms);
+  QCoreApplication::setOrganizationName(PRODUCT_COMPANY_NAME);
+  QCoreApplication::setApplicationName(PRODUCT_PRODUCT_NAME);
+  QCoreApplication::setApplicationVersion(PRODUCT_VERSION_FULL_STR);
+  QGuiApplication::setApplicationDisplayName(PRODUCT_PRODUCT_NAME);
 
   MainWindow mainwindow;
-
-  mainwindow.updatePredefinedAlgorithms(algorithms);
   mainwindow.show();
   return application.exec();
 }

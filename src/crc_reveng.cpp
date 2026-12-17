@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Denali contributors
+// SPDX-FileCopyrightText: 2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 /*
  * crc_reveng.cpp -- recover CRC parameters from sample messages.

@@ -1,10 +1,13 @@
 <!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 BitsLabs LLC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <html lang="en">
-<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CRC Calculator &amp; Reverse Engineer</title>
+  <title>QtCrcRev · CRC Calculator &amp; Reverse Engineer</title>
   <meta name="description" content="Calculate CRCs (1–128 bit) and reverse-engineer CRC parameters from message/checksum samples. Runs entirely in your browser via WebAssembly.">
   <link rel="stylesheet" href="assets/app.css?v=6">
 </head>
@@ -13,7 +16,7 @@
   <header class="site-header">
     <div class="container">
       <div class="site-header__brand">
-        <h1>CRC Tools</h1>
+        <h1>QtCrcRev</h1>
         <p class="site-header__tagline">Calculate and reverse-engineer CRC checksums — entirely in your browser.</p>
       </div>
       <span class="badge" title="All computation happens in your browser; message data is never uploaded">
@@ -30,158 +33,158 @@
       checksums.
     </p>
 
-    <div class="denali-crc-app">
+    <div class="qtcrcrev-crc-app">
       <noscript>This CRC tool requires JavaScript and WebAssembly.</noscript>
 
-      <div class="denali-tabs" role="tablist" aria-label="CRC tools">
-        <button type="button" class="denali-tab is-active" role="tab" id="denali-tab-calc"
-                aria-selected="true" aria-controls="denali-panel-calc">CRC calculator</button>
-        <button type="button" class="denali-tab" role="tab" id="denali-tab-rev"
-                aria-selected="false" aria-controls="denali-panel-rev" tabindex="-1">Reverse engineer</button>
+      <div class="qtcrcrev-tabs" role="tablist" aria-label="CRC tools">
+        <button type="button" class="qtcrcrev-tab is-active" role="tab" id="qtcrcrev-tab-calc"
+                aria-selected="true" aria-controls="qtcrcrev-panel-calc">CRC calculator</button>
+        <button type="button" class="qtcrcrev-tab" role="tab" id="qtcrcrev-tab-rev"
+                aria-selected="false" aria-controls="qtcrcrev-panel-rev" tabindex="-1">Reverse engineer</button>
       </div>
 
-      <section class="denali-panel" id="denali-panel-calc" role="tabpanel"
-               aria-labelledby="denali-tab-calc">
+      <section class="qtcrcrev-panel" id="qtcrcrev-panel-calc" role="tabpanel"
+               aria-labelledby="qtcrcrev-tab-calc">
         <h2>CRC calculator</h2>
-        <p class="denali-lead">Compute the checksum of a message using a standard preset or custom model parameters.</p>
-        <p class="denali-source">
+        <p class="qtcrcrev-lead">Compute the checksum of a message using a standard preset or custom model parameters.</p>
+        <p class="qtcrcrev-source">
           Preset names and model parameters follow the
           <a href="https://reveng.sourceforge.io/crc-catalogue/all.htm" target="_blank" rel="noopener noreferrer">CRC RevEng Catalogue</a>.
         </p>
 
-        <form class="denali-calculator-form">
-          <div class="denali-grid">
-            <div class="denali-field">
+        <form class="qtcrcrev-calculator-form">
+          <div class="qtcrcrev-grid">
+            <div class="qtcrcrev-field">
               <label>Preset
-                <select class="denali-preset"></select>
+                <select class="qtcrcrev-preset"></select>
               </label>
-              <p class="denali-hint">Pick a well-known CRC to auto-fill the parameters below, or choose “Custom”.</p>
+              <p class="qtcrcrev-hint">Pick a well-known CRC to auto-fill the parameters below, or choose “Custom”.</p>
             </div>
-            <div class="denali-field">
+            <div class="qtcrcrev-field">
               <label>Input format
-                <select class="denali-encoding">
+                <select class="qtcrcrev-encoding">
                   <option value="text">UTF-8 text</option>
                   <option value="hex">Hex bytes</option>
                 </select>
               </label>
-              <p class="denali-hint">Text is encoded as UTF-8; hex accepts raw bytes like <code>DE AD BE EF</code>.</p>
+              <p class="qtcrcrev-hint">Text is encoded as UTF-8; hex accepts raw bytes like <code>DE AD BE EF</code>.</p>
             </div>
           </div>
 
-          <div class="denali-field">
+          <div class="qtcrcrev-field">
             <label>Input data
-              <textarea class="denali-input" rows="4">123456789</textarea>
+              <textarea class="qtcrcrev-input" rows="4">123456789</textarea>
             </label>
-            <p class="denali-hint">The message bytes to checksum.</p>
+            <p class="qtcrcrev-hint">The message bytes to checksum.</p>
           </div>
 
-          <div class="denali-file-row">
+          <div class="qtcrcrev-file-row">
             <label>Or choose a local file
-              <input class="denali-file" type="file">
+              <input class="qtcrcrev-file" type="file">
             </label>
-            <button class="denali-clear-file" type="button">Use text instead</button>
+            <button class="qtcrcrev-clear-file" type="button">Use text instead</button>
           </div>
-          <p class="denali-hint denali-file-hint">A selected file is checksummed as its raw bytes — the input format setting applies only to the text box.</p>
-          <p class="denali-file-status" aria-live="polite"></p>
+          <p class="qtcrcrev-hint qtcrcrev-file-hint">A selected file is checksummed as its raw bytes — the input format setting applies only to the text box.</p>
+          <p class="qtcrcrev-file-status" aria-live="polite"></p>
 
-          <details class="denali-model-settings" open>
+          <details class="qtcrcrev-model-settings" open>
             <summary>Model parameters</summary>
-            <p class="denali-hint denali-model-settings__intro">
+            <p class="qtcrcrev-hint qtcrcrev-model-settings__intro">
               A CRC model is fully described by these parameters. Presets fill them automatically.
             </p>
-            <div class="denali-grid denali-model-grid">
-              <div class="denali-field">
+            <div class="qtcrcrev-grid qtcrcrev-model-grid">
+              <div class="qtcrcrev-field">
                 <label>Width (bits)
-                  <input class="denali-width" type="number" min="1" max="128" required>
+                  <input class="qtcrcrev-width" type="number" min="1" max="128" required>
                 </label>
-                <p class="denali-hint">Checksum size in bits (1–128). CRC-32 = 32.</p>
+                <p class="qtcrcrev-hint">Checksum size in bits (1–128). CRC-32 = 32.</p>
               </div>
-              <div class="denali-field">
+              <div class="qtcrcrev-field">
                 <label>Polynomial (hex)
-                  <input class="denali-poly" type="text" required spellcheck="false">
+                  <input class="qtcrcrev-poly" type="text" required spellcheck="false">
                 </label>
-                <p class="denali-hint">The generator polynomial.</p>
+                <p class="qtcrcrev-hint">The generator polynomial.</p>
               </div>
-              <div class="denali-field">
+              <div class="qtcrcrev-field">
                 <label>Init (hex)
-                  <input class="denali-init" type="text" required spellcheck="false">
+                  <input class="qtcrcrev-init" type="text" required spellcheck="false">
                 </label>
-                <p class="denali-hint">Initial register value.</p>
+                <p class="qtcrcrev-hint">Initial register value.</p>
               </div>
-              <div class="denali-field">
+              <div class="qtcrcrev-field">
                 <label>XorOut (hex)
-                  <input class="denali-xorout" type="text" required spellcheck="false">
+                  <input class="qtcrcrev-xorout" type="text" required spellcheck="false">
                 </label>
-                <p class="denali-hint">Value XORed into the final result.</p>
+                <p class="qtcrcrev-hint">Value XORed into the final result.</p>
               </div>
             </div>
-            <div class="denali-checkboxes">
-              <label class="denali-checkbox"><input class="denali-refin" type="checkbox"> Reflect input</label>
-              <label class="denali-checkbox"><input class="denali-refout" type="checkbox"> Reflect output</label>
+            <div class="qtcrcrev-checkboxes">
+              <label class="qtcrcrev-checkbox"><input class="qtcrcrev-refin" type="checkbox"> Reflect input</label>
+              <label class="qtcrcrev-checkbox"><input class="qtcrcrev-refout" type="checkbox"> Reflect output</label>
             </div>
-            <p class="denali-hint">“Reflect input” reverses the bits of each byte before processing; “reflect output” reverses the final result.</p>
-            <button type="button" class="denali-reset-model" hidden>Reset to preset defaults</button>
+            <p class="qtcrcrev-hint">“Reflect input” reverses the bits of each byte before processing; “reflect output” reverses the final result.</p>
+            <button type="button" class="qtcrcrev-reset-model" hidden>Reset to preset defaults</button>
           </details>
 
-          <div class="denali-calculate-row">
-            <button class="denali-calculate denali-primary" type="submit">Calculate CRC</button>
+          <div class="qtcrcrev-calculate-row">
+            <button class="qtcrcrev-calculate qtcrcrev-primary" type="submit">Calculate CRC</button>
           </div>
-          <output class="denali-crc-output" aria-label="Calculated CRC"></output>
-          <p class="denali-calculate-status" role="status"></p>
+          <output class="qtcrcrev-crc-output" aria-label="Calculated CRC"></output>
+          <p class="qtcrcrev-calculate-status" role="status"></p>
         </form>
       </section>
 
-      <section class="denali-panel" id="denali-panel-rev" role="tabpanel"
-               aria-labelledby="denali-tab-rev" hidden>
+      <section class="qtcrcrev-panel" id="qtcrcrev-panel-rev" role="tabpanel"
+               aria-labelledby="qtcrcrev-tab-rev" hidden>
         <h2>Reverse engineer a CRC</h2>
-        <p class="denali-lead">
+        <p class="qtcrcrev-lead">
           Recover the model parameters (polynomial, init, xorout, reflections) from message bytes and their known
           CRC values. Processing stays on this device.
         </p>
-        <p class="denali-source">
+        <p class="qtcrcrev-source">
           The recovery method follows
           <a href="https://www.csse.canterbury.ac.nz/greg.ewing/essays/CRC-Reverse-Engineering.html" target="_blank" rel="noopener noreferrer">Greg Ewing's “CRC Reverse Engineering” essay</a>.
           This is our own implementation — not the <code>reveng</code> command-line tool from
           <a href="https://reveng.sourceforge.io/index.html" target="_blank" rel="noopener noreferrer">reveng.sourceforge.io</a>.
         </p>
 
-        <form class="denali-reverse-form">
-          <div class="denali-grid denali-range-grid">
-            <div class="denali-field">
+        <form class="qtcrcrev-reverse-form">
+          <div class="qtcrcrev-grid qtcrcrev-range-grid">
+            <div class="qtcrcrev-field">
               <label>Width (bits)
-                <input class="denali-search-width" type="number" min="1" max="64" value="32" required>
+                <input class="qtcrcrev-search-width" type="number" min="1" max="64" value="32" required>
               </label>
-              <p class="denali-hint">Expected checksum size (1–64 bits).</p>
+              <p class="qtcrcrev-hint">Expected checksum size (1–64 bits).</p>
             </div>
-            <div class="denali-field">
+            <div class="qtcrcrev-field">
               <label>Polynomial range start (hex)
-                <input class="denali-poly-start" type="text" value="1" required spellcheck="false">
+                <input class="qtcrcrev-poly-start" type="text" value="1" required spellcheck="false">
               </label>
-              <p class="denali-hint">Lower bound of the polynomial search.</p>
+              <p class="qtcrcrev-hint">Lower bound of the polynomial search.</p>
             </div>
-            <div class="denali-field">
+            <div class="qtcrcrev-field">
               <label>Polynomial range end (hex)
-                <input class="denali-poly-end" type="text" value="FFFFFFFF" required spellcheck="false">
+                <input class="qtcrcrev-poly-end" type="text" value="FFFFFFFF" required spellcheck="false">
               </label>
-              <p class="denali-hint">Upper bound of the polynomial search.</p>
+              <p class="qtcrcrev-hint">Upper bound of the polynomial search.</p>
             </div>
           </div>
 
-          <div class="denali-field denali-byte-order-field">
+          <div class="qtcrcrev-field qtcrcrev-byte-order-field">
             <label>CRC byte order
-              <select class="denali-crc-byte-order">
+              <select class="qtcrcrev-crc-byte-order">
                 <option value="big" selected>Big-endian (MSB first)</option>
                 <option value="little">Little-endian (LSB first)</option>
                 <option value="both">Both (search both)</option>
               </select>
             </label>
-            <p class="denali-hint">
+            <p class="qtcrcrev-hint">
               How each “Known CRC” hex value is read. Choose <em>Little-endian</em> if you paste the CRC bytes
               exactly as they appear in the data (least-significant byte first), or <em>Both</em> to search both orders.
             </p>
           </div>
 
-          <div class="denali-note">
+          <div class="qtcrcrev-note">
             <strong>How to get good results</strong>
             <ul>
               <li>Each sample is the message bytes (hex) plus that message's known CRC (hex).</li>
@@ -190,43 +193,43 @@
             </ul>
           </div>
 
-          <div class="denali-example">
-            <p class="denali-hint">
+          <div class="qtcrcrev-example">
+            <p class="qtcrcrev-hint">
               Try a custom algorithm that isn't in any catalogue — load an example, then press “Find CRC models”.
             </p>
-            <button type="button" class="denali-load-example" data-example="crc16">Load custom CRC-16 example</button>
-            <button type="button" class="denali-load-example" data-example="crc32">Load custom CRC-32 example</button>
+            <button type="button" class="qtcrcrev-load-example" data-example="crc16">Load custom CRC-16 example</button>
+            <button type="button" class="qtcrcrev-load-example" data-example="crc32">Load custom CRC-32 example</button>
           </div>
 
-          <div class="denali-samples"></div>
-          <button class="denali-add-sample" type="button">Add sample</button>
+          <div class="qtcrcrev-samples"></div>
+          <button class="qtcrcrev-add-sample" type="button">Add sample</button>
 
-          <div class="denali-search-actions">
-            <button class="denali-search denali-primary" type="submit">Find CRC models</button>
-            <button class="denali-cancel" type="button" hidden>Cancel search</button>
+          <div class="qtcrcrev-search-actions">
+            <button class="qtcrcrev-search qtcrcrev-primary" type="submit">Find CRC models</button>
+            <button class="qtcrcrev-cancel" type="button" hidden>Cancel search</button>
           </div>
-          <p class="denali-search-status" role="status"></p>
-          <ul class="denali-assessment"></ul>
+          <p class="qtcrcrev-search-status" role="status"></p>
+          <ul class="qtcrcrev-assessment"></ul>
 
-          <div class="denali-results-scroll">
-            <table class="denali-results-table" hidden>
+          <div class="qtcrcrev-results-scroll">
+            <table class="qtcrcrev-results-table" hidden>
               <thead><tr><th>Width</th><th>Poly</th><th>Init</th><th>XorOut</th><th>RefIn</th><th>RefOut</th><th>Check</th><th>Byte order</th></tr></thead>
-              <tbody class="denali-results-body"></tbody>
+              <tbody class="qtcrcrev-results-body"></tbody>
             </table>
           </div>
         </form>
       </section>
 
-      <template class="denali-sample-template">
-        <fieldset class="denali-sample">
+      <template class="qtcrcrev-sample-template">
+        <fieldset class="qtcrcrev-sample">
           <legend>Message/CRC sample</legend>
           <label>Message bytes (hex)
-            <textarea class="denali-sample-data" rows="2" spellcheck="false"></textarea>
+            <textarea class="qtcrcrev-sample-data" rows="2" spellcheck="false"></textarea>
           </label>
           <label>Known CRC (hex)
-            <input class="denali-sample-crc" type="text" required spellcheck="false">
+            <input class="qtcrcrev-sample-crc" type="text" required spellcheck="false">
           </label>
-          <button class="denali-remove-sample" type="button">Remove</button>
+          <button class="qtcrcrev-remove-sample" type="button">Remove</button>
         </fieldset>
       </template>
     </div>
@@ -234,16 +237,15 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>The CRC engine runs on WebAssembly in your browser. Message and file data never leave this page — only an anonymous usage counter is recorded.</p>
-      <p><span class="denali-usage" aria-label="Usage counts">Loading usage…</span></p>
-      <p>Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0</a>.</p>
+      <p>The CRC engine runs on WebAssembly in your browser. Message and file data never leave this page.</p>
+      <p>© BitsLabs LLC · <a href="source.zip">Source code</a> · Licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU Affero General Public License v3 or later</a>.</p>
     </div>
   </footer>
 
   <script>
     // Tabs.
     (function () {
-      const tabs = Array.from(document.querySelectorAll('.denali-tab'));
+      const tabs = Array.from(document.querySelectorAll('.qtcrcrev-tab'));
       const panels = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')));
 
       tabs.forEach((tab, index) => {
@@ -294,41 +296,41 @@
         },
       };
 
-      document.querySelectorAll('.denali-load-example').forEach((button) => {
+      document.querySelectorAll('.qtcrcrev-load-example').forEach((button) => {
         button.addEventListener('click', () => {
           const example = examples[button.dataset.example];
           if (!example) return;
-          const app = button.closest('.denali-crc-app');
+          const app = button.closest('.qtcrcrev-crc-app');
           const set = (selector, value) => {
             const el = app.querySelector(selector);
             if (el) el.value = value;
           };
 
-          set('.denali-search-width', example.width);
-          set('.denali-poly-start', example.polyStart);
-          set('.denali-poly-end', example.polyEnd);
-          set('.denali-crc-byte-order', 'big');   // examples use big-endian numeric CRCs
+          set('.qtcrcrev-search-width', example.width);
+          set('.qtcrcrev-poly-start', example.polyStart);
+          set('.qtcrcrev-poly-end', example.polyEnd);
+          set('.qtcrcrev-crc-byte-order', 'big');   // examples use big-endian numeric CRCs
 
-          const list = app.querySelector('.denali-samples');
-          const template = app.querySelector('.denali-sample-template');
+          const list = app.querySelector('.qtcrcrev-samples');
+          const template = app.querySelector('.qtcrcrev-sample-template');
           list.replaceChildren();
           for (const [data, crc] of example.samples) {
             const fragment = template.content.cloneNode(true);
-            fragment.querySelector('.denali-sample-data').value = data;
-            fragment.querySelector('.denali-sample-crc').value = crc;
-            fragment.querySelector('.denali-remove-sample').addEventListener('click', (event) => {
-              event.target.closest('.denali-sample').remove();
+            fragment.querySelector('.qtcrcrev-sample-data').value = data;
+            fragment.querySelector('.qtcrcrev-sample-crc').value = crc;
+            fragment.querySelector('.qtcrcrev-remove-sample').addEventListener('click', (event) => {
+              event.target.closest('.qtcrcrev-sample').remove();
             });
             list.appendChild(fragment);
           }
 
           // Clear any previous search output.
-          app.querySelector('.denali-search-status').textContent =
+          app.querySelector('.qtcrcrev-search-status').textContent =
             `Example loaded — press “Find CRC models” (expect ${example.expect}).`;
-          app.querySelector('.denali-assessment').replaceChildren();
-          const table = app.querySelector('.denali-results-table');
+          app.querySelector('.qtcrcrev-assessment').replaceChildren();
+          const table = app.querySelector('.qtcrcrev-results-table');
           table.hidden = true;
-          app.querySelector('.denali-results-body').replaceChildren();
+          app.querySelector('.qtcrcrev-results-body').replaceChildren();
         });
       });
     })();
@@ -336,7 +338,7 @@
 
   <script>
     // Point these at wherever you put the assets (relative to this page).
-    window.DenaliCrcSettings = {
+    window.QtCrcRevSettings = {
       workerUrl: 'assets/crc-worker.js?v=6',
       glueUrl:   'assets/crc-wasm.js?v=6',
       wasmUrl:   'assets/crc-wasm.wasm?v=6',

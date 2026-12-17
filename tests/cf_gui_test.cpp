@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Headless integration test of the CRC finder tab: drives the real MainWindow
 // (offscreen) through searches, pause/resume, stop and restart.
 //
@@ -295,6 +298,22 @@ main(int argc, char* argv[])
   MainWindow w;
 
   w.show();
+
+  // Exercise the actual Qt worker thread and queued result signal.
+  {
+    auto presets = child<QComboBox>(&w, "algorithmsComboBox");
+    CHECK(presets->count() == 111, "unexpected preset count");
+    presets->setCurrentText("CRC-32/ISO-HDLC");
+    auto output = child<QLineEdit>(&w, "ccResultLineEdit");
+    child<QPushButton>(&w, "ccCalculatePushButton")->click();
+    QElapsedTimer wait;
+    wait.start();
+    while (output->text().isEmpty() && wait.elapsed() < 5000)
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    CHECK(output->text() == "CBF43926", "unexpected CRC-32 result: %s", qPrintable(output->text()));
+    child<QPushButton>(&w, "ccResetPushButton")->click();
+    CHECK(output->text().isEmpty() && presets->currentIndex() == 0, "calculator reset failed");
+  }
 
   // 1. CRC-32C over the full 32-bit range
   {

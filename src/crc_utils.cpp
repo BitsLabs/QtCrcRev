@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "crc_utils.h"
 #include <limits.h>
 #include <inttypes.h>
@@ -11,7 +14,6 @@
 #include <QBuffer>
 #include <QString>
 #include <QMap>
-#include "logger.h"
 
 
 namespace {
@@ -47,182 +49,6 @@ inline const char* hexToBinString(char hex)
 
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
-
-
-void
-reflectByte(quint8& a)
-{
-  quint8 res = a & 0x01;
-
-  for (int i = 0; i < CHAR_BIT - 1; i++)
-  {
-    a >>= 1;
-    res <<= 1;
-    res |= (a & 0x01);
-  }
-
-  a = res;
-}
-
-
-void
-reflect64_internal(quint64& a, const quint8 n)
-{
-  quint8 bits = n;
-
-  if (bits > BITS64)
-  {
-    bits = BITS64;
-  }
-
-  quint64 r = a & 0x01ULL;
-  quint64 u = (bits == BITS64) ? 0 : ((a) & ((~0x01ULL) << bits));
-
-  for (quint8 i = 0; i < bits - 1; i++)
-  {
-    a >>= 1;
-    r = (r << 1) | (a & 0x01);
-  }
-
-  r |= u;
-  a = r;
-}
-
-
-/**
- *
- * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]   Normal
- *   [     1     |     0     |     2     |     1    ]   Nibbles of Normal                 0x1021
- *
- * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1   Reverse
- * [     8     |     4     |     0     |     8    ]     Nibbles of Reverse                0x8408
- *
- */
-void
-polyNormal2Reversed64(quint64& a, const quint8 w)
-{
-  a = reflect64(a, w);
-}
-
-
-void
-polyReversed2Normal64(quint64& a, const quint8 w)
-{
-  a = reflect64(a, w);
-}
-
-
-/**
- * 1 [0  0  0  1 |0  0  0  0 |0  0  1  0 |0  0  0  1]     Normal
- *   [     1     |     0     |     2     |     1    ]     Nibbles of Normal                 0x1021
- * [1  0  0  0 |0  1  0  0 |0  0  0  0 |1  0  0  0] 1     Reverse
- * [     8     |     4     |     0     |     8    ]       Nibbles of Reverse                0x8408
- *
- */
-void
-polyNormal2Reciprocal64(quint64& a, const quint8 w)
-{
-  if ((w == 0) || (w > BITS64))
-  {
-    a = 0;
-  }
-
-  quint64 m = (~0ULL) >> (BITS64 - w);
-
-  a = reflect64(a, w);
-  a = (a << 1) | 0x01ULL;
-  a = (a) & m;
-}
-
-
-void
-polyReciprocal2Normal64(quint64& a, const quint8 w)
-{
-  if ((w == 0) || (w > BITS64))
-  {
-    a = 0;
-  }
-
-  quint64 m = (~0ULL) >> (BITS64 - w);
-
-  a = (a >> 1) | (0x01ULL << (w - 1));
-  a = reflect64(a, w);
-  a &= m;
-}
-
-
-void
-polyNormal2Koopman64(quint64& a, const quint8 w)
-{
-  if ((w == 0) || (w > BITS64))
-  {
-    a = 0;
-  }
-
-  quint64 m = (~0ULL) >> (BITS64 - w);
-
-  a = (a >> 1) | ((0x01ULL) << (w - 1));
-  a &= m;
-}
-
-
-void
-polyKoopman2Normal64(quint64& a, const quint8 w)
-{
-  if ((w == 0) || (w > BITS64))
-  {
-    a = 0;
-  }
-
-  quint64 m = (~0ULL) >> (BITS64 - w);
-
-  (void)w;
-  a = (a << 1) | (0x01ULL);
-  a &= m;
-}
-
-
-/*INDENT_DISABLE*/
-static const char *bit_rep[16] =
-{
-  "0000", "0001", "0010", "0011",
-  "0100", "0101", "0110", "0111",
-  "1000", "1001", "1010", "1011",
-  "1100", "1101", "1110", "1111"
-};
-/*INDENT_ENABLE*/
-
-
-void
-printBinary(quint64 a)
-{
-  if (a <= 15)
-  {
-    printf("b%s\n", bit_rep[a]);
-  }
-
-  int start = 0;
-
-  for (int i = sizeof(quint64) - 1; i >= 0; i--)
-  {
-    quint8 byte = static_cast<quint8>(((a) & ((0xFFull) << (CHAR_BIT * i))) >> (CHAR_BIT * i));
-
-    if (byte)
-    {
-      if (!start)
-      {
-        start = 1;
-      }
-    }
-
-    if (start)
-    {
-      printf("%s %s ", bit_rep[byte >> 4], bit_rep[byte & 0x0F]);
-    }
-  }
-
-  printf("\n");
-} // printBinary
 
 
 bool
@@ -312,27 +138,6 @@ hexStringtoUint128(bool& ok, const QString& str)
 }
 
 
-QString
-poly2HexString(const quint64& ph, const quint64& pl)
-{
-  if (ph)
-  {
-    QString pltxt;
-    QTextStream plts(&pltxt);
-
-    plts.setIntegerBase(16);
-    plts.setFieldWidth(16);
-    plts.setPadChar('0');
-    plts << pl;
-    return QString::number(ph, 16).toUpper() + pltxt.toUpper();
-  }
-  else
-  {
-    return QString::number(pl, 16).toUpper();
-  }
-}
-
-
 uint128_t
 reflect128(uint128_t data, quint8 width)
 {
@@ -350,58 +155,17 @@ reflect128(uint128_t data, quint8 width)
 
 
 uint128_t
-polyNormal2Reversed128(const uint128_t& p, const quint8 w)
+polyNormal2Reversed128(const uint128_t& p, quint8 width)
 {
-  uint128_t rpoly = 0;
-  uint128_t right = 1;
-  uint128_t left = static_cast<uint128_t>(1) << (w - 1);
-
-  for (int i = 0; i < w; i++)
-  {
-    if ((p & right) != 0)
-    {
-      rpoly |= left;
-    }
-
-    right <<= 1;
-    left >>= 1;
-  }
-
-  return rpoly;
+  return reflect128(p, width);
 }
 
 
 uint128_t
-polyReversed2Normal128(const uint128_t& p, const quint8 w)
+polyReversed2Normal128(const uint128_t& p, quint8 width)
 {
-  Q_UNUSED(w);
-  uint128_t npoly = 0;
-
-  quint8 order = 128;
-  uint128_t highbit = static_cast<uint128_t>(1) << (order - 1);
-
-  while ((p & highbit) == 0)
-  {
-    order--;
-    highbit >>= 1;
-  }
-
-  uint128_t right = 1;
-
-  while (order != 0)
-  {
-    if ((p & highbit) != 0)
-    {
-      npoly |= right;
-    }
-
-    right <<= 1;
-    highbit >>= 1;
-    order--;
-  }
-
-  return npoly;
-} // polyReversed2Normal128
+  return reflect128(p, width);
+}
 
 
 uint128_t
@@ -498,33 +262,7 @@ NondirectInit2DirectInit128(const uint128_t& poly, const uint128_t& init, const 
 } // NondirectInit2DirectInit128
 
 
-/* convert crc init value to indirect value: */
-/* 1. check if the LSB is set or not */
-/* 2. if LSB is set, xor init value with current polynom */
-/* 3. right shift one bit of init value */
-/* 4  if LSB is set, set the MSB as 1 */
-/* 5  loop all bits in range of crc order */
-
-/*
- * poly = 0x04c11db7
- * register = 0xffffffff
- * for i in range(32):
- #Look at the LSbit.
- *  if register & 1:
- # The LSBit is a one, the entire poly must be XOR'd with the
- # register in order to XOR away the LSBit one, such that zero will
- # be shifted out.
- #      register = register ^ poly
- #      register >>= 1
- #      register |= 0x80000000
- #  else:
- # The LSBit is a zero, we can safely shift it out without any
- # action. The MSbit will be a zero.
- #      register >>= 1
- # print hex(register)
- #
- # And the result is the CRC-32 indirect value: 0x46af6449
- */
+// Undo one shift per bit of the CRC register.
 uint128_t
 DirectInit2NondirectInit128(const uint128_t& p, const uint128_t& i, const quint8& w)
 {
@@ -581,25 +319,6 @@ uint128ToHexString(const uint128_t& data, const quint8 bits)
     return QString("%1").arg(pl, nibbles, 16, QChar('0')).toUpper();
   }
 } // uint128ToHexString
-
-
-uint128_t
-swap128(uint128_t x)
-{
-  uint128_t y;
-  unsigned n = 15;
-
-  y = x & 0xff;
-
-  while (x >>= 8)
-  {
-    y <<= 8;
-    y |= x & 0xff;
-    n--;
-  }
-
-  return y << (n << 3);
-}
 
 
 uint128_t
@@ -679,73 +398,6 @@ hexdump2(const QByteArray& iba, QByteArray& oba)
 } // hexdump2
 
 
-void
-hexdump(const char* src, const int size, const int linechars, char* buffer)
-{
-  int currline;
-  int lasLine;
-  int i;
-  char buff[256];
-  char buff2[256];
-
-  lasLine = size / linechars;
-
-  if (size % linechars != 0)
-  {
-    ++lasLine;
-  }
-
-  for (currline = 0; currline < lasLine; ++currline)
-  {
-    memset(buff, 0, sizeof(buff));
-    memset(buff2, 0, sizeof(buff2));
-
-    char* pbuff = buff;
-    char* pbuff2 = buff2;
-
-    sprintf(pbuff, "  0x%06X ", currline * linechars);
-    pbuff += 11;
-    sprintf(pbuff2, "%s", "  ");
-    pbuff2 += 2;
-
-    for (i = 0; i < linechars; ++i)
-    {
-      int charno = currline * linechars + i;
-
-      if (charno < size)
-      {
-        sprintf(pbuff, " %02X", src[charno]);
-        pbuff += 3;
-
-        if ((src[charno] < 0x20) || (src[charno] > 0x7e))
-        {
-          sprintf(pbuff2, "%s", ".");
-          pbuff2 += 1;
-        }
-        else
-        {
-          sprintf(pbuff2, "%c", src[charno]);
-          pbuff2 += 1;
-        }
-      }
-      else
-      {
-        sprintf(pbuff, "%s", " __");
-        pbuff += 3;
-        sprintf(pbuff2, "%s", " ");
-        pbuff2 += 1;
-      }
-    }
-
-    sprintf(buffer, "%s%s\n", buff, buff2);
-
-    buffer += strlen(buff);
-    buffer += strlen(buff2);
-    buffer += 1;
-  }
-} // hexdump
-
-
 quint64
 extractCrcValue(const QByteArray& ba, const int bits)
 {
@@ -761,30 +413,6 @@ extractCrcValue(const QByteArray& ba, const int bits)
 
   return res;
 }
-
-
-quint64
-extractCrcValue(char* data, const int len, const int width)
-{
-  if (data && (len > 1) && (width > 1))
-  {
-    int crcbytes = (width + CHAR_BIT - 1) / CHAR_BIT;
-
-    if (crcbytes > len)
-    {
-      return 0;
-    }
-
-    quint64 crcval = 0;
-
-    memcpy(static_cast<void*>(&crcval), static_cast<void*>(data + len - crcbytes), crcbytes);
-    return crcval;
-  }
-  else
-  {
-    return 0;
-  }
-} // extractCrcValue
 
 
 QString
@@ -808,48 +436,6 @@ secondsToDhms(quint64 duration)
   }
 
   return res.asprintf("%llud%02llu:%02llu:%02llu", days, hours, minutes, seconds);
-}
-
-
-quint64
-reflect64(const quint64 a, const quint8 n)
-{
-  quint64 res = a;
-
-  reflect64_internal(res, n);
-  return res;
-}
-
-
-std::optional<QString>
-uint128ToDecString(const uint128_t& data)
-{
-  Q_UNUSED(data);
-  return {};
-}
-
-
-std::optional<QString>
-uint128ToOctString(const uint128_t& data)
-{
-  Q_UNUSED(data);
-  return {};
-}
-
-
-std::optional<QString>
-uint128ToBinString(const uint128_t& data)
-{
-  Q_UNUSED(data);
-  return {};
-}
-
-
-QByteArray
-QByteArrayXor(const QByteArray& op1, const QByteArray& op2)
-{
-  Q_UNUSED(op1);
-  return op2;
 }
 
 

@@ -1,6 +1,7 @@
 /* crcgen.c -- Generate CRC code
  * Copyright (C) 2014, 2016, 2017, 2020 Mark Adler
- * For conditions of distribution and use, see copyright notice in crcany.c.
+ * For conditions of distribution and use, see copyright notice in LICENSE.
+ * QtCrcRev integration of crcany 2.1 (modified distribution).
  */
 
 #include <stdio.h>

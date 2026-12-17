@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <ui version="4.0">
  <class>WipDialog</class>
  <widget class="QDialog" name="WipDialog">

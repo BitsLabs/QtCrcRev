@@ -1,6 +1,8 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "crcfindertab.h"
 #include "crc_utils.h"
-#include "logger.h"
 #include <QThread>
 #include <algorithm>
 
@@ -48,44 +50,16 @@ CrcFinderTab::CrcFinderTab()
 
 CrcFinderTab::~CrcFinderTab()
 {
-  LOG_ENTER();
-
-  while (!threads_.isEmpty())
+  for (auto thread : threads_)
   {
-    QThread *t = threads_.takeFirst();
-
-    if (t)
-    {
-      if (t->isRunning())
-      {
-        t->requestInterruption();
-      }
-
-      t->deleteLater();
-    }
+    thread->requestInterruption();
+    thread->quit();
   }
-
-  while (!solvers().isEmpty())
-  {
-    auto s = solvers_.takeFirst();
-
-    if (s)
-    {
-      s->deleteLater();
-    }
-  }
-
-  if (wipDialog_)
-  {
-    wipDialog_->deleteLater();
-  }
-}
-
-
-void
-CrcFinderTab::setcrcWidth(const int width)
-{
-  crcWidth_ = width;
+  for (auto thread : threads_)
+    thread->wait();
+  qDeleteAll(solvers_);
+  qDeleteAll(threads_);
+  delete wipDialog_;
 }
 
 
@@ -117,27 +91,6 @@ CrcFinderTab::setCrcPolyEnd(const quint64& end)
 }
 
 
-bool
-CrcFinderTab::searchPolyOnly() const
-{
-  return searchPolyOnly_;
-}
-
-
-void
-CrcFinderTab::setSearchPolyOnly(bool searchPolyOnly)
-{
-  searchPolyOnly_ = searchPolyOnly;
-}
-
-
-CrcByteOrder
-CrcFinderTab::crcByteOrder() const
-{
-  return crcByteOrder_;
-}
-
-
 void
 CrcFinderTab::setCrcByteOrder(CrcByteOrder order)
 {
@@ -160,7 +113,7 @@ CrcFinderTab::validateWidthStr(const QString& widthstr)
   {
     return ErrorCode::kERROR_STRING_CANNOT_BE_CONVERTED_TO_DECIMAL_VALUE;
   }
-  else if (width > 64)
+  else if (width < 2 || width > 64)
   {
     return ErrorCode::kERROR_CRC_FINDER_WIDTH_VALUE_IS_OUT_OF_RANGE;
   }
@@ -168,7 +121,7 @@ CrcFinderTab::validateWidthStr(const QString& widthstr)
   {
     crcWidth_ = width;
     crcMask_ = GEN_MASK64(crcWidth_);
-    crcMsb_ = GEN_MSB64(crcWidth_);
+
     return ErrorCode::kERROR_NO_ERROR;
   }
 } // CrcFinderTab::validateWidthStr
@@ -237,30 +190,9 @@ CrcFinderTab::validateEndPolyStr(const QString& str, const int width)
 
 
 quint64
-CrcFinderTab::crcMsb() const
-{
-  return crcMsb_;
-}
-
-
-void
-CrcFinderTab::setCrcMsb(const quint64& crcMsb)
-{
-  crcMsb_ = crcMsb;
-}
-
-
-quint64
 CrcFinderTab::crcMask() const
 {
   return crcMask_;
-}
-
-
-void
-CrcFinderTab::setCrcMask(const quint64& crcMask)
-{
-  crcMask_ = crcMask;
 }
 
 
@@ -271,38 +203,10 @@ CrcFinderTab::solvers() const
 }
 
 
-QList<CrcSolver *>&
-CrcFinderTab::solvers_mutable()
-{
-  return solvers_;
-}
-
-
-void
-CrcFinderTab::setSolvers(const QList<CrcSolver *>& solvers)
-{
-  solvers_ = solvers;
-}
-
-
 QList<QThread *>
 CrcFinderTab::threads() const
 {
   return threads_;
-}
-
-
-QList<QThread *>&
-CrcFinderTab::threads_mutable()
-{
-  return threads_;
-}
-
-
-void
-CrcFinderTab::setThreads(const QList<QThread *>& threads)
-{
-  threads_ = threads;
 }
 
 
@@ -328,13 +232,6 @@ CrcFinderTab::threadStatus_mutable()
 
 
 void
-CrcFinderTab::setThreadsStatus(const quint32& threadsStatus)
-{
-  threadsStatus_ = threadsStatus;
-}
-
-
-void
 CrcFinderTab::updateCrcSearchParam()
 {
   crcSearchParam_.data = crcDataList_;
@@ -353,13 +250,6 @@ CrcFinderTab::crcSearchParam() const
 }
 
 
-void
-CrcFinderTab::setCrcSearchParam(const CrcSearchParam &newCrcSearchParam)
-{
-  crcSearchParam_ = newCrcSearchParam;
-}
-
-
 const QList<QByteArray>&
 CrcFinderTab::crcDataList() const
 {
@@ -374,20 +264,14 @@ CrcFinderTab::crcDataList_mutable()
 }
 
 
-void
-CrcFinderTab::setCrcDataList(const QList<QByteArray>& value)
-{
-  crcDataList_ = value;
-}
-
-
 bool
-CrcFinderTab::hasaMinimumSizeData(const QList<QByteArray>& data_list, const int crc_width)
+CrcFinderTab::hasMinimumSizeData(const QList<QByteArray>& data_list, const int crc_width)
 {
   auto crc_bytes = (crc_width + CHAR_BIT - 1) / CHAR_BIT;
   auto min_bytes = crc_bytes + 1;
 
-  foreach(auto data, data_list)
+  if (data_list.isEmpty()) return false;
+  for (const auto& data : data_list)
   {
     if (data.size() < min_bytes)
     {

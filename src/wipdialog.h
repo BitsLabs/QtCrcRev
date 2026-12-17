@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #pragma once
 
 
@@ -9,11 +12,6 @@
 namespace Ui {
 class WipDialog;
 }
-enum class wipDialogType
-{
-  kWIP_DIALOG_CRC_CALCULATER,
-  kWIP_DIALOG_CRC_POLY_SEARCH
-};
 
 
 class WipDialog : public QDialog
@@ -23,14 +21,7 @@ class WipDialog : public QDialog
 public:
   explicit WipDialog(QWidget *parent = nullptr);
   ~WipDialog();
-  wipDialogType type() const;
-  void          setType(const wipDialogType& type);
-  bool          paused() const;
   void          setPaused(bool paused);
-  Ui::WipDialog*wipUi() const;
-
-protected:
-  void closeEvent(QCloseEvent *e);
 
 public slots:
   void on_updateGuiInfo(const QString &      op,
@@ -42,18 +33,15 @@ public slots:
                         const CrcSolverState runningstate);
 
 private slots:
-  void on_wipBackgroundPushButton_clicked() const;
-  void on_wipClosePushButton_clicked() const;
   void on_wipPausePushButton_clicked();
   void on_wipStopPushButton_clicked();
 
 signals:
   void wipStopPushButtonClicked();
   void wipPausePushButtonClicked(bool pause);
-  void wipBackgroundPushButtonClicked();
 
 private:
   Ui::WipDialog *wipUi_;
-  wipDialogType  type_;
-  bool           paused_;
+
+  bool           paused_{};
 }; // class WipDialog

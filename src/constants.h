@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #ifndef CONSTANTS_H_
 #define CONSTANTS_H_
 
@@ -8,24 +11,19 @@
 
 #include "crcsolver.h"
 #include "common_defs.h"
-#include "pre_defined_algorithems.h"
+#include "presets.h"
 namespace constants {
 constexpr std::size_t kFlagInputFromFile = (1 << 0);
-constexpr std::size_t kFlagRemoveLineEndings = (1 << 1);
 constexpr std::size_t kFlagDirectInput = (1 << 2);
 constexpr std::size_t kOneKiloBytes = 1024;
 constexpr std::size_t kOneMegaBytes = kOneKiloBytes * kOneKiloBytes;
-constexpr std::size_t kMaxMemorySize = kOneMegaBytes * 10;
-constexpr std::size_t kMinMemorySize = kOneMegaBytes;
 constexpr int kMaxCrcAlgorithmWidth = 128;
 const QRegularExpression kReNumberOnly("[0-9]{1,3}");
 const QRegularExpressionValidator kNumberOnlyValidator(kReNumberOnly);
 const QRegularExpression kReHex128("[0-9a-fA-F]{1,32}");
 const QRegularExpressionValidator kHex128Validator(kReHex128);
-const QRegularExpression kReHex64("[0-9a-fA-F]{1,16}");
-const QRegularExpressionValidator kHex64Validator;
-const QRegularExpression kReHexWhitespaceComma("[0-9a-fA-F\r\t\n ,]+");
-const QRegularExpressionValidator kHexWhitespaceCommaValidator(kReHexWhitespaceComma);
+const QRegularExpression kReHex64("(?:0[xX])?[0-9a-fA-F]{1,16}");
+const QRegularExpressionValidator kHex64Validator(kReHex64);
 const QString kPlainHexString = "Plain Hex String";
 const QString kPlainBinaryString = "Plain Binary String";
 const QString kPlainASCIIString = "Plain ASCII String";

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #pragma once
 
 
@@ -8,10 +11,10 @@
 enum class ErrorCode
 {
   kERROR_NO_ERROR                                                = 0,
-  kERROR_CRC_POLYNOMINAL_VALUE_IS_OUT_OF_RANGE                   = 1,
-  kERROR_CRC_POLYNOMINAL_NORMAL_LAST_BIT_IS_NOT_SET              = 2,
-  kERROR_CRC_POLYNOMINAL_HAS_EMPTY_VALUE                         = 3,
-  kERROR_CRC_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE = 4,
+  kERROR_CRC_POLYNOMIAL_VALUE_IS_OUT_OF_RANGE                   = 1,
+  kERROR_CRC_POLYNOMIAL_NORMAL_LAST_BIT_IS_NOT_SET              = 2,
+  kERROR_CRC_POLYNOMIAL_HAS_EMPTY_VALUE                         = 3,
+  kERROR_CRC_POLYNOMIAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE = 4,
   kERROR_CRC_CALCULATOR_WIDTH_VALUE_IS_OUT_OF_RANGE              = 5,
   kERROR_CRC_WIDTH_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE       = 6,
   kERROR_CRC_INIT_VALUE_IS_OUT_OF_RANGE                          = 7,
@@ -43,20 +46,20 @@ ErrorCodeString(ErrorCode code)
       errorstr = QString(QObject::tr("No Error"));
       break;
 
-    case ErrorCode::kERROR_CRC_POLYNOMINAL_VALUE_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Polynominal value is out of range. It should match CRC width"));
+    case ErrorCode::kERROR_CRC_POLYNOMIAL_VALUE_IS_OUT_OF_RANGE:
+      errorstr = QString(QObject::tr("polynomial value is out of range. It should match CRC width"));
       break;
 
-    case ErrorCode::kERROR_CRC_POLYNOMINAL_NORMAL_LAST_BIT_IS_NOT_SET:
-      errorstr = QString(QObject::tr("Normal polynominal's last bit is not set"));
+    case ErrorCode::kERROR_CRC_POLYNOMIAL_NORMAL_LAST_BIT_IS_NOT_SET:
+      errorstr = QString(QObject::tr("Normal polynomial's last bit is not set"));
       break;
 
-    case ErrorCode::kERROR_CRC_POLYNOMINAL_HAS_EMPTY_VALUE:
-      errorstr = QString(QObject::tr("Polynominal has empty value"));
+    case ErrorCode::kERROR_CRC_POLYNOMIAL_HAS_EMPTY_VALUE:
+      errorstr = QString(QObject::tr("polynomial has empty value"));
       break;
 
-    case ErrorCode::kERROR_CRC_POLYNOMINAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:
-      errorstr = QString(QObject::tr("Polynominal string cannot be converted to hexadecimal"));
+    case ErrorCode::kERROR_CRC_POLYNOMIAL_STRING_CANNOT_BE_CONVERTED_TO_HEX_VALUE:
+      errorstr = QString(QObject::tr("polynomial string cannot be converted to hexadecimal"));
       break;
 
     case ErrorCode::kERROR_CRC_CALCULATOR_WIDTH_VALUE_IS_OUT_OF_RANGE:
@@ -89,11 +92,11 @@ ErrorCodeString(ErrorCode code)
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_POLY_START_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Polynominal value is out of range. It should match CRC width"));
+      errorstr = QString(QObject::tr("polynomial value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_POLY_END_IS_OUT_OF_RANGE:
-      errorstr = QString(QObject::tr("Polynominal value is out of range. It should match CRC width"));
+      errorstr = QString(QObject::tr("polynomial value is out of range. It should match CRC width"));
       break;
 
     case ErrorCode::kERROR_CRC_FINDER_INIT_IS_OUT_OF_RANGE:

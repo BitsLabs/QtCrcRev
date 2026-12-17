@@ -1,53 +1,44 @@
-# Denali CRC for the web
+<!-- SPDX-FileCopyrightText: 2026 BitsLabs LLC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-This directory compiles Denali's core CRC calculation and reverse-engineering algorithms to WebAssembly and wraps them in a WordPress shortcode plugin. The Qt desktop GUI is not compiled; the webpage is the GUI.
+# QtCrcRev for the web
 
-## What is included
+The static site and WordPress plugin calculate CRCs in the browser. They support the 111 catalogue presets, custom widths of 1–128 bits, and model searches at widths of 1–64 bits. They use WebAssembly, BigInt and up to four Web Workers. Files and input bytes stay on the device.
 
-- CRC calculation for all 111 models in `models/*.json`, plus custom Rocksoft models with widths from 1 through 128 bits.
-- CRC model recovery from message/CRC samples using the existing polynomial-factoring and linear-solver engine.
-- Exact parameters and results through 128 bits using WebAssembly BigInt integration and portable 128-bit C++ arithmetic.
-- Cached table-driven calculation, with slicing-by-8 for larger inputs.
-- `-O3` and link-time optimization, with a portable carry-less multiplication implementation for reverse engineering.
-- A two-phase parallel reverse search: candidates are computed once, then up to four CPU workers evaluate disjoint ranges based on `navigator.hardwareConcurrency`.
-- Cancellable Web Workers so searches do not block the page. No shared memory or cross-origin isolation is required.
-- Text, hex, and local-file input. No input data is sent to WordPress or any other server.
+## Build and preview
 
-WebAssembly does **not** have a built-in CRC instruction or function. The native x86 PCLMUL acceleration used when available by the desktop engine is not part of portable WebAssembly, so the Wasm reverse search uses the software multiplication and Karatsuba paths.
-
-## Build locally
-
-Install and activate [Emscripten](https://emscripten.org/docs/getting_started/downloads.html), then run:
+Use Bash, Python 3.9 or later, and an activated [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html). The build was tested with Emscripten 4.0.23. From the project root, run the following commands.
 
 ```sh
 source /path/to/emsdk/emsdk_env.sh
-./web/build.sh
+bash web/build.sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web/static
 ```
 
-The build writes `crc-wasm.js` and `crc-wasm.wasm` directly into the plugin's `assets` directory. No Qt, Boost, Node.js, or npm packages are needed for this build.
+Open [the local preview](http://127.0.0.1:8000/). With the default CRC-32/ISO-HDLC preset, the text `123456789` produces `0xCBF43926`.
 
-## Install on shared WordPress hosting
+The build puts the generated assets, license and downloadable `source.zip` into both web distributions. The archive contains the web source and build scripts, including the shared CRC engine. Rebuild after changing any source. Keep the source link and archive together when distributing a build. Generated files are ignored by Git.
 
-1. Build the Wasm assets locally, then create the plugin ZIP:
+## Static hosting
 
-   ```sh
-   cd web/wordpress
-   zip -r denali-crc.zip denali-crc
-   ```
+Serve the contents of `web/static` over HTTP or HTTPS. Serve `.wasm` files as `application/wasm`. The included `.htaccess` sets this MIME type on Apache hosts with mod_mime enabled.
 
-2. In WordPress Admin, open **Plugins → Add New → Upload Plugin**, upload the ZIP, and activate **Denali CRC Tools**.
-3. Put this shortcode in a page or post:
+## WordPress
 
-   ```text
-   [denali_crc]
-   ```
+After building, package the plugin from the project root.
 
-The host only serves static JS/Wasm files and renders the shortcode. It does not need Node.js, a compiler, executable permissions, cron jobs, extra PHP extensions, threaded WebAssembly, or COOP/COEP headers. All CRC work uses the visitor's CPU and browser memory.
+```sh
+(cd web/wordpress && zip -r qtcrcrev.zip qtcrcrev)
+```
 
-The included `.htaccess` sets `application/wasm` on Apache/LiteSpeed hosts that support `AddType`. On Nginx or a locked-down shared host, ensure `.wasm` files use the `application/wasm` MIME type. All assets are same-origin, so no CORS configuration is needed.
+Upload the archive through **Plugins → Add New → Upload Plugin**, activate **QtCrcRev**, and add `[qtcrcrev]` to a page. The plugin requires PHP 7.4 or later. Use the same origin for the page and worker assets.
 
-## Reverse-search input
+## Reverse search
 
-Each sample contains the message bytes (CRC excluded) and the known CRC as a numeric hexadecimal value. This avoids ambiguity from appended big- or little-endian CRC bytes. Use several samples, preferably including equal-length pairs and multiple message lengths. Some sample sets mathematically cannot determine every parameter; the UI reports those limitations. Searches stop after 10,000 matches to bound browser memory use.
+Enter each message as hex bytes without the appended CRC. Put the checksum in the separate CRC field. The static site also lets you select the byte order of the CRC. The WordPress form accepts the numeric CRC in hexadecimal.
 
-A full polynomial range can still be expensive when the engine has to fall back to exhaustive scanning. Parallel workers reduce evaluation time but cannot make an enormous scan instantaneous. Cancel terminates all search workers; the next operation starts with fresh Wasm instances.
+Use several messages, with both equal and differing lengths. A search may find multiple valid models. The results show at most 10,000 matches. Cancel stops the workers if a search takes too long.
+
+## License
+
+Copyright © 2026 BitsLabs LLC. Distributed under the [GNU Affero General Public License version 3 or later](../COPYING).

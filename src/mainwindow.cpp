@@ -1,20 +1,6 @@
-/*
- *==============================================================================
- * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
- * This file is part of CRC Calculator project CRC Calculator is free software:
- * you can redistribute it and/or modify it under the  terms  of the GNU General
- * Public License as published by the Free Software Foundation,  either  version
- * 3  of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
- * FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
- * details.
- *
- * You  should  have  received  a copy of the GNU General Public License along
- * with this program.  If not, see <http://www.gnu.org/licenses/>.
- *=============================================================================
- */
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include <memory>
@@ -28,8 +14,6 @@
 #include <QFileDialog>
 #include <QFont>
 #include <QFontDatabase>
-#include <QFuture>
-#include <QFutureWatcher>
 #include <QEvent>
 #include <QScreen>
 #include <QSizePolicy>
@@ -38,19 +22,15 @@
 #include <bitset>
 #include "settingkeys.h"
 #include "version.h"
-#include "stylesheet.h"
 #include "tooltips.h"
-// #include "crc_utils.h"
-#include "logger.h"
+
 #include "constants.h"
 
 // ----------------------------------------------------------------------------
 // Global variable definitions (declared in header file with 'extern')
 // ----------------------------------------------------------------------------
-QSettings g_appSettings(PRODUCT_COMPANY_NAME_SHORT, PRODUCT_PRODUCT_NAME);
+QSettings g_appSettings(PRODUCT_COMPANY_NAME, PRODUCT_PRODUCT_NAME);
 using uint128_t = boost::multiprecision::uint128_t;
-namespace {
-}
 
 // -----------------------------------------------------------------------------
 // class implementation
@@ -60,28 +40,16 @@ MainWindow::MainWindow(QWidget* parent)
   , ui_(new Ui::MainWindow)
   , m_cfShowResultsDialog(true)
 {
-  setWindowTitle(PRODUCT_PRODUCT_NAME);
   ui_->setupUi(this);
+  setWindowTitle(PRODUCT_PRODUCT_NAME);
   setMinimumSize(QSize(kDEFAULT_MIN_WIDTH, kDEFAULT_MIN_HEIGHT));
 
   // obtain clipboard
   clipboard_ = QApplication::clipboard();
 
-  // create progressBar gadgets
-  // m_lookuptableWindow = new LookupTableWindow;
-  // m_wipDialog         = new WipDialog;
-
-  // adjust the margions
-#if 1
-  ui_->stackedWidget->layout()->setContentsMargins(6, 6, 6, 6);
-  ui_->topframe->layout()->setContentsMargins(2, 2, 2, 2);
   ui_->crcCmdFrame->layout()->setContentsMargins(2, 2, 2, 2);
   ui_->ccTab->layout()->setContentsMargins(2, 2, 2, 2);
   ui_->pageCRC->layout()->setContentsMargins(2, 2, 2, 2);
-#endif
-  // show the crc frame first
-  ui_->stackedWidget->setCurrentIndex(0);
-
   // enable the calculator as entrance tab
   ui_->crcTabs->setCurrentIndex(0);
   ui_->statusBar->showMessage(tr("Ready to calculate CRC"));
@@ -124,7 +92,6 @@ MainWindow::MainWindow(QWidget* parent)
 
   // set the textedit font as monotype font
   ui_->ccInputPlainTextEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-  // ui->ccResultLineEdit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
   ui_->algorithmsComboBox->clear();
 
   // set the crc result lineedit to be readonly.
@@ -134,22 +101,21 @@ MainWindow::MainWindow(QWidget* parent)
   setupTooltips();
   createActions();
   createMenus();
-  setupToolButtons();
 
   // install event filter
-  ui_->ccInputPlainTextEdit->installEventFilter(this);
   ui_->ccInputFilePathLineEdit->installEventFilter(this);
 
   // crc finder input filter
   ui_->cfPolyStartValueLineEdit->setValidator(&constants::kHex64Validator);
   ui_->cfPolyEndValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->cfInitValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->cfXorOutValueLineEdit->setValidator(&constants::kHex64Validator);
-  ui_->cfSearchPolyRadioButton->setChecked(true);
 
   setupCcConnections(ccTab_);
   setupCfTabConnections(cfTab_);
   setupCfWipConnections(cfTab_);
+
+  for (const auto& preset : constants::kPredefinedCrcAlgorithms)
+    ui_->algorithmsComboBox->addItem(preset.name);
+  on_ccResetPushButton_clicked();
 }
 
 
@@ -176,38 +142,15 @@ MainWindow::changeEvent(QEvent* e)
 }
 
 
-bool
-MainWindow::updatePredefinedAlgorithms(const std::shared_ptr<AlgorithmNameMap>& algorithsmmap)
-{
-  if (algorithsmmap == nullptr)
-  {
-    return false;
-  }
-
-  ui_->algorithmsComboBox->clear();
-  ccTab_.setAlgorithmsMap(algorithsmmap);
-
-  for (auto item : ccTab_.algorithms())
-  {
-    ui_->algorithmsComboBox->addItem(item.name);
-  }
-
-  // reset all the fields
-  ccResetPushButtonClicked();
-
-  return true;
-}
-
-
 void
 MainWindow::closeEvent(QCloseEvent* event)
 {
-  if ((ccTab_.solver()->state() == CrcSolverState::kSTATE_WORKING) || (cfTab_.threadsStatus() != 0))
+  if ((ccTab_.thread()->isRunning()) || (cfTab_.threadsStatus() != 0))
   {
     QMessageBox::StandardButton resBtn =
       QMessageBox::question(this,
                             QCoreApplication::applicationName(),
-                            tr("There are some tasks are still running, do you really want to exit?\n"),
+                            tr("Tasks are still running. Stop them and exit?\n"),
                             QMessageBox::No | QMessageBox::Yes,
                             QMessageBox::No);
 
@@ -221,6 +164,10 @@ MainWindow::closeEvent(QCloseEvent* event)
       m_cfShowResultsDialog = false;
       writeSettings();
 
+      ccTab_.thread()->requestInterruption();
+      ccTab_.thread()->quit();
+      ccTab_.thread()->wait();
+
       // stop the CRC finder threads before the window (and its solvers) go away
       for (auto t : cfTab_.threads())
       {
@@ -228,7 +175,7 @@ MainWindow::closeEvent(QCloseEvent* event)
         {
           t->requestInterruption();
           t->quit();
-          t->wait(5000);
+          t->wait();
         }
       }
 
@@ -247,18 +194,7 @@ MainWindow::closeEvent(QCloseEvent* event)
 bool
 MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
-  if (obj == ui_->ccInputPlainTextEdit)
-  {
-    if (ev->type() == QEvent::FocusOut)
-    {
-      // do nothing currently
-    }
-    else if (ev->type() == QEvent::FocusIn)
-    {
-      // do nothing currently
-    }
-  }
-  else if (obj == ui_->ccInputFilePathLineEdit)
+  if (obj == ui_->ccInputFilePathLineEdit)
   {
     if (ev->type() == QEvent::FocusIn)
     {
@@ -285,25 +221,7 @@ MainWindow::on_openFileWriteFailed(const QString& file_name, const QString& erro
 {
   QMessageBox::warning(this,
                        QCoreApplication::applicationName(),
-                       QString(tr("Cannot open %1 for writting:\n%2\n%3")).arg(file_name).arg(error).arg(extra));
-}
-
-
-void
-MainWindow::on_testsignale()
-{
-  LOG_INFO("recv on_test signal");
-}
-
-
-void
-MainWindow::on_updateDirectInputPlainTextEditContent(const QByteArray& data)
-{
-  UNUSED_VAR(data);
-  // ccTab_.setPreviewData(data);
-  // pushHexDumpQByteArrayOnThread(data);
-  ui_->ccHexViewCheckBox->setChecked(true);
-  ui_->ccInputPlainTextEdit->setReadOnly(true);
+                       QString(tr("Cannot open %1 for writing:\n%2\n%3")).arg(file_name).arg(error).arg(extra));
 }
 
 
@@ -330,24 +248,13 @@ MainWindow::on_updateStatusBarMessage(const QString& message, const int timeout)
 
 
 void
-MainWindow::on_progressUpdated(const int progress)
-{
-  Q_UNUSED(progress)
-  // m_progressBar->setValue(progress);
-}
-
-
-// TODO: here by default the file name will be passed to m_ctab,
-// need fix this, to pass to current active tab
-
-void
 MainWindow::on_openFileMenu()
 {
   QString fileName = QFileDialog::getOpenFileName(this);
 
   if (!fileName.isEmpty())
   {
-    ccTab_.setInputFileName(fileName);
+    ui_->crcTabs->setCurrentIndex(0);
     ui_->ccInputFromFileRadioButton->setChecked(true);
     ui_->ccInputFilePathLineEdit->setText(fileName);
     setCurrentFile(fileName);
@@ -421,7 +328,6 @@ MainWindow::setCurrentFile(const QString& file_name)
 
   g_appSettings.setValue(KEY_RECENT_FILES_LIST, files);
 
-  // updateRecentFileActions();
 
   foreach(QWidget * widget, QApplication::topLevelWidgets())
   {
@@ -466,8 +372,6 @@ MainWindow::strippedName(const QString& fullfilename)
 }
 
 
-// TODO fix the file_name, it should be passed to active tab, not only ctab
-
 void
 MainWindow::on_openRecentFileMenu()
 {
@@ -479,7 +383,7 @@ MainWindow::on_openRecentFileMenu()
 
     if (!fileName.isEmpty())
     {
-      ccTab_.setInputFileName(fileName);
+      ui_->crcTabs->setCurrentIndex(0);
       ui_->ccInputFromFileRadioButton->setChecked(true);
       ui_->ccInputFilePathLineEdit->setText(fileName);
       setCurrentFile(fileName);
@@ -491,37 +395,7 @@ MainWindow::on_openRecentFileMenu()
 void
 MainWindow::on_aboutMenu()
 {
-  QMessageBox::information(this, QCoreApplication::applicationName(), tr("CRC Calculator"));
-}
-
-
-void
-MainWindow::on_crcToolButton_clicked()
-{
-  ui_->stackedWidget->setCurrentIndex(0);
-  ui_->crcToolButton->setStyleSheet(QBUTTON_W_BACKGROUND_COLOR);
-  ui_->hashToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-  ui_->utilsToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-}
-
-
-void
-MainWindow::on_hashToolButton_clicked()
-{
-  ui_->stackedWidget->setCurrentIndex(1);
-  ui_->hashToolButton->setStyleSheet(QBUTTON_W_BACKGROUND_COLOR);
-  ui_->crcToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-  ui_->utilsToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-}
-
-
-void
-MainWindow::on_utilsToolButton_clicked()
-{
-  ui_->stackedWidget->setCurrentIndex(2);
-  ui_->utilsToolButton->setStyleSheet(QBUTTON_W_BACKGROUND_COLOR);
-  ui_->hashToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-  ui_->crcToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
+  QMessageBox::information(this, QCoreApplication::applicationName(), tr("QtCrcRev %1\nCopyright © BitsLabs LLC\nGNU Affero General Public License v3 or later").arg(PRODUCT_VERSION_FULL_STR));
 }
 
 
@@ -601,7 +475,7 @@ MainWindow::readSettings()
 void
 MainWindow::setupTooltips()
 {
-  ui_->polyNormalRepRadioButton->setToolTip(TIPS_NORMAL_POLYNOMIMAL);
+  ui_->polyNormalRepRadioButton->setToolTip(TIPS_NORMAL_POLYNOMIAL);
   ui_->polyNormalRepRadioButton->setToolTipDuration(TIPS_DURATION_MS);
 
   ui_->polyReversedRepRadioButton->setToolTip(TIPS_REVERSED_POLYNOMIAL);
@@ -619,35 +493,11 @@ MainWindow::setupTooltips()
 
 
 void
-MainWindow::setupToolButtons()
-{
-  // setup the top selectors
-  ui_->crcToolButton->setIconSize(QSize(64, 64));
-  ui_->hashToolButton->setIconSize(QSize(64, 64));
-  ui_->utilsToolButton->setIconSize(QSize(64, 64));
-
-  ui_->crcToolButton->setIcon(QIcon(":/image/crc_app_64.png"));
-  ui_->hashToolButton->setIcon(QIcon(":/image/encry_app_64.png"));
-  ui_->utilsToolButton->setIcon(QIcon(":/image/utils_app_64.png"));
-
-  ui_->crcToolButton->setStyleSheet(QBUTTON_W_BACKGROUND_COLOR);
-  ui_->crcToolButton->setText("CRC");
-  ui_->crcToolButton->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-
-  ui_->hashToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-  ui_->hashToolButton->setText("Encryption");
-  ui_->hashToolButton->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-
-  ui_->utilsToolButton->setStyleSheet(QBUTTON_WO_BACKGROUND_COLOR);
-  ui_->utilsToolButton->setText("Utilities");
-  ui_->utilsToolButton->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-} // MainWindow::setupToolButtons
-
-
-void
 MainWindow::registerDataType()
 {
-  // register InputDataType for signal/slot use
+  qRegisterMetaType<uint128_t>("uint128_t");
+  qRegisterMetaType<std::size_t>("std::size_t");
+  qRegisterMetaType<CrcSolverState>("CrcSolverState");
   qRegisterMetaType<CrcDataType>("InputDataType");
   qRegisterMetaType<CrcInputParams>("CRCParams");
   qRegisterMetaType<quint64>("quint64");
@@ -658,10 +508,8 @@ MainWindow::registerDataType()
 void
 MainWindow::setupCcConnections(const CrcCalcTab& cctab) const
 {
-  // LOG_ENTER();
-  connect(cctab.thread(), &QThread::finished, this, &MainWindow::on_ccThreadFinished, Qt::UniqueConnection);
   connect(cctab.thread(), &QThread::started, cctab.solver(), &CrcSolver::on_crcCalculateThreadStarted);
-  connect(cctab.solver(), &CrcSolver::crcCalThreadFinishedSig, cctab.thread(), &QThread::quit);
+  connect(cctab.solver(), &CrcSolver::crcCalThreadFinishedSig, cctab.thread(), &QThread::quit, Qt::DirectConnection);
 
   connect(cctab.solver(),
           &CrcSolver::openFileWriteFailedSig,
@@ -675,26 +523,10 @@ MainWindow::setupCcConnections(const CrcCalcTab& cctab) const
           Qt::UniqueConnection);
   connect(cctab.solver(), &CrcSolver::ccCalculateDoneSig, this, &MainWindow::on_ccCalculateDone, Qt::UniqueConnection);
   connect(cctab.solver(),
-          &CrcSolver::progressBarUpdatedSig,
-          this,
-          &MainWindow::on_progressUpdated,
-          Qt::UniqueConnection);
-  connect(cctab.solver(),
-          &CrcSolver::crcDataUpdateSig,
-          this,
-          &MainWindow::on_updateDirectInputPlainTextEditContent,
-          Qt::UniqueConnection);
-  connect(cctab.solver(),
           &CrcSolver::updateProcessedBytesSig,
           this,
           &MainWindow::on_updateBytesProcessed,
           Qt::UniqueConnection);
-  connect(this,
-          &MainWindow::startCrcCalculationSig,
-          cctab.solver(),
-          &CrcSolver::startCrcCalculation,
-          Qt::UniqueConnection);
-  connect(this, &MainWindow::ccUpdatePreviewText, this, &MainWindow::on_ccUpdatePreviewText, Qt::UniqueConnection);
 }
 
 
@@ -722,7 +554,7 @@ MainWindow::setupCfWipConnections(const CrcFinderTab& cftab) const
 
   if (wip)
   {
-    wip->setWindowTitle("Searching for polynominal");
+    wip->setWindowTitle("Searching for polynomial");
     connect(solver, &CrcSolver::updateWipGuiInfoSig, wip, &WipDialog::on_updateGuiInfo, Qt::UniqueConnection);
 
     connect(wip,
@@ -737,15 +569,10 @@ MainWindow::setupCfWipConnections(const CrcFinderTab& cftab) const
             &MainWindow::on_crcWipPausePushButtonClicked,
             Qt::UniqueConnection);
 
-    connect(wip,
-            &WipDialog::wipBackgroundPushButtonClicked,
-            this,
-            &MainWindow::crcWipBackgroundPushButtonClicked,
-            Qt::UniqueConnection);
 
     connect(wip, &WipDialog::wipStopPushButtonClicked, wip, &WipDialog::close);
-    wip->on_updateGuiInfo("Searching for polynonimal ...",
-                          "waitting for update",
+    wip->on_updateGuiInfo("Searching for polynomial ...",
+                          "waiting for update",
                           0.0,
                           "00:00:00",
                           "00:00:00",

@@ -1,7 +1,5 @@
-/* Denali CRC Tools — page + widget styles
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (C) 2026 Denali contributors
- */
+/* SPDX-FileCopyrightText: 2026 BitsLabs LLC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 :root {
   color-scheme: light dark;
@@ -152,12 +150,12 @@ body {
 
 /* ---------- Widget + tabs ---------- */
 
-.denali-crc-app {
+.qtcrcrev-crc-app {
   max-width: none;
   color: var(--text);
 }
 
-.denali-tabs {
+.qtcrcrev-tabs {
   display: flex;
   gap: 2px;
   border-bottom: 1px solid var(--border);
@@ -165,7 +163,7 @@ body {
   overflow-x: auto;
 }
 
-.denali-crc-app .denali-tab {
+.qtcrcrev-crc-app .qtcrcrev-tab {
   appearance: none;
   background: transparent;
   border: none;
@@ -179,20 +177,20 @@ body {
   white-space: nowrap;
 }
 
-.denali-crc-app .denali-tab:hover { color: var(--text); }
+.qtcrcrev-crc-app .qtcrcrev-tab:hover { color: var(--text); }
 
-.denali-crc-app .denali-tab.is-active {
+.qtcrcrev-crc-app .qtcrcrev-tab.is-active {
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
 
-.denali-crc-app .denali-tab:focus-visible {
+.qtcrcrev-crc-app .qtcrcrev-tab:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 3px var(--accent-soft);
   border-radius: var(--radius-sm);
 }
 
-.denali-panel {
+.qtcrcrev-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -201,45 +199,45 @@ body {
   padding: 26px;
 }
 
-.denali-panel h2 {
+.qtcrcrev-panel h2 {
   margin: 0 0 4px;
   font-size: 1.35rem;
   letter-spacing: -0.01em;
 }
 
-.denali-lead {
+.qtcrcrev-lead {
   color: var(--muted);
   margin: 0 0 6px;
   max-width: 72ch;
 }
 
-.denali-source {
+.qtcrcrev-source {
   color: var(--muted);
   font-size: 0.85rem;
   margin: 0 0 22px;
 }
 
-.denali-source a {
+.qtcrcrev-source a {
   color: var(--accent);
   text-decoration: none;
 }
 
-.denali-source a:hover { text-decoration: underline; }
+.qtcrcrev-source a:hover { text-decoration: underline; }
 
 /* ---------- Fields ---------- */
 
-.denali-field { margin: 0 0 18px; }
+.qtcrcrev-field { margin: 0 0 18px; }
 
-.denali-crc-app label {
+.qtcrcrev-crc-app label {
   display: block;
   font-weight: 600;
   font-size: 0.92rem;
   margin: 0 0 4px;
 }
 
-.denali-crc-app input:not([type="checkbox"]):not([type="file"]),
-.denali-crc-app select,
-.denali-crc-app textarea {
+.qtcrcrev-crc-app input:not([type="checkbox"]):not([type="file"]),
+.qtcrcrev-crc-app select,
+.qtcrcrev-crc-app textarea {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -252,31 +250,31 @@ body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.denali-crc-app input:not([type="checkbox"]):not([type="file"]):focus-visible,
-.denali-crc-app select:focus-visible,
-.denali-crc-app textarea:focus-visible {
+.qtcrcrev-crc-app input:not([type="checkbox"]):not([type="file"]):focus-visible,
+.qtcrcrev-crc-app select:focus-visible,
+.qtcrcrev-crc-app textarea:focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.denali-crc-app textarea { resize: vertical; min-height: 64px; }
-.denali-crc-app select { cursor: pointer; }
+.qtcrcrev-crc-app textarea { resize: vertical; min-height: 64px; }
+.qtcrcrev-crc-app select { cursor: pointer; }
 
-.denali-crc-app textarea,
-.denali-crc-app input[spellcheck="false"],
-.denali-crc-output,
-.denali-results-table {
+.qtcrcrev-crc-app textarea,
+.qtcrcrev-crc-app input[spellcheck="false"],
+.qtcrcrev-crc-output,
+.qtcrcrev-results-table {
   font-family: var(--mono);
 }
 
-.denali-hint {
+.qtcrcrev-hint {
   color: var(--muted);
   font-size: 0.83rem;
   margin: 5px 0 0;
 }
 
-.denali-hint code {
+.qtcrcrev-hint code {
   font-family: var(--mono);
   font-size: 0.9em;
   background: var(--surface-2);
@@ -287,41 +285,41 @@ body {
 
 /* ---------- Grids ---------- */
 
-.denali-grid {
+.qtcrcrev-grid {
   display: grid;
   gap: 0 20px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.denali-model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.denali-range-grid { grid-template-columns: 0.6fr 1fr 1fr; }
+.qtcrcrev-model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qtcrcrev-range-grid { grid-template-columns: 0.6fr 1fr 1fr; }
 
 /* ---------- Model settings details ---------- */
 
-.denali-model-settings {
+.qtcrcrev-model-settings {
   border-top: 1px solid var(--border);
   margin: 14px 0 20px;
   padding-top: 14px;
 }
 
-.denali-model-settings summary {
+.qtcrcrev-model-settings summary {
   cursor: pointer;
   font-weight: 600;
   color: var(--accent);
 }
 
-.denali-model-settings__intro {
+.qtcrcrev-model-settings__intro {
   margin: 10px 0 18px;
 }
 
-.denali-checkboxes {
+.qtcrcrev-checkboxes {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
   margin: 4px 0 10px;
 }
 
-.denali-checkbox {
+.qtcrcrev-checkbox {
   display: inline-flex !important;
   align-items: center;
   gap: 7px;
@@ -329,42 +327,42 @@ body {
   cursor: pointer;
 }
 
-.denali-checkbox input {
+.qtcrcrev-checkbox input {
   width: 16px;
   height: 16px;
   accent-color: var(--accent);
 }
 
 /* Highlight fields the user changed from the selected preset. */
-.denali-crc-app input.is-modified:not([type="checkbox"]):not([type="file"]),
-.denali-crc-app select.is-modified {
+.qtcrcrev-crc-app input.is-modified:not([type="checkbox"]):not([type="file"]),
+.qtcrcrev-crc-app select.is-modified {
   border-color: var(--accent);
   background-color: var(--accent-soft);
 }
-.denali-checkbox.is-modified {
+.qtcrcrev-checkbox.is-modified {
   color: var(--accent);
   font-weight: 600 !important;
 }
-.denali-checkbox.is-modified input {
+.qtcrcrev-checkbox.is-modified input {
   accent-color: var(--accent);
 }
 
-.denali-reset-model {
+.qtcrcrev-reset-model {
   margin-top: 12px;
 }
 
 /* ---------- File row ---------- */
 
-.denali-file-row {
+.qtcrcrev-file-row {
   align-items: flex-end;
   display: flex;
   gap: 12px;
   margin-top: 4px;
 }
 
-.denali-file-row label { flex: 1; margin: 0; }
+.qtcrcrev-file-row label { flex: 1; margin: 0; }
 
-.denali-file-row input[type="file"] {
+.qtcrcrev-file-row input[type="file"] {
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 10px;
@@ -372,11 +370,11 @@ body {
   background: var(--surface-2);
 }
 
-.denali-file-status { color: var(--muted); margin: 8px 0 0; }
+.qtcrcrev-file-status { color: var(--muted); margin: 8px 0 0; }
 
 /* ---------- Buttons ---------- */
 
-.denali-crc-app button {
+.qtcrcrev-crc-app button {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -388,38 +386,38 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
 }
 
-.denali-crc-app button:hover { background: var(--surface-2); }
-.denali-crc-app button:active { transform: translateY(1px); }
-.denali-crc-app button:disabled { cursor: wait; opacity: 0.55; }
+.qtcrcrev-crc-app button:hover { background: var(--surface-2); }
+.qtcrcrev-crc-app button:active { transform: translateY(1px); }
+.qtcrcrev-crc-app button:disabled { cursor: wait; opacity: 0.55; }
 
-.denali-crc-app button:focus-visible {
+.qtcrcrev-crc-app button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--accent-soft);
   border-color: var(--accent);
 }
 
-.denali-crc-app .denali-primary {
+.qtcrcrev-crc-app .qtcrcrev-primary {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
 
-.denali-crc-app .denali-primary:hover {
+.qtcrcrev-crc-app .qtcrcrev-primary:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
 
-.denali-crc-app .denali-load-example {
+.qtcrcrev-crc-app .qtcrcrev-load-example {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.denali-crc-app .denali-load-example:hover {
+.qtcrcrev-crc-app .qtcrcrev-load-example:hover {
   background: var(--accent);
   color: var(--on-accent);
 }
 
-.denali-crc-app .denali-remove-sample {
+.qtcrcrev-crc-app .qtcrcrev-remove-sample {
   background: transparent;
   border-color: transparent;
   color: var(--danger);
@@ -427,16 +425,16 @@ body {
   font-size: 0.88rem;
 }
 
-.denali-crc-app .denali-remove-sample:hover {
+.qtcrcrev-crc-app .qtcrcrev-remove-sample:hover {
   background: transparent;
   text-decoration: underline;
 }
 
-.denali-calculate-row { margin: 22px 0 0; }
+.qtcrcrev-calculate-row { margin: 22px 0 0; }
 
 /* ---------- Output ---------- */
 
-.denali-crc-output {
+.qtcrcrev-crc-output {
   display: block;
   margin-top: 16px;
   padding: 14px 16px;
@@ -450,13 +448,13 @@ body {
   word-break: break-all;
 }
 
-.denali-crc-output:empty { display: none; }
+.qtcrcrev-crc-output:empty { display: none; }
 
-.denali-calculate-status { color: var(--muted); margin: 12px 0 0; }
+.qtcrcrev-calculate-status { color: var(--muted); margin: 12px 0 0; }
 
 /* ---------- Note / example ---------- */
 
-.denali-note {
+.qtcrcrev-note {
   background: var(--note-bg);
   border: 1px solid var(--note-border);
   border-left: 4px solid var(--note-border);
@@ -466,10 +464,10 @@ body {
   font-size: 0.92rem;
 }
 
-.denali-note ul { margin: 8px 0 0; padding-left: 20px; }
-.denali-note li { margin: 3px 0; }
+.qtcrcrev-note ul { margin: 8px 0 0; padding-left: 20px; }
+.qtcrcrev-note li { margin: 3px 0; }
 
-.denali-example {
+.qtcrcrev-example {
   align-items: center;
   display: flex;
   gap: 16px;
@@ -481,19 +479,19 @@ body {
   border-radius: var(--radius-sm);
 }
 
-.denali-example .denali-hint {
+.qtcrcrev-example .qtcrcrev-hint {
   flex: 1;
   min-width: 240px;
   margin: 0;
 }
 
-.denali-example .denali-hint code { background: transparent; border-color: transparent; }
+.qtcrcrev-example .qtcrcrev-hint code { background: transparent; border-color: transparent; }
 
 /* ---------- Reverse: samples & results ---------- */
 
-.denali-samples { margin: 6px 0 12px; }
+.qtcrcrev-samples { margin: 6px 0 12px; }
 
-.denali-sample {
+.qtcrcrev-sample {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   margin: 14px 0;
@@ -501,32 +499,32 @@ body {
   background: var(--surface-2);
 }
 
-.denali-sample legend {
+.qtcrcrev-sample legend {
   font-weight: 600;
   padding: 0 8px;
   color: var(--muted);
 }
 
-.denali-sample label { margin: 0 0 10px; }
+.qtcrcrev-sample label { margin: 0 0 10px; }
 
-.denali-search-actions {
+.qtcrcrev-search-actions {
   display: flex;
   gap: 12px;
   margin-top: 20px;
 }
 
-.denali-search-status { color: var(--muted); margin: 14px 0 0; }
+.qtcrcrev-search-status { color: var(--muted); margin: 14px 0 0; }
 
-.denali-assessment {
+.qtcrcrev-assessment {
   color: var(--muted);
   margin: 12px 0 0;
   padding-left: 20px;
   font-size: 0.9rem;
 }
 
-.denali-results-scroll { overflow-x: auto; }
+.qtcrcrev-results-scroll { overflow-x: auto; }
 
-.denali-results-table {
+.qtcrcrev-results-table {
   border-collapse: collapse;
   font-size: 0.88rem;
   margin-top: 16px;
@@ -534,29 +532,29 @@ body {
   width: 100%;
 }
 
-.denali-results-table th,
-.denali-results-table td {
+.qtcrcrev-results-table th,
+.qtcrcrev-results-table td {
   border-bottom: 1px solid var(--border);
   padding: 9px 10px;
   text-align: left;
 }
 
-.denali-results-table th {
+.qtcrcrev-results-table th {
   background: var(--surface-2);
   font-weight: 600;
 }
 
-.denali-results-table tbody tr:hover { background: var(--surface-2); }
+.qtcrcrev-results-table tbody tr:hover { background: var(--surface-2); }
 
 /* ---------- Responsive ---------- */
 
 @media (max-width: 760px) {
-  .denali-grid,
-  .denali-model-grid,
-  .denali-range-grid { grid-template-columns: 1fr; }
+  .qtcrcrev-grid,
+  .qtcrcrev-model-grid,
+  .qtcrcrev-range-grid { grid-template-columns: 1fr; }
 
-  .denali-panel { padding: 18px 16px; }
-  .denali-file-row { align-items: stretch; flex-direction: column; }
+  .qtcrcrev-panel { padding: 18px 16px; }
+  .qtcrcrev-file-row { align-items: stretch; flex-direction: column; }
   .site-header .container { flex-direction: column; align-items: flex-start; }
   .badge { white-space: normal; }
 }

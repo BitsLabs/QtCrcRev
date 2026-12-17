@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Denali contributors
+// SPDX-FileCopyrightText: 2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-/* global DenaliCrcSettings, DenaliCrcPresets */
+/* global QtCrcRevSettings, QtCrcRevPresets */
 'use strict';
 
 (() => {
-  const presets = window.DenaliCrcPresets || {};
+  const presets = window.QtCrcRevPresets || {};
 
   function hexBytes(text) {
     let cleaned = text.trim().replace(/^0x/i, '').replace(/[\s,:_-]/g, '');
@@ -126,9 +126,9 @@
         const models = parts.flatMap((part) => part.models);
         models.sort((a, b) => a.poly.localeCompare(b.poly) || a.init.localeCompare(b.init));
         return {
-          models,
+          models: models.slice(0, 10000),
           assessment: planned.assessment,
-          truncated: parts.some((part) => part.truncated),
+          truncated: models.length > 10000 || parts.some((part) => part.truncated),
           workers: jobs.length,
         };
       } finally {
@@ -143,38 +143,14 @@
     }
   }
 
-  // --- Anonymous usage counters (server-side file; no input data is sent) ---
-  const usageElement = document.querySelector('.denali-usage');
-
-  function renderCounts(counts) {
-    if (!usageElement) return;
-    const n = Number(counts.calculator) || 0;
-    const m = Number(counts.reverse) || 0;
-    usageElement.textContent = `${n.toLocaleString()} calculations · ${m.toLocaleString()} reverse searches`;
-  }
-
-  function loadCounts() {
-    fetch(`counter.php?action=read&_=${Date.now()}`)
-      .then((response) => response.json())
-      .then(renderCounts)
-      .catch(() => {});
-  }
-
-  function recordUsage(tool) {
-    fetch(`counter.php?action=increment&tool=${tool}`, { method: 'POST' })
-      .then((response) => response.json())
-      .then(renderCounts)
-      .catch(() => {});
-  }
-
   function initialize(root) {
-    const calculatorClient = new WorkerClient(DenaliCrcSettings);
-    const reverseClient = new ReverseClient(DenaliCrcSettings);
+    const calculatorClient = new WorkerClient(QtCrcRevSettings);
+    const reverseClient = new ReverseClient(QtCrcRevSettings);
     const query = (selector) => root.querySelector(selector);
-    const calculateButton = query('.denali-calculate');
-    const searchButton = query('.denali-search');
-    const cancelButton = query('.denali-cancel');
-    const addButton = query('.denali-add-sample');
+    const calculateButton = query('.qtcrcrev-calculate');
+    const searchButton = query('.qtcrcrev-search');
+    const cancelButton = query('.qtcrcrev-cancel');
+    const addButton = query('.qtcrcrev-add-sample');
     let selectedFile = null;
 
     function setBusy(busy, cancellable = false) {
@@ -186,12 +162,12 @@
     }
 
     const fieldSelectors = {
-      width: '.denali-width',
-      poly: '.denali-poly',
-      init: '.denali-init',
-      xorout: '.denali-xorout',
-      refin: '.denali-refin',
-      refout: '.denali-refout',
+      width: '.qtcrcrev-width',
+      poly: '.qtcrcrev-poly',
+      init: '.qtcrcrev-init',
+      xorout: '.qtcrcrev-xorout',
+      refin: '.qtcrcrev-refin',
+      refout: '.qtcrcrev-refout',
     };
     const baseline = { width: '', poly: '', init: '', xorout: '', refin: false, refout: false };
     let currentPreset = '';
@@ -259,8 +235,8 @@
       syncModifiedState();
     }
 
-    const presetSelect = query('.denali-preset');
-    const resetButton = query('.denali-reset-model');
+    const presetSelect = query('.qtcrcrev-preset');
+    const resetButton = query('.qtcrcrev-reset-model');
     const customOption = document.createElement('option');
     customOption.value = '';
     customOption.textContent = 'Custom parameters';
@@ -282,51 +258,44 @@
       query(selector).addEventListener(eventName, syncModifiedState);
     }
 
-    query('.denali-file').addEventListener('change', async (event) => {
-      const status = query('.denali-file-status');
-      try {
-        const file = event.target.files[0];
-        selectedFile = file ? new Uint8Array(await file.arrayBuffer()) : null;
-        status.textContent = file ? `${file.name}: ${file.size.toLocaleString()} bytes — checksummed as raw bytes (Input format is ignored)` : '';
-      } catch (error) {
-        selectedFile = null;
-        event.target.value = '';
-        status.textContent = error.message;
-      }
+    query('.qtcrcrev-file').addEventListener('change', (event) => {
+      selectedFile = event.target.files[0] || null;
+      query('.qtcrcrev-file-status').textContent = selectedFile
+        ? `${selectedFile.name}: ${selectedFile.size.toLocaleString()} bytes (used instead of text input)`
+        : '';
     });
-    query('.denali-clear-file').addEventListener('click', () => {
+    query('.qtcrcrev-clear-file').addEventListener('click', () => {
       selectedFile = null;
-      query('.denali-file').value = '';
-      query('.denali-file-status').textContent = '';
+      query('.qtcrcrev-file').value = '';
+      query('.qtcrcrev-file-status').textContent = '';
     });
 
-    query('.denali-calculator-form').addEventListener('submit', async (event) => {
+    query('.qtcrcrev-calculator-form').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const output = query('.denali-crc-output');
-      const status = query('.denali-calculate-status');
+      const output = query('.qtcrcrev-crc-output');
+      const status = query('.qtcrcrev-calculate-status');
       output.textContent = '';
       status.textContent = 'Calculating…';
       setBusy(true);
       try {
-        const width = checkedWidth(query('.denali-width').value, 128);
+        const width = checkedWidth(query('.qtcrcrev-width').value, 128);
         const mask = widthMask(width);
         const values = {};
-        for (const [key, selector] of [['poly', '.denali-poly'], ['init', '.denali-init'], ['xorout', '.denali-xorout']]) {
+        for (const [key, selector] of [['poly', '.qtcrcrev-poly'], ['init', '.qtcrcrev-init'], ['xorout', '.qtcrcrev-xorout']]) {
           values[key] = hexInteger(query(selector).value, key);
           if (values[key] > mask) throw new Error(`${key} does not fit the selected CRC width`);
         }
-        const encoding = query('.denali-encoding').value;
-        const input = selectedFile || (encoding === 'hex' ? hexBytes(query('.denali-input').value) : new TextEncoder().encode(query('.denali-input').value));
+        const encoding = query('.qtcrcrev-encoding').value;
+        const input = selectedFile ? new Uint8Array(await selectedFile.arrayBuffer()) : (encoding === 'hex' ? hexBytes(query('.qtcrcrev-input').value) : new TextEncoder().encode(query('.qtcrcrev-input').value));
         const result = await calculatorClient.run('calculate', {
           width,
           ...values,
-          refin: query('.denali-refin').checked,
-          refout: query('.denali-refout').checked,
+          refin: query('.qtcrcrev-refin').checked,
+          refout: query('.qtcrcrev-refout').checked,
           input,
         });
         output.textContent = result.crc;
         status.textContent = `Calculated locally from ${input.byteLength.toLocaleString()} byte(s)`;
-        recordUsage('calculator');
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -334,14 +303,14 @@
       }
     });
 
-    const sampleList = query('.denali-samples');
-    const sampleTemplate = query('.denali-sample-template');
+    const sampleList = query('.qtcrcrev-samples');
+    const sampleTemplate = query('.qtcrcrev-sample-template');
     function addSample(data = '', crc = '') {
       const fragment = sampleTemplate.content.cloneNode(true);
-      fragment.querySelector('.denali-sample-data').value = data;
-      fragment.querySelector('.denali-sample-crc').value = crc;
-      fragment.querySelector('.denali-remove-sample').addEventListener('click', (event) => {
-        event.target.closest('.denali-sample').remove();
+      fragment.querySelector('.qtcrcrev-sample-data').value = data;
+      fragment.querySelector('.qtcrcrev-sample-crc').value = crc;
+      fragment.querySelector('.qtcrcrev-remove-sample').addEventListener('click', (event) => {
+        event.target.closest('.qtcrcrev-sample').remove();
       });
       sampleList.appendChild(fragment);
     }
@@ -353,12 +322,12 @@
     addSample('31323334353637383930', 'F3DBD4FE');
     addSample('313233343536373839303930', 'AB724EB4');
 
-    query('.denali-reverse-form').addEventListener('submit', async (event) => {
+    query('.qtcrcrev-reverse-form').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const status = query('.denali-search-status');
-      const assessmentOutput = query('.denali-assessment');
-      const table = query('.denali-results-table');
-      const body = query('.denali-results-body');
+      const status = query('.qtcrcrev-search-status');
+      const assessmentOutput = query('.qtcrcrev-assessment');
+      const table = query('.qtcrcrev-results-table');
+      const body = query('.qtcrcrev-results-body');
       body.replaceChildren();
       assessmentOutput.replaceChildren();
       table.hidden = true;
@@ -366,34 +335,35 @@
       status.textContent = 'Searching… this can take a while; the rest of the page remains responsive';
       const started = performance.now();
       try {
-        const width = checkedWidth(query('.denali-search-width').value);
+        const width = checkedWidth(query('.qtcrcrev-search-width').value);
         const mask = widthMask(width);
-        const polyStart = hexInteger(query('.denali-poly-start').value, 'Polynomial range start');
-        const polyEnd = hexInteger(query('.denali-poly-end').value, 'Polynomial range end');
+        const polyStart = hexInteger(query('.qtcrcrev-poly-start').value, 'Polynomial range start');
+        const polyEnd = hexInteger(query('.qtcrcrev-poly-end').value, 'Polynomial range end');
         if (polyStart > mask || polyEnd > mask || polyStart > polyEnd) throw new Error('The polynomial range is invalid for this width');
-        const rows = Array.from(root.querySelectorAll('.denali-sample'));
+        const rows = Array.from(root.querySelectorAll('.qtcrcrev-sample'));
         if (!rows.length) throw new Error('Add at least one message/CRC sample');
-        const byteOrderSelect = query('.denali-crc-byte-order');
+        const byteOrderSelect = query('.qtcrcrev-crc-byte-order');
         const byteOrder = byteOrderSelect ? byteOrderSelect.value : 'big';
-        const orders = byteOrder === 'both' ? ['big', 'little'] : [byteOrder];
+        const orders = byteOrder === 'both' && width <= 8 ? ['big'] : byteOrder === 'both' ? ['big', 'little'] : [byteOrder];
 
         const parseSamples = (littleEndian) => rows.map((row, index) => {
-          const crc = hexCrc(row.querySelector('.denali-sample-crc').value, littleEndian, `CRC for sample ${index + 1}`);
+          const crc = hexCrc(row.querySelector('.qtcrcrev-sample-crc').value, littleEndian, `CRC for sample ${index + 1}`);
           if (crc > mask) throw new Error(`CRC for sample ${index + 1} exceeds the selected width`);
-          return { data: hexBytes(row.querySelector('.denali-sample-data').value), crc };
+          return { data: hexBytes(row.querySelector('.qtcrcrev-sample-data').value), crc };
         });
 
         // Parse each byte-order interpretation; skip one whose CRC values no
         // longer fit the width after reversal (possible for non-byte widths).
         const valid = [];
+        let parseError;
         for (const order of orders) {
           try {
             valid.push({ order, samples: parseSamples(order === 'little') });
           } catch (error) {
-            // this byte-order interpretation does not apply; skip it
+            parseError = error;
           }
         }
-        if (!valid.length) throw new Error('The CRC values are invalid for the selected width');
+        if (!valid.length) throw parseError;
 
         let models = [];
         let assessment = 0;
@@ -408,10 +378,14 @@
           models.push(...result.models.map((model) => ({ ...model, byteOrder: label })));
           assessment |= result.assessment;
           truncated = truncated || result.truncated;
-          workers += result.workers;
+          workers = Math.max(workers, result.workers);
         }
 
         models.sort((a, b) => a.poly.localeCompare(b.poly) || a.init.localeCompare(b.init) || a.byteOrder.localeCompare(b.byteOrder));
+        if (models.length > 10000) {
+          truncated = true;
+          models.length = 10000;
+        }
 
         const notes = [];
         if (assessment & 1) notes.push('Only init/xorout values of zero or all-ones are considered for this sample set.');
@@ -431,7 +405,6 @@
         }
         table.hidden = models.length === 0;
         status.textContent = `Found ${models.length.toLocaleString()} model(s) in ${((performance.now() - started) / 1000).toFixed(2)} seconds using ${workers} worker(s)`;
-        recordUsage('reverse');
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -442,12 +415,11 @@
     cancelButton.addEventListener('click', () => reverseClient.cancel());
   }
 
-  if (typeof DenaliCrcSettings === 'undefined') {
-    for (const root of document.querySelectorAll('.denali-crc-app')) {
-      root.querySelector('.denali-calculate-status').textContent = 'CRC assets are not configured';
+  if (typeof QtCrcRevSettings === 'undefined') {
+    for (const root of document.querySelectorAll('.qtcrcrev-crc-app')) {
+      root.querySelector('.qtcrcrev-calculate-status').textContent = 'CRC assets are not configured';
     }
     return;
   }
-  for (const root of document.querySelectorAll('.denali-crc-app')) initialize(root);
-  loadCounts();
+  for (const root of document.querySelectorAll('.qtcrcrev-crc-app')) initialize(root);
 })();

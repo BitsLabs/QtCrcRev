@@ -1,6 +1,8 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #pragma once
 
-#include <optional>
 #include <stdint.h>
 #include <inttypes.h>
 #include <limits.h>
@@ -12,23 +14,9 @@
 #define BITS128    (sizeof(quint64) * CHAR_BIT * 2)
 
 #define GEN_MASK64(val)    ((((Q_UINT64_C(1) << (val - 1)) - 1) << 1) | 1)
-#define GEN_MSB64(val)     (Q_UINT64_C(1) << (val - 1))
 
 namespace utils {
 using uint128_t = boost::multiprecision::uint128_t;
-
-void                   reflectByte(quint8& a);
-
-void                   reflect64_internal(quint64& a, const quint8 n);
-quint64                reflect64(const quint64 a, const quint8 n);
-void                   polyNormal2Reversed64(quint64& a, const quint8 w);
-void                   polyReversed2Normal64(quint64& a, const quint8 w);
-
-void                   polyNormal2Reciprocal64(quint64& a, const quint8 w);
-void                   polyReciprocal2Normal64(quint64& a, const quint8 w);
-
-void                   polyNormal2Koopman64(quint64& a, const quint8 w);
-void                   polyKoopman2Normal64(quint64& a, const quint8 w);
 
 uint128_t              reflect128(uint128_t data, quint8 width);
 
@@ -48,20 +36,13 @@ void                   printBinary(quint64 a);
 bool                   hexString2Poly(const QString& ps, quint64& ph, quint64& pl);
 uint128_t              hexStringtoUint128(bool& ok, const QString& str);
 QString                uint128ToHexString(const uint128_t& data, const quint8 bits);
-uint128_t              swap128(uint128_t x);
 uint128_t              compose128(quint64 msb, quint64 lsb);
 uint128_t              reverse128(const uint128_t x, unsigned n);
 void                   decompose128(const uint128_t& x, quint64& msb, quint64& lsb);
 void                   hexdump2(const QByteArray& iba, QByteArray& oba);
-void                   hexdump(const char *addr, const int size, const int linechars, char *buffer);
-quint64                extractCrcValue(char *data, const int len, const int width);
 quint64                extractCrcValue(const QByteArray& ba, const int width);
 QString                secondsToDhms(quint64 duration);
-std::optional<QString> uint128ToDecString(const uint128_t& data);
-std::optional<QString> uint128ToOctString(const uint128_t& data);
-std::optional<QString> uint128ToBinString(const uint128_t& data);
 
-QByteArray             QByteArrayXor(const QByteArray& op1, const QByteArray& op2);
 QByteArray             AsciiString2BinaryStr(const QByteArray& ba);
 QByteArray             AsciiBinaryStr2HexStr(const QByteArray& ba);
 QString                Bytes2BinaryStr(const QByteArray& ba);

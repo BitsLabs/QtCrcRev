@@ -1,37 +1,11 @@
-/*
- *==============================================================================
- * Copyright (c) 2014,2015,2016 gwang at larixsoft.com
- * This file is part of CRC Calculator project
- *
- * CRC Calculator is free software: you can redistribute it and/or modify it
- * under
- * the  terms  of the GNU General Public License as published by the Free
- * Software
- * Foundation,  either  version  3  of the License, or (at your option) any
- * later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY
- * WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
- * A
- * PARTICULAR PURPOSE.  See the GNU General Public License for more details.
- *
- * You  should  have  received  a copy of the GNU General Public License along
- * with
- * this program.  If not, see <http://www.gnu.org/licenses/>.
- *=============================================================================
- */
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 #pragma once
 
 
 #include <QtGlobal>
-#if QT_VERSION >= 0x050000
-#include <QtWidgets/QMainWindow>
-#else
-#include <QtGui/QMainWindow>
-#endif
+#include <QMainWindow>
 
 #include <memory>
 #include <QSettings>
@@ -44,9 +18,8 @@
 #include <QMutex>
 #include <QLabel>
 #include <stdint.h>
-// #include "wipdialog.h"
+
 #include "crcsolver.h"
-// #include "crcworker.h"
 #include "crccalctab.h"
 #include "crcfindertab.h"
 
@@ -65,7 +38,6 @@ class MainWindow : public QMainWindow
 
 public:
   explicit MainWindow(QWidget* parent = nullptr);
-  bool updatePredefinedAlgorithms(const std::shared_ptr<AlgorithmNameMap>& database);
   void resizeEvent(QResizeEvent* event);
   void moveEvent(QMoveEvent* event);
   void writeSettings() const;
@@ -79,12 +51,9 @@ protected:
   bool eventFilter(QObject* obj, QEvent*  ev);
 
 private:
-  void cfFormatInputStrings();
+  bool cfFormatInputStrings();
   void cfAdjustPolyStartEnd();
   bool cfValidateInputData();
-  bool cfValidateSearchPolyInputData();
-  bool cfValidateSearchCrcInputData();
-  void cfUpdateSearchParam();
 
   void startFileInputCalculation();
   void startDirectInputCalculation();
@@ -98,90 +67,49 @@ private:
                                const QByteArray&     data,
                                const std::size_t     flag);
   void        runCrcSearchPolyThreads(const CrcSearchParam& search_param);
-  void        runCrcSearchParamsThreads(const CrcSearchParam& search_param);
 
   void        createActions();
   void        createMenus();
   void        updateRecentFileActions();
   void        setCurrentFile(const QString& file_name);
   QString     strippedName(const QString& fullfilename);
-  QString     stringizingPoly(const quint64& ah, const quint64& al);
-  bool        checkCRCParaErrors();
   bool        isCrcWidthInputValid();
   bool        ccInputParamsValidation();
   bool        isCrcPolyInputValid();
   bool        isCrcInitInputValid();
   bool        isCrcXorOutInputValid();
-  bool        ccValidateCheckValue();
   bool        ccValidateInputFilename();
   void        rePosition();
   void        setupTooltips();
-  void        setupToolButtons();
   void        registerDataType();
   void        ccUpdateParamsGroupUI(const CrcInputParams& params);
-  void        polyReprentationRadioButtonClicked(const CrcPolyRepr& rep);
+  void        polyRepresentationRadioButtonClicked(const CrcPolyRepr& rep);
   void        initValueTypeRadioButtonClicked(const bool& isdirect);
   CrcPolyRepr getCurrentSelectedPolyRep() const;
-  bool        isCurrentGuiInitDirect() const;
   CrcDataType ccGetCurrentDataTypeOption() const;
   bool        textFileHasMultipleLines(const QString& fileName);
   QString     getFileMimeType(const QString& fileName);
   QByteArray  getTxtFilePreview(const QString& file_name, const qint64 requestsize);
   QByteArray  getHexStringFilePreview(const QString& file_name, const qint64 requestsize) const;
-  QByteArray  getBinrayFilePreview(const QString& file_name, const qint64 requestsize) const;
+  QByteArray  getBinaryFilePreview(const QString& file_name, const qint64 requestsize) const;
   void        setPolyRepRadioButtonChecked(CrcPolyRepr rep);
   void        setCrcCalcInitRadioButtonChecked(bool direct);
-  void        createCrcSearchThreads();
-  void        destroyCrcSearchThreads();
-  bool        sameDataDiffCrc(const QByteArray& data1, const QByteArray& data2, const int width) const;
-  bool        diffDataSameCrc(const QByteArray& data1, const QByteArray& data2, const int width) const;
-  void        searchPolyOnly(QByteArray& data1,
-                             QByteArray& data2,
-                             int         width,
-                             quint64     startpoly,
-                             quint64     endpoly,
-                             bool        refin,
-                             bool        refout);
-  void searchCrcParams(QByteArray& data1,
-                       QByteArray& data2,
-                       QByteArray& data3,
-                       int         width,
-                       quint64     startpoly,
-                       quint64     endpoly,
-                       quint64     initval,
-                       quint64     xorval,
-                       bool        refin,
-                       bool        refout);
   void clearCrcFinderResultFields();
 
-  // bool cfValidateDataCrc(const QByteArray& data, const int width, const int dataid);
   bool cfValidateWidthStr(const QString& widthstr);
-  void cfConfirmStopSearch();
   bool cfValidatePolyStr(const QString& polystr, const bool start, const int width);
-  bool cfValidateInitFinalStr(const QString& str, const bool init, const int width);
-
-#if 0
-  bool cfValidateSameLenData(const QByteArray& data1,
-                             const QByteArray& data2,
-                             const int         width,
-                             const int         id1,
-                             const int         id2);
-#endif
-  void       ccUpdateInputDataCombox(const bool isFileInput);
+  void       ccUpdateInputDataComboBox(const bool isFileInput);
   QByteArray processCrcCalcDirectInputText();
   bool       checkCfInputParams();
-  void       ccFormatInputStrings();
 
 public slots:
   void on_openFileReadFailed(const QString& file_name, const QString& error, const QString& extra);
   void on_openFileWriteFailed(const QString& file_name, const QString& error, const QString& extra);
-  void on_testsignale();
-  void on_updateDirectInputPlainTextEditContent(const QByteArray& data);
   void on_updateBytesProcessed(quint64 processed, quint64 total);
   void on_updateStatusBarMessage(const QString& message, const int timeout);
 
 private slots:
-  void ccResetPushButtonClicked();
+  void on_ccResetPushButton_clicked();
   void on_ccCalculatePushButton_clicked();
   void on_predefinedAlgorithmsRadioButton_toggled(bool checked);
   void on_polyNormalRepRadioButton_clicked(bool checked);
@@ -195,14 +123,10 @@ private slots:
   void on_ccOpenFilePushButton_clicked();
   void on_ccCalculateDone(const uint128_t& result, std::size_t totalsize, std::size_t processed, bool cancelled);
   void on_crcCpToClpBtn_clicked();
-  void on_progressUpdated(const int progress);
   void on_openFileMenu();
   void on_openRecentFileMenu();
   void on_aboutMenu();
   void on_ccSaveResultPushButton_clicked();
-  void on_crcToolButton_clicked();
-  void on_hashToolButton_clicked();
-  void on_utilsToolButton_clicked();
   void on_ccInputDataComboBox_currentIndexChanged(int index);
   void on_paramRefinCheckBox_toggled(bool checked);
   void on_paramRefoutCheckBox_toggled(bool checked);
@@ -212,18 +136,11 @@ private slots:
   void on_ccResultNumSysComboBox_currentTextChanged(const QString& arg1);
   void on_cfStartPushButton_clicked();
   void on_cfSaveResultsPushButton_clicked();
-  void on_cfSearchPolyRadioButton_toggled(bool checked);
-  void on_cfSearchAllRadioButton_toggled(bool checked);
-  void on_cfSearchCompleted(int tag);
-  void on_cfSearchParamsDone(int tag) const;
   void on_cfSearchPolyNewPoly(CrcInputParams param, bool littleEndianCrc);
-  void on_cfSearchParamsNewParam(CrcInputParams param);
   void on_crcTabs_currentChanged(int index);
   void on_cfShowStatusPushButton_clicked();
   void on_crcWipStopPushButtonClicked();
   void on_crcWipPausePushButtonClicked(bool paused);
-  void crcWipBackgroundPushButtonClicked();
-  void on_ccUpdatePreviewText(CrcDataType datatype, bool fromfile);
   void on_ccInputFromFileRadioButton_toggled(bool checked);
   void on_ccDirectInputRadioButton_toggled(bool checked);
   void on_cfResetPushButton_clicked();
@@ -237,39 +154,13 @@ private slots:
   void on_paramRefoutCheckBox_stateChanged(int arg1);
   void on_cfWidthValueComboBox_currentIndexChanged(int index);
   void on_cfStopPushButton_clicked();
-  void on_ccThreadFinished();
   void on_cfSearchThreadsFinished();
   void on_cfResultComboBox_currentIndexChanged(int index);
 
 signals:
   // emitted when every CRC finder search thread has finished
   void cfSearchFinishedSig(int found, bool stopped);
-  void startCrcCalculationSig(const QString&    fileName,
-                              const CrcDataType type,
-                              const QByteArray& bytes,
-                              const std::size_t flag);
-  void startCrcSearchPolySig(const QByteArray& data1,
-                             const QByteArray& data2,
-                             const int         width,
-                             const quint64     polystart,
-                             const quint64     polyend,
-                             const bool        refin,
-                             const bool        refout,
-                             const int         tag);
-  void startCrcSearchParamsSig(const QByteArray& data1,
-                               const QByteArray& data2,
-                               const QByteArray& data3,
-                               const int         width,
-                               const quint64     polystart,
-                               const quint64     polyend,
-                               const quint64     init,
-                               const quint64     xorout,
-                               const bool        refin,
-                               const bool        refout,
-                               const int         tag);
-  void stopCrcPolySearchSig();
   void pauseCrcPolySearchSig(bool pause);
-  void ccUpdatePreviewText(CrcDataType datatype, bool fromfile);
 
 private:
   enum

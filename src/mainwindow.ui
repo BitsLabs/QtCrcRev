@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
@@ -35,7 +38,7 @@
    <enum>Qt::TabFocus</enum>
   </property>
   <property name="windowTitle">
-   <string>Sum Pro</string>
+   <string>QtCrcRev</string>
   </property>
   <property name="styleSheet">
    <string notr="true"/>
@@ -43,81 +46,6 @@
   <widget class="QWidget" name="centralWidget">
    <layout class="QGridLayout" name="gridLayout_5">
     <item row="0" column="0">
-     <widget class="QFrame" name="topframe">
-      <property name="styleSheet">
-       <string notr="true"/>
-      </property>
-      <property name="frameShape">
-       <enum>QFrame::NoFrame</enum>
-      </property>
-      <property name="frameShadow">
-       <enum>QFrame::Plain</enum>
-      </property>
-      <layout class="QHBoxLayout" name="horizontalLayout">
-       <item>
-        <widget class="QToolButton" name="crcToolButton">
-         <property name="styleSheet">
-          <string notr="true">QToolButton#crcToolButton
-{
-	margin:0px;
-    	padding:0px;
-    	border-width:2px;
-   	border-style: solid;
-  	border-color:darkblue;
-}</string>
-         </property>
-         <property name="text">
-          <string>...</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QToolButton" name="hashToolButton">
-         <property name="styleSheet">
-          <string notr="true">QToolButton#hashToolButton
-{
-	margin:0px;
-}</string>
-         </property>
-         <property name="text">
-          <string>...</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QToolButton" name="utilsToolButton">
-         <property name="styleSheet">
-          <string notr="true">QToolButton#utilsToolButton
-{
-	margin:0px;
-}</string>
-         </property>
-         <property name="text">
-          <string>...</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="horizontalSpacer">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>782</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-      </layout>
-     </widget>
-    </item>
-    <item row="1" column="0">
-     <widget class="QStackedWidget" name="stackedWidget">
-      <property name="currentIndex">
-       <number>0</number>
-      </property>
       <widget class="QWidget" name="pageCRC">
        <layout class="QGridLayout" name="gridLayout_7">
         <item row="0" column="0">
@@ -196,71 +124,7 @@ QGroupBox::title {
                 </widget>
                </item>
                <item>
-                <widget class="QComboBox" name="algorithmsComboBox">
-                 <property name="styleSheet">
-                  <string notr="true"/>
-                 </property>
-                 <item>
-                  <property name="text">
-                   <string>CRC-3/ROHC</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-4/INTERLAKEN</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-4/ITU</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-5/EPC</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-5/ITU</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-5/USB</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-6/CDMA2000-A</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-6/CDMA2000-B</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-6/DARC</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-6/ITU</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-7</string>
-                  </property>
-                 </item>
-                 <item>
-                  <property name="text">
-                   <string>CRC-7/ROHC</string>
-                  </property>
-                 </item>
-                </widget>
+                <widget class="QComboBox" name="algorithmsComboBox"/>
                </item>
                <item>
                 <widget class="QRadioButton" name="customAlgorithmRadioButton">
@@ -1110,7 +974,7 @@ QGroupBox::title {
                <item row="1" column="0">
                 <widget class="QLabel" name="cfDataTitleLabel">
                  <property name="text">
-                  <string>Data (Hexadecimal strings only, uses 0-9 and A-F only,seperate them by whitespaces or comma ','):</string>
+                  <string>Enter each message with its CRC appended in hex. Separate samples with whitespace or commas.</string>
                  </property>
                 </widget>
                </item>
@@ -1123,43 +987,6 @@ QGroupBox::title {
                   <enum>Qt::Horizontal</enum>
                  </property>
                 </widget>
-               </item>
-               <item row="0" column="0">
-                <layout class="QHBoxLayout" name="horizontalLayout_6">
-                 <item>
-                  <widget class="QRadioButton" name="cfSearchPolyRadioButton">
-                   <property name="text">
-                    <string>Search Polynominal </string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QRadioButton" name="cfSearchAllRadioButton">
-                   <property name="text">
-                    <string>Search All Parameters</string>
-                   </property>
-                   <attribute name="buttonGroup">
-                    <string notr="true">buttonGroup</string>
-                   </attribute>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_18">
-                   <property name="orientation">
-                    <enum>Qt::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>147</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                </layout>
                </item>
                <item row="3" column="0">
                 <layout class="QHBoxLayout" name="horizontalLayout_7">
@@ -1193,16 +1020,6 @@ QGroupBox::title {
                    </property>
                    <property name="placeholderText">
                     <string>1</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="3">
-                  <widget class="QLineEdit" name="cfXorOutValueLineEdit">
-                   <property name="inputMethodHints">
-                    <set>Qt::ImhNone</set>
-                   </property>
-                   <property name="maxLength">
-                    <number>16</number>
                    </property>
                   </widget>
                  </item>
@@ -1557,13 +1374,6 @@ Try both: search both interpretations.</string>
                    </item>
                   </widget>
                  </item>
-                 <item row="3" column="2">
-                  <widget class="QLabel" name="cfRefOutputLabel">
-                   <property name="text">
-                    <string>Reflect Output:</string>
-                   </property>
-                  </widget>
-                 </item>
                  <item row="1" column="3">
                   <widget class="QLineEdit" name="cfPolyEndValueLineEdit">
                    <property name="maxLength">
@@ -1574,52 +1384,10 @@ Try both: search both interpretations.</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="0">
-                  <widget class="QLabel" name="cfInitValueLabel">
-                   <property name="text">
-                    <string>Initial Value (Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="1">
-                  <widget class="QCheckBox" name="cfRefinCheckBox">
-                   <property name="text">
-                    <string>True     </string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="2">
-                  <widget class="QLabel" name="cfXorOutValueLabel">
-                   <property name="text">
-                    <string>XorOut Value(Hex):</string>
-                   </property>
-                  </widget>
-                 </item>
                  <item row="0" column="0">
                   <widget class="QLabel" name="label_15">
                    <property name="text">
                     <string>Width:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="1">
-                  <widget class="QLineEdit" name="cfInitValueLineEdit">
-                   <property name="maxLength">
-                    <number>16</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="0">
-                  <widget class="QLabel" name="cfRefInputLabel">
-                   <property name="text">
-                    <string>Reflect Input:</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="3" column="3">
-                  <widget class="QCheckBox" name="cfRefoutCheckBox">
-                   <property name="text">
-                    <string>True</string>
                    </property>
                   </widget>
                  </item>
@@ -1706,63 +1474,6 @@ Try both: search both interpretations.</string>
         </item>
        </layout>
       </widget>
-      <widget class="QWidget" name="pageEncry">
-       <widget class="QTabWidget" name="tabWidget">
-        <property name="geometry">
-         <rect>
-          <x>500</x>
-          <y>90</y>
-          <width>127</width>
-          <height>48</height>
-         </rect>
-        </property>
-        <property name="currentIndex">
-         <number>0</number>
-        </property>
-        <property name="documentMode">
-         <bool>true</bool>
-        </property>
-        <widget class="QWidget" name="tab">
-         <attribute name="title">
-          <string>Tab 1</string>
-         </attribute>
-        </widget>
-        <widget class="QWidget" name="tab_2">
-         <attribute name="title">
-          <string>Tab 2</string>
-         </attribute>
-        </widget>
-       </widget>
-      </widget>
-      <widget class="QWidget" name="pageUtils">
-       <widget class="QTabWidget" name="tabWidget_2">
-        <property name="geometry">
-         <rect>
-          <x>66</x>
-          <y>17</y>
-          <width>571</width>
-          <height>161</height>
-         </rect>
-        </property>
-        <property name="currentIndex">
-         <number>0</number>
-        </property>
-        <property name="documentMode">
-         <bool>true</bool>
-        </property>
-        <widget class="QWidget" name="tab_4">
-         <attribute name="title">
-          <string>Tab 2</string>
-         </attribute>
-        </widget>
-        <widget class="QWidget" name="tab_3">
-         <attribute name="title">
-          <string>Tab 1</string>
-         </attribute>
-        </widget>
-       </widget>
-      </widget>
-     </widget>
     </item>
    </layout>
   </widget>
@@ -1777,74 +1488,9 @@ Try both: search both interpretations.</string>
    </property>
   </widget>
   <widget class="QStatusBar" name="statusBar"/>
-  <action name="actionOpen_Binary_File">
-   <property name="text">
-    <string>&amp;Open Binary File ...</string>
-   </property>
-   <property name="toolTip">
-    <string>Open a Binary File</string>
-   </property>
-  </action>
-  <action name="actionOpen_ASCII_File">
-   <property name="text">
-    <string>Open ASCII &amp;File ...</string>
-   </property>
-   <property name="toolTip">
-    <string>Open an ASCII File</string>
-   </property>
-  </action>
-  <action name="actionRecent_Files">
-   <property name="text">
-    <string>&amp;Recent Files ...</string>
-   </property>
-  </action>
-  <action name="actionExport_lookup_table">
-   <property name="text">
-    <string>&amp;Export lookup table </string>
-   </property>
-   <property name="toolTip">
-    <string>Export lookup table as a c header file</string>
-   </property>
-  </action>
-  <action name="actionExport_all_information_in_plain_text_file">
-   <property name="text">
-    <string>Export all &amp;information in plain text file ...</string>
-   </property>
-  </action>
-  <action name="actionExport_C_header_and_source_files">
-   <property name="text">
-    <string>Export &amp;C header and source files ...</string>
-   </property>
-   <property name="toolTip">
-    <string>Export to C header and source files</string>
-   </property>
-  </action>
-  <action name="actionReport_a_bug">
-   <property name="text">
-    <string>&amp;Report a bug ...</string>
-   </property>
-  </action>
-  <action name="actionAbout_CRC_Calculator">
-   <property name="text">
-    <string>&amp;About CRC Calculator</string>
-   </property>
-  </action>
-  <action name="actionExit">
-   <property name="text">
-    <string>&amp;Exit</string>
-   </property>
-  </action>
-  <action name="actionHelp">
-   <property name="text">
-    <string>&amp;Help</string>
-   </property>
-  </action>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <tabstops>
-  <tabstop>crcToolButton</tabstop>
-  <tabstop>hashToolButton</tabstop>
-  <tabstop>utilsToolButton</tabstop>
   <tabstop>crcTabs</tabstop>
   <tabstop>predefinedAlgorithmsRadioButton</tabstop>
   <tabstop>algorithmsComboBox</tabstop>
@@ -1875,16 +1521,10 @@ Try both: search both interpretations.</string>
   <tabstop>crcGenerateSourceCodePushButton</tabstop>
   <tabstop>ccResetPushButton</tabstop>
   <tabstop>ccCalculatePushButton</tabstop>
-  <tabstop>cfSearchPolyRadioButton</tabstop>
-  <tabstop>cfSearchAllRadioButton</tabstop>
   <tabstop>cfInputData</tabstop>
   <tabstop>cfWidthValueComboBox</tabstop>
   <tabstop>cfPolyStartValueLineEdit</tabstop>
   <tabstop>cfPolyEndValueLineEdit</tabstop>
-  <tabstop>cfInitValueLineEdit</tabstop>
-  <tabstop>cfXorOutValueLineEdit</tabstop>
-  <tabstop>cfRefinCheckBox</tabstop>
-  <tabstop>cfRefoutCheckBox</tabstop>
   <tabstop>cfStartPushButton</tabstop>
   <tabstop>cfResultComboBox</tabstop>
   <tabstop>cfResultWidthValueLineEdit</tabstop>
@@ -1895,13 +1535,10 @@ Try both: search both interpretations.</string>
   <tabstop>cfResultRefoutValueLineEdit</tabstop>
   <tabstop>cfResultCheckValueLineEdit</tabstop>
   <tabstop>cfSaveResultsPushButton</tabstop>
-  <tabstop>tabWidget</tabstop>
-  <tabstop>tabWidget_2</tabstop>
  </tabstops>
  <resources/>
  <connections/>
  <buttongroups>
-  <buttongroup name="buttonGroup"/>
   <buttongroup name="crcAlgorithmsGrp"/>
   <buttongroup name="crcInputGrp"/>
   <buttongroup name="crcPolyRepGrp"/>

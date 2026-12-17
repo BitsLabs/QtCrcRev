@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Denali contributors
+// SPDX-FileCopyrightText: 2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Standalone tests for src/crc_reveng.{h,cpp}.
 // Build: see tests/CMakeLists.txt (target reveng_test).
@@ -223,7 +223,7 @@ runSearch(const std::vector<Sample>& samples, int width, uint64_t lo, uint64_t h
 static void
 testRepoSampleData()
 {
-  // search_data.txt: CRC-32C
+  // CRC-32C
   {
     std::vector<Sample> s = {
       sampleFromHex("313233343536373839E3069283", 32),
@@ -243,7 +243,7 @@ testRepoSampleData()
     }
   }
 
-  // tests/search.txt set 1: width 16, poly 0x8007, init 0, xorout 0, reflected
+  // Sample set 1: width 16, poly 0x8007, init 0, xorout 0, reflected
   {
     std::vector<Sample> s = {
       sampleFromHex("3132333435363738390694", 16),
@@ -256,13 +256,13 @@ testRepoSampleData()
 
     for (auto& m : r)
     {
-      printModel("search.txt#1", m);
+      printModel("sample set #1", m);
     }
 
-    CHECK(contains(r, want), "search.txt#1 model not found (%zu results)", r.size());
+    CHECK(contains(r, want), "sample set #1 model not found (%zu results)", r.size());
   }
 
-  // tests/search.txt set 2: width 16, poly 0x8007, init 0x1357, xorout 0x2468, reflected.
+  // Sample set 2: width 16, poly 0x8007, init 0x1357, xorout 0x2468, reflected.
   {
     std::vector<Sample> s = {
       sampleFromHex("3132333435363738396BF8", 16),
@@ -275,13 +275,13 @@ testRepoSampleData()
 
     for (auto& m : r)
     {
-      printModel("search.txt#2", m);
+      printModel("sample set #2", m);
     }
 
-    CHECK(containsEquivalent(r, want), "search.txt#2 model not found (%zu results)", r.size());
+    CHECK(containsEquivalent(r, want), "sample set #2 model not found (%zu results)", r.size());
   }
 
-  // tests/search.txt: CRC-16/GSM
+  // CRC-16/GSM
   {
     std::vector<Sample> s = {
       sampleFromHex("31323368AD", 16),

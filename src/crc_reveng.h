@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Denali contributors
+// SPDX-FileCopyrightText: 2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 /*
  * crc_reveng.h -- recover CRC parameters (poly, init, xorout, refin, refout)
  *                 from sample messages with known CRC values.
  *
- * Theory (see doc/CRC Reverse Engineering.pdf, G. Ewing):
+ * Theory (see G. Ewing, “CRC Reverse Engineering”, linked in README.md):
  *
  *   Every Rocksoft-model CRC is affine over GF(2). Working in the canonical
  *   (non-reflected, "direct") register domain, for a message d of n bytes:

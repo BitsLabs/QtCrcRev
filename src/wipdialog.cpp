@@ -1,8 +1,10 @@
+// SPDX-FileCopyrightText: 2014-2026 BitsLabs LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include <QMessageBox>
 #include <QCloseEvent>
 #include "wipdialog.h"
 #include "ui_wipdialog.h"
-#include "logger.h"
 #include "crcsolver.h"
 
 WipDialog::WipDialog(QWidget *parent)
@@ -12,6 +14,7 @@ WipDialog::WipDialog(QWidget *parent)
 {
   wipUi_->setupUi(this);
   connect(wipUi_->wipClosePushButton, &QPushButton::clicked, this, &WipDialog::close);
+  connect(wipUi_->wipBackgroundPushButton, &QPushButton::clicked, this, &WipDialog::hide);
   setWindowFlag(Qt::WindowStaysOnTopHint);
 }
 
@@ -76,46 +79,11 @@ WipDialog::on_updateGuiInfo(const QString &      op,
 
 
 void
-WipDialog::on_wipBackgroundPushButton_clicked() const
-{
-}
-
-
-void
-WipDialog::on_wipClosePushButton_clicked() const
-{
-}
-
-
-void
 WipDialog::on_wipPausePushButton_clicked()
 {
-  if (!paused_)
-  {
-    paused_ = true;
-  }
-  else
-  {
-    paused_ = false;
-  }
-
+  setPaused(!paused_);
   emit wipPausePushButtonClicked(paused_);
 
-  LOG_INFO("  emit wipPausePushButtonClicked(%d)", paused_);
-}
-
-
-wipDialogType
-WipDialog::type() const
-{
-  return type_;
-}
-
-
-void
-WipDialog::setType(const wipDialogType& type)
-{
-  type_ = type;
 }
 
 
@@ -138,30 +106,9 @@ WipDialog::on_wipStopPushButton_clicked()
 }
 
 
-Ui::WipDialog *
-WipDialog::wipUi() const
-{
-  return wipUi_;
-}
-
-
-bool
-WipDialog::paused() const
-{
-  return paused_;
-}
-
-
 void
 WipDialog::setPaused(bool paused)
 {
   paused_ = paused;
-}
-
-
-void
-WipDialog::closeEvent(QCloseEvent *e)
-{
-  LOG_INFO("closeEvent: event type %d", e->type());
-  e->accept();
+  wipUi_->wipPausePushButton->setText(paused ? tr("Resume") : tr("Pause"));
 }
